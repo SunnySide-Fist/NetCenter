@@ -708,22 +708,6 @@ const SRC = {
 };
 
 /* =================== РАЗДЕЛ 01. MPLS L3VPN =================== */
-
-D({
-  id: 'test-mpls-module',
-  s: 'mpls',
-  primary: true,
-  title: 'Тестовая тема MPLS',
-  sum: 'Проверка добавления новой темы в раздел MPLS L3VPN.',
-  kw: ['тест mpls', 'тестовая тема'],
-  ch: [
-    ['Проверка', `
-      <h4>Если вы видите этот текст</h4>
-      <p>Механизм добавления темы работает. Далее можно заменить этот тестовый блок на полноценный материал.</p>
-    `]
-  ],
-  src: []
-});
    
 D({
   id: 'mpls-case', s: 'mpls', primary: true,
@@ -1027,6 +1011,157 @@ ${UL([
   ]
 });
 
+D({
+  id: 'mpls-l3vpn-basics',
+  s: 'mpls',
+  primary: true,
+  title: 'MPLS L3VPN: базовые понятия и практическая диагностика',
+  sum: 'CE, PE, P, VRF, MPLS-метки, PHP, отличие L2VPN от L3VPN, BGP и последовательность локализации проблемы.',
+  kw: ['MPLS', 'L3VPN', 'L2VPN', 'CE', 'PE', 'P', 'VRF', 'BGP', 'MP-BGP', 'VPN label', 'transport label', 'PHP', 'метки', 'диагностика MPLS', 'проверка BGP', 'ping vrf', 'traceroute vrf'],
+  ch: [
+    ['Базовые понятия', `
+      <h4>Что такое MPLS</h4>
+      <p><span class="t">MPLS</span> — технология пересылки пакетов с использованием меток. Маршрутизатор принимает решение о пересылке по верхней метке стека, а не обязательно по IP-заголовку.</p>
+      ${N('info', 'Зачем используется', '<p>MPLS применяют для построения VPN, разделения клиентского и транспортного трафика, управления путями LSP, traffic engineering и быстрой коммутации в ядре сети.</p>')}
+      <h4>Роли устройств</h4>
+      ${T(['Роль', 'Расшифровка', 'Назначение'], [
+        ['CE', 'Customer Edge', 'Граничное устройство клиента; обычно не участвует в MPLS оператора'],
+        ['PE', 'Provider Edge', 'Граничный маршрутизатор оператора; работает с VRF, BGP VPNv4 и метками'],
+        ['P', 'Provider', 'Транзитный маршрутизатор оператора; коммутирует пакеты по транспортной метке']
+      ])}
+      <h4>Путь пакета в L3VPN</h4>
+      ${OL([
+        'CE отправляет обычный IP-пакет в сторону PE.',
+        'PE определяет VRF, находит маршрут назначения и добавляет VPN-метку, полученную по MP-BGP.',
+        'PE добавляет транспортную метку для доставки пакета до удалённого PE.',
+        'P-маршрутизаторы обрабатывают транспортную метку и передают пакет по LSP.',
+        'Удалённый PE снимает VPN-метку, определяет VRF и передаёт IP-пакет клиентскому CE.'
+      ])}
+      <h4>L2VPN и L3VPN</h4>
+      ${T(['Параметр', 'L3VPN', 'L2VPN'], [
+        ['Что передаётся', 'IP-пакеты клиента', 'Ethernet-кадры клиента'],
+        ['Кто маршрутизирует', 'PE оператора', 'Клиент или L2-транспорт'],
+        ['Что видит PE', 'IP-адреса, маршруты и VRF', 'MAC-адреса и VLAN'],
+        ['Типовые технологии', 'MP-BGP L3VPN', 'VPLS, EVPN, pseudowire'],
+        ['Диагностика', 'ARP, маршруты, BGP, VRF, MPLS', 'MAC-таблица, VLAN, bridge-domain, pseudowire, EVPN']
+      ])}
+      <h4>VRF</h4>
+      <p><span class="t">VRF</span> — виртуальная таблица маршрутизации. Она позволяет изолировать маршруты, интерфейсы и сервисы разных клиентов в одном физическом маршрутизаторе.</p>
+      ${N('warn', 'Практическое правило', '<p>При диагностике L3VPN всегда уточняйте, в какой VRF выполняется проверка. Ping без указания VRF может использовать глобальную таблицу маршрутизации и дать результат, не относящийся к клиентской услуге.</p>')}
+    `],
+    ['Метки MPLS и PHP', `
+      <h4>Стек меток</h4>
+      <p>В типичном L3VPN PE добавляет две метки:</p>
+      ${UL([
+        '<span class="t">VPN-метка</span> — внутренняя метка, по которой egress PE определяет VRF и исходящий интерфейс.',
+        '<span class="t">Транспортная метка</span> — внешняя метка, по которой P-маршрутизаторы доставляют пакет до удалённого PE.'
+      ])}
+      <p>Каждая метка занимает 4 байта. При двух метках размер полезной нагрузки увеличивается на 8 байт.</p>
+      <h4>PHP</h4>
+      <p><span class="t">PHP</span> (Penultimate Hop Popping) — снятие транспортной метки предпоследним узлом LSP. В результате до egress PE доходит пакет с VPN-меткой, а не с двумя метками.</p>
+      ${N('info', 'Влияние на MTU', '<p>На участке PE → P требуется место для двух меток. На участке предпоследний P → PE при PHP обычно достаточно места для одной VPN-метки. Требуемый размер зависит от числа меток, использования TE, FRR и других технологий.</p>')}
+    `],
+    ['Диагностика L2 и L3', `
+      <h4>Последовательность проверки</h4>
+      ${OL([
+        'Проверьте состояние интерфейса, скорость, duplex и ошибки.',
+        'Проверьте VLAN, Bridge или bridge-domain, если они используются.',
+        'Проверьте ARP-запись для IP-адреса соседа.',
+        'Проверьте MAC-таблицу и интерфейс, через который доступен MAC.',
+        'Проверьте IP-адрес, маску, VRF и шлюз.',
+        'Проверьте маршрут до удалённой сети и обратный маршрут.',
+        'Выполните ping до соседнего узла, затем до удалённого CE.',
+        'Выполните traceroute в обоих направлениях.',
+        'Если ping проходит, а услуга нет, проверьте MTU, MSS, ACL, NAT, firewall и прикладной сервис.'
+      ])}
+      <h4>Huawei VRP</h4>
+      ${C('Huawei VRP', `
+display interface GigabitEthernet0/0/1
+display arp all
+display arp vpn-instance CUSTOMER-A
+display mac-address
+display ip interface brief
+display ip routing-table vpn-instance CUSTOMER-A
+ping -vpn-instance CUSTOMER-A -a 192.0.2.1 198.51.100.10
+tracert -vpn-instance CUSTOMER-A 198.51.100.10`)}
+      <h4>Cisco IOS / IOS XE</h4>
+      ${C('Cisco IOS / IOS XE', `
+show interfaces GigabitEthernet0/0/1
+show ip arp vrf CUSTOMER-A
+show mac address-table
+show ip interface brief
+show ip route vrf CUSTOMER-A
+ping vrf CUSTOMER-A source 192.0.2.1 198.51.100.10
+traceroute vrf CUSTOMER-A 198.51.100.10`)}
+      ${N('note', 'Интерпретация', '<p>Наличие маршрута не гарантирует прохождение трафика. Проверяйте также обратный маршрут, VRF, ARP, MAC-таблицу, состояние интерфейса, ACL, NAT, MTU и BGP.</p>')}
+    `],
+    ['Диагностика BGP', `
+      <h4>Назначение BGP</h4>
+      <p><span class="t">BGP</span> используется для обмена маршрутами между автономными системами. В MPLS L3VPN MP-BGP передаёт VPN-префиксы и VPN-метки между PE.</p>
+      <h4>eBGP и iBGP</h4>
+      ${UL([
+        '<span class="t">eBGP</span> — BGP между разными автономными системами.',
+        '<span class="t">iBGP</span> — BGP внутри одной автономной системы.',
+        'В L3VPN PE обычно обмениваются VPN-маршрутами по MP-BGP.'
+      ])}
+      <h4>Состояния соседства</h4>
+      ${T(['Состояние', 'Значение', 'Что проверить'], [
+        ['Idle', 'Сессия не активна', 'neighbor address, AS, interface, ACL, route-map'],
+        ['Connect', 'Инициируется TCP-соединение', 'доступность TCP/179, ACL, IP reachability'],
+        ['Active', 'TCP-соединение не установлено', 'маршрут до соседа, TCP/179, update-source, ACL'],
+        ['OpenSent', 'Отправлен OPEN, ожидается ответ', 'параметры OPEN, AS, authentication'],
+        ['OpenConfirm', 'OPEN подтверждён', 'KEEPALIVE и параметры сессии'],
+        ['Established', 'Сессия установлена', 'префиксы, route-target, import/export policy']
+      ])}
+      <h4>Huawei VRP</h4>
+      ${C('Huawei VRP', `
+display bgp peer
+display bgp vpnv4 all peer
+display bgp vpnv4 vpn-instance CUSTOMER-A routing-table
+display bgp vpnv4 all routing-table label`)}
+      <h4>Cisco IOS / IOS XE</h4>
+      ${C('Cisco IOS / IOS XE', `
+show bgp ipv4 unicast summary
+show bgp vpnv4 unicast all summary
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show bgp vpnv4 unicast vrf CUSTOMER-A neighbors 203.0.113.2 advertised-routes
+show bgp vpnv4 unicast vrf CUSTOMER-A neighbors 203.0.113.2 received-routes`)}
+      ${N('warn', 'Если соседство Established, но маршрута нет', '<p>Проверьте address-family, RD, route-target import/export, route-map, фильтрацию префиксов, наличие маршрута в BGP table и наличие VPN-метки. Не делайте вывод о неисправности BGP только по отсутствию одного префикса.</p>')}
+    `],
+    ['MTU и большие пакеты', `
+      <h4>Разные значения MTU</h4>
+      ${T(['Параметр', 'Что ограничивает', 'Где проверять'], [
+        ['Клиентский MTU', 'Максимальный IP-пакет от клиента', 'CE, клиентский маршрутизатор, LAN'],
+        ['IP MTU', 'Максимальный IP-пакет без фрагментации', 'Интерфейс PE, CE, транзитного узла'],
+        ['MPLS MTU', 'IP-пакет плюс стек MPLS-меток', 'PE и P-маршрутизаторы'],
+        ['TCP MSS', 'Максимальный размер TCP-данных в сегменте', 'Клиент, CE, PE, firewall'],
+        ['PMTUD', 'Обнаружение минимального MTU вдоль пути', 'ICMP Fragmentation Needed, firewall, transport']
+      ])}
+      <h4>Проверка</h4>
+      ${C('Windows', `
+ping -f -l 1472 198.51.100.10`)}
+      ${C('Linux', `
+ping -M do -s 1472 198.51.100.10`)}
+      ${C('Cisco IOS / IOS XE', `
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 5`)}
+      ${C('Huawei VRP', `
+ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10`)}
+      ${N('crit', 'Не путайте', '<p>Отказ ping размером более 1500 байт с DF при клиентском MTU 1500 не доказывает неисправность MPLS. Пакет может быть отброшен до входа в MPLS, фрагментирован или заблокирован политикой. Для проверки используйте IP-пакет 1500 байт: 1472 байта данных ICMP плюс 28 байт заголовков IP и ICMP.</p>')}
+      ${N('info', 'Интерпретация', '<p>Если 1500 байт с DF не проходят, а 1492 проходят, вероятна потеря восьми байт вместимости на участке с двумя метками. Это гипотеза, а не окончательный диагноз: необходимо локализовать участок и проверить оба направления.</p>')}
+    `]
+  ],
+  src: [
+    rfc(3031, 'Архитектура MPLS'),
+    rfc(3032, 'Формат стека MPLS-меток'),
+    rfc(4364, 'BGP/MPLS IP VPN'),
+    rfc(1191, 'Path MTU Discovery'),
+    rfc(4821, 'Packetization Layer Path MTU Discovery'),
+    rfc(8029, 'MPLS LSP ping и traceroute'),
+    ciscoPmtud('MTU, MSS, PMTUD'),
+    huaweiVrp('Команды VRP зависят от модели и версии ПО')
+  ]
+});
+   
 D({
   id: 'mpls-basics', s: 'mpls',
   title: 'Основы MPLS и принцип коммутации по меткам',
