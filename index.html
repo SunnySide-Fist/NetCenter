@@ -1020,8 +1020,8 @@ D({
   kw: ['MPLS', 'L3VPN', 'L2VPN', 'CE', 'PE', 'P', 'VRF', 'BGP', 'MP-BGP', 'VPN label', 'transport label', 'PHP', 'метки', 'диагностика MPLS', 'проверка BGP', 'ping vrf', 'traceroute vrf'],
   ch: [
     ['Базовые понятия', `
-      <h4>Что такое MPLS</h4>
-      <p><span class="t">MPLS</span> — технология пересылки пакетов с использованием меток. Маршрутизатор принимает решение о пересылке по верхней метке стека, а не обязательно по IP-заголовку.</p>
+    <h4>Что такое MPLS</h4>
+    <p><span class="t">MPLS</span> — технология пересылки пакетов с использованием меток. Маршрутизатор принимает решение о пересылке по верхней метке стека, а не обязательно по IP-заголовку.</p>
       ${N('info', 'Зачем используется', '<p>MPLS применяют для построения VPN, разделения клиентского и транспортного трафика, управления путями LSP, traffic engineering и быстрой коммутации в ядре сети.</p>')}
       <h4>Роли устройств</h4>
       ${T(['Роль', 'Расшифровка', 'Назначение'], [
@@ -1151,15 +1151,15 @@ ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10`)}
     `]
   ],
   src: [
-    rfc(3031, 'Архитектура MPLS'),
-    rfc(3032, 'Формат стека MPLS-меток'),
-    rfc(4364, 'BGP/MPLS IP VPN'),
-    rfc(1191, 'Path MTU Discovery'),
-    rfc(4821, 'Packetization Layer Path MTU Discovery'),
-    rfc(8029, 'MPLS LSP ping и traceroute'),
-    ciscoPmtud('MTU, MSS, PMTUD'),
-    huaweiVrp('Команды VRP зависят от модели и версии ПО')
-  ]
+  rfc(3031, 'Архитектура MPLS'),
+  rfc(3032, 'Формат стека MPLS-меток'),
+  rfc(4364, 'BGP/MPLS IP VPN'),
+  rfc(1191, 'Path MTU Discovery'),
+  rfc(4821, 'Packetization Layer Path MTU Discovery'),
+  rfc(8029, 'MPLS LSP ping и traceroute'),
+  SRC.ciscoPmtud('MTU, MSS, PMTUD'),
+  SRC.huaweiVrp('Команды VRP зависят от модели и версии ПО')
+]
 });
    
 D({
