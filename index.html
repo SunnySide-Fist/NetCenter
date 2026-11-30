@@ -2294,6 +2294,134 @@ show logging file`)}
   ]
 });
 
+Object.assign(window.NC_TERMS, {
+  'Cisco ASR': {
+    title: 'Cisco ASR — Aggregation Services Router',
+    simple: 'Линейка высокопроизводительных операторских маршрутизаторов Cisco.',
+    detail: 'Семейство ASR включает разные аппаратные платформы и операционные системы: ASR 1000 работает на базе IOS XE (часто используется как PE, BRAS/BNG или CGNAT), а ASR 9000 — на модульной IOS XR (ядро сети и крупные агрегационные узлы PE/P).'
+  },
+  'IOS XR': {
+    title: 'Cisco IOS XR',
+    simple: 'Модульная операционная система для операторских платформ (ASR 9000, NCS).',
+    detail: 'Имеет двухэтапное применение конфигурации (commit), отдельный синтаксис команд (например, show route вместо show ip route, show ipv4 interface brief) и строгую изоляцию процессов.'
+  },
+  'IOS XE': {
+    title: 'Cisco IOS XE',
+    simple: 'Операционная система Cisco на базе ядра Linux (ASR 1000, ISR 4000, Catalyst 9000).',
+    detail: 'Сохраняет классический синтаксис команд Cisco IOS (show ip route, show ip interface brief), но использует современную архитектуру разделения плоскости управления и пересылки.'
+  },
+  'CGNAT': {
+    title: 'CGNAT — Carrier-Grade NAT',
+    simple: 'Операторская трансляция сетевых адресов (NAT444).',
+    detail: 'Используется операторами для трансляции «серых» абонентских адресов (например, из диапазона 100.64.0.0/10) в пул публичных IPv4-адресов. На Cisco ASR 1000 реализуется аппаратно; при диагностике проверяют сессии трансляции и ACL.'
+  }
+});
+
+   D({
+  id: 'cisco-asr-basics',
+  s: 'mpls',
+  title: 'Cisco ASR: базовая диагностика',
+  sum: 'Разделение архитектур IOS XR (ASR 9000) и IOS XE (ASR 1000), проверка интерфейсов, ACL, CGNAT, VRF, маршрутов и MP-BGP.',
+  kw: ['Cisco ASR', 'ASR 9000', 'ASR 1000', 'IOS XR', 'IOS XE', 'autotelnet', 'asrnat', 'PPPtelnet', 'VRF', 'ACL', 'access-list', 'show ip access', 'CGNAT', 'BGP', 'маршрутизация', 'диагностика ASR'],
+  ch: [
+    ['Теория и разделение платформ (IOS XE vs IOS XR)', `
+      <h4>Почему критично определить ОС перед началом работы</h4>
+      <p><span class="term" data-term="Cisco ASR">Cisco ASR</span> — это название семейства маршрутизаторов, в которое входят платформы на двух принципиально разных операционных системах. Команды, работающие на <span class="term" data-term="IOS XE">IOS XE</span>, часто не работают или имеют другой синтаксис на <span class="term" data-term="IOS XR">IOS XR</span>.</p>
+      ${T(['Критерий', 'Cisco ASR 1000 (IOS XE)', 'Cisco ASR 9000 (IOS XR)'], [
+        ['Типовая роль в сети оператора', 'Граничный PE, BRAS/BNG, узел <span class="term" data-term="CGNAT">CGNAT</span>', 'Магистральный P, крупный агрегационный PE'],
+        ['Проверка версии ПО', '<code>show version</code>', '<code>show version</code> / <code>show install active summary</code>'],
+        ['Сводка IPv4-интерфейсов', '<code>show ip interface brief</code>', '<code>show ipv4 interface brief</code>'],
+        ['Таблица маршрутизации VRF', '<code>show ip route vrf &lt;VRF&gt;</code>', '<code>show route vrf &lt;VRF&gt;</code>'],
+        ['BGP VPNv4-маршруты', '<code>show bgp vpnv4 unicast vrf &lt;VRF&gt;</code>', '<code>show bgp vpnv4 unicast vrf &lt;VRF&gt;</code> (или <code>show bgp vrf &lt;VRF&gt;</code>)'],
+        ['Ping без фрагментации (DF)', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 df-bit</code>', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 donnotfrag</code>']
+      ])}
+      ${N('warn', 'Не смешивайте синтаксис', '<p>В блоках команд ниже синтаксис строго разделён на <b>Cisco IOS XR</b> и <b>Cisco IOS XE</b>. Сразу после входа на узел проверьте модель и версию ПО, чтобы использовать нужную вкладку.</p>')}
+      <h4>Подключение к оборудованию</h4>
+      ${UL([
+        'Подключайтесь через утверждённый корпоративный механизм автоматического доступа.',
+        'Уточните адрес управления, <span class="term" data-term="VRF">VRF</span> управления и роль узла (PE, P или CGNAT-шлюз).',
+        'Снимите исходное состояние интерфейсов, счётчиков <span class="term" data-term="ACL">ACL</span>, маршрутов и <span class="term" data-term="BGP">BGP</span> до внесения изменений.'
+      ])}
+      ${N('note', 'Требует подтверждения', '<p>Внутренние параметры подключения (AutoTelnet, профили вида <code>asrnat</code>, команды <code>PPPtelnet</code>, адреса систем управления и учётные данные) должны быть подтверждены внутренними регламентами компании.</p>')}
+    `],
+    ['Интерфейсы и проверка ACL', `
+      <h4>Проверка списков доступа (ACL)</h4>
+      <p>На граничных маршрутизаторах и узлах <span class="term" data-term="CGNAT">CGNAT</span> (например, ASR 1000) клиентский трафик часто фильтруется или классифицируется через <span class="term" data-term="ACL">ACL</span> (например, списки допуска к сервису). Фильтрация вывода по IP-адресу позволяет сразу увидеть нужное правило и счётчик срабатываний (<code>matches</code>).</p>
+      ${C('Cisco IOS XE', `
+// Поиск правил по конкретному IP в именованном ACL (пример с фильтром вывода)
+show ip access-lists serviceok | include 198.51.100.10
+// Полный просмотр конкретного ACL со счётчиками совпадений
+show ip access-lists serviceok`)}
+      ${C('Cisco IOS XR', `
+// Просмотр IPv4 ACL и счётчиков срабатываний на IOS XR
+show access-lists ipv4 serviceok | include 198.51.100.10`)}
+      ${N('info', 'Как читать счётчики ACL', '<p>Обращайте внимание на тип действия (<code>permit</code> или <code>deny</code>), направление применения списка на интерфейсе (<code>in</code> или <code>out</code>) и рост счётчика <code>matches</code> при отправке тестового трафика. Если IP отсутствует в разрешающем списке, трафик попадает под неявный <code>deny any</code> в конце списка.</p>')}
+      <h4>Проверка интерфейсов и счётчиков</h4>
+      ${C('Cisco IOS XR', `
+show ipv4 interface brief
+show interfaces description
+show interfaces TenGigE0/0/0/1`)}
+      ${C('Cisco IOS XE', `
+show ip interface brief
+show interfaces description
+show interfaces TenGigabitEthernet0/0/1`)}
+    `],
+    ['VRF, маршрутизация и связность', `
+      <h4>Проверка VRF и таблицы маршрутов</h4>
+      <p>Перед проверкой доступности убедитесь, что интерфейс привязан к нужной клиентской <span class="term" data-term="VRF">VRF</span>, а в её таблице маршрутизации присутствуют как прямой маршрут до удалённой сети, так и обратный маршрут к источнику.</p>
+      ${C('Cisco IOS XR', `
+show vrf all detail
+show route vrf CUSTOMER-A 198.51.100.0/24
+show arp vrf CUSTOMER-A`)}
+      ${C('Cisco IOS XE', `
+show vrf detail CUSTOMER-A
+show ip route vrf CUSTOMER-A 198.51.100.0 255.255.255.0
+show ip arp vrf CUSTOMER-A`)}
+      <h4>Проверка связности и MTU в VRF</h4>
+      ${C('Cisco IOS XR', `
+ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 count 5
+// В IOS XR флаг запрета фрагментации пишется как donnotfrag
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 donnotfrag count 3
+traceroute vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1`)}
+      ${C('Cisco IOS XE', `
+ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 repeat 5
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 3
+traceroute vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1`)}
+    `],
+    ['Диагностика MP-BGP и MPLS', `
+      <h4>Проверка сессий и VPN-маршрутов</h4>
+      ${C('Cisco IOS XR', `
+show bgp vpnv4 unicast summary
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show cef vrf CUSTOMER-A 198.51.100.0/24 detail`)}
+      ${C('Cisco IOS XE', `
+show bgp vpnv4 unicast all summary
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show ip cef vrf CUSTOMER-A 198.51.100.0 255.255.255.0 detail`)}
+      ${N('warn', 'Если соседство Established, но маршрута нет', '<p>Проверьте активацию семейства адресов <span class="term" data-term="VPNv4">VPNv4</span>, совпадение <span class="term" data-term="route-target">Route Target (RT)</span> import/export, входные/выходные политики (<span class="term" data-term="route-policy">route-policy / route-map</span>) и наличие <span class="term" data-term="VPN-метка">VPN-метки</span> и транспортного <span class="term" data-term="LSP">LSP</span> в таблице <span class="term" data-term="FIB">FIB</span> (CEF).</p>')}
+    `],
+    ['Сводный сценарий диагностики', `
+      <h4>Порядок действий при отсутствии сервиса через Cisco ASR</h4>
+      ${OL([
+        'Определите платформу и ОС (<code>show version</code> — ASR 1000 / IOS XE или ASR 9000 / IOS XR).',
+        'Проверьте физическое и протокольное состояние клиентского и магистрального интерфейсов, а также счётчики ошибок.',
+        'Убедитесь, что интерфейс привязан к корректной <span class="term" data-term="VRF">VRF</span> и имеет правильный IP-адрес.',
+        'Проверьте <span class="term" data-term="ACL">ACL</span> на интерфейсе и счётчики совпадений (<code>matches</code>) по IP клиента.',
+        'Проверьте наличие записи в таблице <span class="term" data-term="ARP">ARP</span> (для непосредственно подключённого <span class="term" data-term="CE">CE</span>).',
+        'Проверьте прямой и обратный маршруты в VRF, а также установку меток в CEF (<span class="term" data-term="FIB">FIB</span>).',
+        'Проверьте состояние <span class="term" data-term="MP-BGP">MP-BGP</span> и импорт VPNv4-префиксов.',
+        'Выполните <code>ping</code> (включая тест <code>size 1500</code> с запретом фрагментации) и <code>traceroute</code> внутри VRF.',
+        'Зафиксируйте выполненные команды, их вывод и промежуточный вывод по каждому шагу.'
+      ])}
+      ${N('info', 'Результат диагностики', '<p>Последовательная проверка позволяет точно отделить блокировку на уровне <span class="term" data-term="ACL">ACL</span>/<span class="term" data-term="CGNAT">CGNAT</span> от проблем с маршрутизацией в <span class="term" data-term="VRF">VRF</span>, сигнализацией <span class="term" data-term="BGP">BGP</span> или ограничением <span class="term" data-term="MTU">MTU</span> в транспортном ядре.</p>')}
+    `]
+  ],
+  src: [
+    ['Cisco IOS XE — IP Routing: BGP and VRF Configuration & Command Reference (ASR 1000)', 'Cisco', 'https://cisco.com', 'синтаксис команд show ip interface, show ip route vrf, show ip cef, show ip access-lists'],
+    ['Cisco IOS XR — Routing and MPLS Command Reference (ASR 9000)', 'Cisco', 'https://cisco.com', 'синтаксис команд show ipv4 interface, show route vrf, show bgp vpnv4, ping donnotfrag']
+  ]
+});
+   
 D({
   id: 'mpls-faq', s: 'mpls', faq: true,
   title: 'Возможные вопросы инженера: MPLS L3VPN и MTU',
