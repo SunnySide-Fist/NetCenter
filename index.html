@@ -5728,8 +5728,29 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['MikroTik RouterOS', '/ping {DST} src-address={SRC} count=5', 'Базовый ping с заданного адреса источника.', 'Связь и проверка MTU', 'mikrotik'],
     ['Huawei VRP', 'ping -vpn-instance {VRF} -f -s 1472 -c 5 {DST}', 'Тест MTU 1500 байт с DF (-s 1472 — полезная нагрузка ICMP).', 'Связь и проверка MTU', 'huawei'],
     ['Cisco IOS / IOS XE', 'ping vrf {VRF} {DST} size 1500 df-bit repeat 5', 'Тест MTU 1500 байт с DF (size — полный размер IP-пакета).', 'Связь и проверка MTU', 'cisco'],
+    ['MikroTik RouterOS', '/ping {DST} src-address={SRC} size=1500 do-not-fragment count=3', 'Тест MTU 1500 байт с DF (в RouterOS size — полный IP-пакет).', 'Связь и проверка MTU', 'mikrotik'],
+    ['Huawei VRP', 'tracert -vpn-instance {VRF} {DST}', 'Трассировка пути внутри VRF.', 'Связь и проверка MTU', 'huawei'],
+    ['Cisco IOS / IOS XE', 'traceroute vrf {VRF} {DST}', 'Трассировка пути внутри VRF.', 'Связь и проверка MTU', 'cisco'],
+    ['MikroTik RouterOS', '/tool traceroute {DST} src-address={SRC}', 'Трассировка маршрута с указанием источника.', 'Связь и проверка MTU', 'mikrotik'],
+
+         // BGP и MPLS
+    ['Huawei VRP', 'display bgp vpnv4 all peer', 'Состояние MP-BGP VPNv4 соседей на PE.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Cisco IOS / IOS XE', 'show bgp vpnv4 unicast all summary', 'Сводка MP-BGP VPNv4 соседей на PE.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Huawei VRP', 'display bgp vpnv4 vpn-instance {VRF} routing-table', 'VPN-маршруты, импортированные в клиентскую VRF.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Cisco IOS / IOS XE', 'show bgp vpnv4 unicast vrf {VRF}', 'VPN-маршруты BGP для указанной VRF.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Huawei VRP', 'display bgp vpnv4 all routing-table label', 'Проверка выделенных VPN-меток для маршрутов.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Cisco IOS / IOS XE', 'show ip cef vrf {VRF} {DST} 255.255.255.255 detail', 'Проверка стека меток (транспортная + VPN) в таблице пересылки FIB.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Huawei VRP', 'ping lsp -c 3 -s 1500 ip {DST} 32', 'MPLS LSP ping для проверки транспортного туннеля до PE.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Cisco IOS / IOS XE', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
+
+    // MikroTik LTE и система
+    ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'MikroTik: LTE и система', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'MikroTik: LTE и система', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'MikroTik: LTE и система', 'mikrotik'],
+    ['MikroTik RouterOS', '/ip firewall connection print count-only', 'Количество активных сессий в таблице conntrack.', 'MikroTik: LTE и система', 'mikrotik']
+  ];
      
-  const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+ const esc = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
 
@@ -5737,109 +5758,222 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   overlay.id = 'mplsReferenceOverlay';
   overlay.innerHTML =
     '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
-      '<div class="mpls-ref-top"><h2 id="mplsRefTitle">Справочник MPLS L3VPN</h2>' +
-      '<button type="button" class="mpls-ref-x" aria-label="Свернуть окно">×</button></div>' +
-      '<div class="mpls-ref-tabs" role="tablist">' +
-        '<button type="button" role="tab" data-ref-tab="terms" aria-selected="true">Список терминов</button>' +
-        '<button type="button" role="tab" data-ref-tab="commands" aria-selected="false">Быстрые команды</button>' +
+      '<div class="mpls-ref-top">' +
+        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, MikroTik и диагностики</h2></div>' +
+        '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
       '</div>' +
-      '<div class="mpls-ref-pane" data-ref-pane="terms"></div>' +
-      '<div class="mpls-ref-pane" data-ref-pane="commands" hidden></div>' +
-      '<div class="mpls-ref-bottom"><button type="button" class="mpls-ref-close">Свернуть</button></div>' +
+      '<div class="mpls-ref-tabs" role="tablist">' +
+        '<button type="button" role="tab" data-ref-tab="commands" aria-selected="true">Быстрые команды</button>' +
+        '<button type="button" role="tab" data-ref-tab="terms" aria-selected="false">Словарь терминов</button>' +
+      '</div>' +
+      '<div class="mpls-ref-pane" data-ref-pane="commands"></div>' +
+      '<div class="mpls-ref-pane" data-ref-pane="terms" hidden></div>' +
+      '<div class="mpls-ref-bottom"><button type="button" class="mpls-ref-close">Закрыть окно</button></div>' +
     '</div>';
   document.body.appendChild(overlay);
 
   const css = document.createElement('style');
   css.textContent = `
-    #mplsReferenceOverlay{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(4,8,16,.76);backdrop-filter:blur(4px)}
+    #mplsReferenceOverlay{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,6,18,.82);backdrop-filter:blur(4px)}
     #mplsReferenceOverlay.open{display:flex}
-    #mplsReferenceOverlay .mpls-ref-dialog{width:min(980px,100%);max-height:88vh;overflow:auto;background:#111a2c;color:#e8edf7;border:1px solid #2b3c58;border-radius:16px;padding:20px;box-shadow:0 20px 70px rgba(0,0,0,.5)}
-    #mplsReferenceOverlay .mpls-ref-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-    #mplsReferenceOverlay h2{font-size:21px;margin:0 0 14px}
-    #mplsReferenceOverlay .mpls-ref-x{border:0;background:transparent;color:#dce7f8;font-size:28px;cursor:pointer}
-    #mplsReferenceOverlay .mpls-ref-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #2b3c58;padding-bottom:12px;margin-bottom:14px}
-    #mplsReferenceOverlay .mpls-ref-tabs button{border:1px solid #30415e;border-radius:9px;padding:9px 13px;background:#19263b;color:#dce7f8;cursor:pointer;font:inherit}
-    #mplsReferenceOverlay .mpls-ref-tabs button[aria-selected="true"]{background:#29466e;border-color:#6594d3;color:#fff}
+    #mplsReferenceOverlay .mpls-ref-dialog{width:min(1020px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+    #mplsReferenceOverlay .mpls-ref-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    #mplsReferenceOverlay .mpls-ref-kicker{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#60a5fa;margin-bottom:2px}
+    #mplsReferenceOverlay h2{font-size:20px;margin:0;color:#f8fafc}
+    #mplsReferenceOverlay .mpls-ref-x{border:0;background:transparent;color:#94a3b8;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px}
+    #mplsReferenceOverlay .mpls-ref-x:hover{background:#1e293b;color:#fff}
+    #mplsReferenceOverlay .mpls-ref-tabs{display:flex;gap:8px;border-bottom:1px solid #263552;padding-bottom:12px;margin-bottom:14px}
+    #mplsReferenceOverlay .mpls-ref-tabs button{border:1px solid #334155;border-radius:8px;padding:8px 16px;background:#1e293b;color:#cbd5e1;cursor:pointer;font:600 13px inherit}
+    #mplsReferenceOverlay .mpls-ref-tabs button[aria-selected="true"]{background:#2563eb;border-color:#3b82f6;color:#fff}
     #mplsReferenceOverlay .mpls-ref-pane[hidden]{display:none}
-    #mplsReferenceOverlay .mpls-term-group{border:1px solid #2b3c58;border-radius:10px;margin:10px 0;overflow:hidden}
-    #mplsReferenceOverlay .mpls-term-group h3{font-size:15px;margin:0;padding:12px 14px;background:#19263b;color:#cfe0fb}
+
+    #mplsReferenceOverlay .ref-toolbar{background:#162036;border:1px solid #263552;border-radius:12px;padding:12px;margin-bottom:14px}
+    #mplsReferenceOverlay .ref-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+    #mplsReferenceOverlay .ref-search{flex:1 1 220px;min-height:38px;border:1px solid #334155;border-radius:8px;padding:6px 12px;background:#090e1a;color:#f8fafc;font-size:13px;outline:none}
+    #mplsReferenceOverlay .ref-search:focus{border-color:#3b82f6}
+    #mplsReferenceOverlay .ref-vendors{display:flex;gap:4px;flex-wrap:wrap}
+    #mplsReferenceOverlay .ref-vbtn{border:1px solid #334155;background:#0f172a;color:#94a3b8;border-radius:7px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
+    #mplsReferenceOverlay .ref-vbtn:hover{color:#fff;border-color:#475569}
+    #mplsReferenceOverlay .ref-vbtn.on{background:#1d4ed8;border-color:#3b82f6;color:#fff}
+
+    #mplsReferenceOverlay .ref-vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px dashed #263552}
+    #mplsReferenceOverlay .ref-var{display:flex;flex-direction:column;gap:3px}
+    #mplsReferenceOverlay .ref-var span{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8}
+    #mplsReferenceOverlay .ref-var input{height:32px;border:1px solid #334155;border-radius:6px;padding:0 8px;background:#090e1a;color:#93c5fd;font:12px var(--mono,Consolas,monospace);outline:none}
+    #mplsReferenceOverlay .ref-var input:focus{border-color:#3b82f6}
+
+    #mplsReferenceOverlay .mpls-command-group{margin-top:16px}
+    #mplsReferenceOverlay .mpls-command-group h3{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#60a5fa;margin:0 0 8px;padding-left:8px;border-left:3px solid #2563eb}
+    #mplsReferenceOverlay .ref-cmd-list{display:grid;gap:6px}
+    #mplsReferenceOverlay .mpls-qcmd{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 12px;border:1px solid #1e293b;border-radius:9px;background:#0b1120;transition:border-color .15s}
+    #mplsReferenceOverlay .mpls-qcmd:hover{border-color:#334155}
+    #mplsReferenceOverlay .mpls-qcmd-line{display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto}
+    #mplsReferenceOverlay .ref-vtag{flex:none;font:700 10px var(--mono,Consolas,monospace);text-transform:uppercase;padding:2px 6px;border-radius:4px;background:#1e293b;color:#94a3b8}
+    #mplsReferenceOverlay .ref-vtag.v-huawei{color:#fca5a5;background:rgba(239,68,68,.12)}
+    #mplsReferenceOverlay .ref-vtag.v-cisco{color:#7dd3fc;background:rgba(14,165,233,.12)}
+    #mplsReferenceOverlay .ref-vtag.v-mikrotik{color:#fcd34d;background:rgba(245,158,11,.12)}
+    #mplsReferenceOverlay .mpls-qcmd code{font:13px/1.4 var(--mono,Consolas,monospace);color:#f1f5f9;white-space:pre}
+    #mplsReferenceOverlay .mpls-qcmd-desc{grid-column:1 / 2;color:#94a3b8;font-size:12.5px;line-height:1.4}
+    #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:2 / 3;grid-row:1 / 3;border:1px solid #334155;border-radius:6px;padding:6px 10px;background:#162036;color:#cbd5e1;font:600 11px inherit;cursor:pointer;white-space:nowrap}
+    #mplsReferenceOverlay .mpls-qcmd-copy:hover{border-color:#60a5fa;color:#fff}
+    #mplsReferenceOverlay .mpls-qcmd-copy.copied{color:#4ade80;border-color:#22c55e;background:rgba(34,197,94,.1)}
+
+    #mplsReferenceOverlay .mpls-term-group{border:1px solid #1e293b;border-radius:10px;margin:10px 0;overflow:hidden;background:#0b1120}
+    #mplsReferenceOverlay .mpls-term-group h3{font-size:13px;font-weight:700;margin:0;padding:10px 14px;background:#162036;color:#e2e8f0}
     #mplsReferenceOverlay .mpls-ref-table-wrap{overflow-x:auto}
-    #mplsReferenceOverlay table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
-    #mplsReferenceOverlay th,#mplsReferenceOverlay td{text-align:left;vertical-align:top;padding:9px 11px;border-top:1px solid #293852;line-height:1.5}
-    #mplsReferenceOverlay th{color:#9ebce9;background:#151f32}
-    #mplsReferenceOverlay td:first-child{font-weight:600;color:#dce7f8;white-space:nowrap}
-    #mplsReferenceOverlay .mpls-expand-rows{display:block;width:100%;padding:9px;border:0;border-top:1px solid #2b3c58;background:#151f32;color:#9ebce9;cursor:pointer;font:inherit}
-    #mplsReferenceOverlay .mpls-qcmd{border:1px solid #293852;border-radius:10px;margin:10px 0;overflow:hidden;background:#080e19}
-    #mplsReferenceOverlay .mpls-qcmd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;background:#111b2b;border-bottom:1px solid #293852}
-    #mplsReferenceOverlay .mpls-qcmd-vendor{display:flex;align-items:center;gap:8px;color:#a8bad4;font:700 11px var(--mono,Consolas,monospace);letter-spacing:.04em}
-    #mplsReferenceOverlay .mpls-qcmd-dots{display:flex;gap:5px}
-    #mplsReferenceOverlay .mpls-qcmd-dots i{width:7px;height:7px;border-radius:50%;background:#40516c;display:block}
-    #mplsReferenceOverlay .mpls-qcmd-terminal{display:flex;align-items:flex-start;gap:9px;padding:13px 12px;font:12.5px/1.65 var(--mono,Consolas,monospace);overflow-x:auto}
-    #mplsReferenceOverlay .mpls-qcmd-prompt{color:#55d6a0;white-space:nowrap;user-select:none}
-    #mplsReferenceOverlay .mpls-qcmd code{display:block;white-space:pre;overflow-wrap:normal;color:#e3edff;font:inherit;min-width:0}
-    #mplsReferenceOverlay .mpls-qcmd-desc{padding:9px 12px;border-top:1px solid #1d2a3e;color:#b9c6d9;font-size:13px;line-height:1.5}
-    #mplsReferenceOverlay .mpls-qcmd-copy{border:1px solid #344661;border-radius:6px;padding:5px 9px;background:#1a2a40;color:#cbd9ed;font:11px var(--mono,Consolas,monospace);cursor:pointer;white-space:nowrap}
-    #mplsReferenceOverlay .mpls-qcmd-copy:hover{border-color:#6594d3;color:#fff}
-    #mplsReferenceOverlay .mpls-qcmd-copy.copied{color:#55d6a0;border-color:#337b62}
-    #mplsReferenceOverlay .mpls-copy-status{min-height:18px;margin:6px 2px;color:#55d6a0;font-size:12px}
-    #mplsReferenceOverlay .mpls-command-search-label{display:block;margin:4px 0 6px;color:#cfe0fb;font-size:13px;font-weight:700}
-    #mplsReferenceOverlay .mpls-command-search{display:block;width:100%;min-height:42px;border:1px solid #344661;border-radius:9px;padding:9px 12px;background:#0b1423;color:#e8edf7;outline:none}
-    #mplsReferenceOverlay .mpls-command-search:focus{border-color:#6594d3;box-shadow:0 0 0 2px rgba(101,148,211,.15)}
-    #mplsReferenceOverlay .mpls-command-search-hint{margin:6px 0 10px;color:#899bb5;font-size:12px}
-    #mplsReferenceOverlay .mpls-command-group h3{font-size:14px;margin:18px 0 8px;padding:8px 10px;border-left:3px solid #4389f5;background:#142139;color:#cfe0fb}
-    #mplsReferenceOverlay .mpls-command-empty{padding:16px;border:1px dashed #344661;border-radius:9px;color:#a8bad4}
-    @media(max-width:600px){#mplsReferenceOverlay .mpls-qcmd-terminal{font-size:11.5px;padding:11px 9px}#mplsReferenceOverlay .mpls-qcmd-head{padding:7px 9px}}
+    #mplsReferenceOverlay table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+    #mplsReferenceOverlay th,#mplsReferenceOverlay td{text-align:left;vertical-align:top;padding:8px 12px;border-top:1px solid #1e293b;line-height:1.45}
+    #mplsReferenceOverlay th{color:#94a3b8;font-size:11px;text-transform:uppercase;background:#0f172a}
+    #mplsReferenceOverlay td:first-child{font-weight:700;color:#93c5fd;white-space:nowrap}
+    #mplsReferenceOverlay td:nth-child(2){color:#e2e8f0}
+    #mplsReferenceOverlay td:nth-child(3){color:#94a3b8}
+    #mplsReferenceOverlay .mpls-expand-rows{display:block;width:100%;padding:8px;border:0;border-top:1px solid #1e293b;background:#0f172a;color:#60a5fa;cursor:pointer;font:600 12px inherit}
+    #mplsReferenceOverlay .mpls-expand-rows:hover{background:#162036}
+
+    #mplsReferenceOverlay .mpls-copy-status{min-height:16px;margin:4px 0 8px;color:#4ade80;font-size:12px}
+    #mplsReferenceOverlay .mpls-command-empty{padding:16px;border:1px dashed #334155;border-radius:9px;color:#94a3b8;text-align:center}
     #mplsReferenceOverlay .mpls-ref-bottom{display:flex;justify-content:flex-end;margin-top:16px}
-    #mplsReferenceOverlay .mpls-ref-close{border:1px solid #30415e;border-radius:9px;padding:9px 17px;background:#19263b;color:#dce7f8;cursor:pointer;font:inherit}
-    @media(max-width:600px){#mplsReferenceOverlay .mpls-ref-dialog{padding:14px;max-height:92vh}#mplsReferenceOverlay h2{font-size:18px}}
+    #mplsReferenceOverlay .mpls-ref-close{border:1px solid #334155;border-radius:8px;padding:8px 18px;background:#1e293b;color:#e2e8f0;cursor:pointer;font:600 13px inherit}
+    @media(max-width:720px){
+      #mplsReferenceOverlay .ref-vars{grid-template-columns:repeat(2,1fr)}
+      #mplsReferenceOverlay .mpls-qcmd{grid-template-columns:1fr}
+      #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:1;grid-row:auto;justify-self:start;margin-top:4px}
+    }
   `;
   document.head.appendChild(css);
 
-  const termPane = overlay.querySelector('[data-ref-pane="terms"]');
-  termPane.innerHTML = termGroups.map(group => {
-    const visible = group.rows.slice(0, 2);
-    const hidden = group.rows.slice(2);
-    const rowHtml = rows => rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('');
-    return '<section class="mpls-term-group"><h3>' + esc(group.title) + '</h3><div class="mpls-ref-table-wrap"><table>' +
-      '<thead><tr><th>Термин</th><th>Кратко</th><th>Прикладное значение</th></tr></thead><tbody>' + rowHtml(visible) + '</tbody>' +
-      (hidden.length ? '<tbody data-extra-rows hidden>' + rowHtml(hidden) + '</tbody>' : '') +
-      '</table></div>' +
-      (hidden.length ? '<button type="button" class="mpls-expand-rows" data-expand-rows>Развернуть таблицу · ещё ' + hidden.length + '</button>' : '') +
-      '</section>';
-  }).join('');
-
+  /* --- Вкладка 1: Быстрые команды + Живая подстановка --- */
   const commandPane = overlay.querySelector('[data-ref-pane="commands"]');
-  commandPane.innerHTML = '<label class="mpls-command-search-label" for="mplsCommandSearch">Поиск по командам</label>' +
-    '<input id="mplsCommandSearch" class="mpls-command-search" type="search" placeholder="Например: BGP, route-target, соседи, метка…" autocomplete="off">' +
-    '<div class="mpls-command-search-hint">Ищет по команде, платформе, назначению и диагностической группе.</div>' +
-    '<div class="mpls-copy-status" aria-live="polite" data-copy-status></div><div data-command-results></div>';
+  commandPane.innerHTML = `
+    <div class="ref-toolbar">
+      <div class="ref-filter-row">
+        <input id="mplsCommandSearch" class="ref-search" type="search" placeholder="Поиск: ping, VRF, ARP, Bridge, LTE, RSRP, MTU, BGP…" autocomplete="off">
+        <div class="ref-vendors" role="group" aria-label="Фильтр по платформе">
+          <button type="button" class="ref-vbtn on" data-vfilter="all">Все</button>
+          <button type="button" class="ref-vbtn" data-vfilter="huawei">Huawei</button>
+          <button type="button" class="ref-vbtn" data-vfilter="cisco">Cisco</button>
+          <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
+        </div>
+      </div>
+      <div class="ref-vars" title="Введите параметры из заявки — все команды ниже обновятся автоматически">
+        <label class="ref-var"><span>VRF клиента</span><input type="text" data-var="VRF" value="CUSTOMER-A"></label>
+        <label class="ref-var"><span>IP назначения</span><input type="text" data-var="DST" value="198.51.100.10"></label>
+        <label class="ref-var"><span>IP источника</span><input type="text" data-var="SRC" value="192.0.2.1"></label>
+        <label class="ref-var"><span>Интерфейс</span><input type="text" data-var="IF" value="GigabitEthernet0/0/1"></label>
+      </div>
+    </div>
+    <div class="mpls-copy-status" aria-live="polite" data-copy-status></div>
+    <div data-command-results></div>`;
+
   const commandResults = commandPane.querySelector('[data-command-results]');
   const commandSearch = commandPane.querySelector('#mplsCommandSearch');
-  const commandGroupOrder = ['BGP-соседство', 'BGP VPN-маршруты и метки', 'VRF и L3-маршрутизация', 'Физический интерфейс и L2', 'MTU и большие пакеты'];
-  function renderQuickCommands(query = '') {
-    const q = query.trim().toLowerCase().replace(/ё/g, 'е');
-    const filtered = quickCommands.map((item, index) => ({ item, index })).filter(({item}) =>
-      !q || item.join(' ').toLowerCase().replace(/ё/g, 'е').includes(q));
-    const groups = [...new Set(filtered.map(({item}) => item[3]))].sort((a,b) => {
-      const ai = commandGroupOrder.indexOf(a), bi = commandGroupOrder.indexOf(b);
-      return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.localeCompare(b, 'ru');
-    });
-    commandResults.innerHTML = groups.map(group => {
-      const cards = filtered.filter(({item}) => item[3] === group).map(({item,index}) =>
-        '<section class="mpls-qcmd"><div class="mpls-qcmd-head"><div class="mpls-qcmd-vendor"><span class="mpls-qcmd-dots" aria-hidden="true"><i></i><i></i><i></i></span>' + esc(item[0]) + ' · CLI</div>' +
-        '<button type="button" class="mpls-qcmd-copy" data-copy-command="' + index + '">Копировать</button></div>' +
-        '<div class="mpls-qcmd-terminal"><span class="mpls-qcmd-prompt" aria-hidden="true">R1#</span><code>' + esc(item[1]) + '</code></div>' +
-        '<div class="mpls-qcmd-desc">' + esc(item[2]) + '</div></section>').join('');
-      return '<section class="mpls-command-group"><h3>' + esc(group) + '</h3>' + cards + '</section>';
-    }).join('') || '<p class="mpls-command-empty">Команды по запросу не найдены. Попробуйте название протокола, платформу или назначение.</p>';
-  }
-  renderQuickCommands();
-  commandSearch.addEventListener('input', () => renderQuickCommands(commandSearch.value));
+  let activeVendor = 'all';
 
+  const commandGroupOrder = [
+    'Интерфейсы и L2',
+    'VRF и маршрутизация',
+    'Связь и проверка MTU',
+    'BGP и MPLS L3VPN',
+    'MikroTik: LTE и система'
+  ];
+
+  function applyVars(tpl, vendorKey) {
+    const vars = {};
+    commandPane.querySelectorAll('[data-var]').forEach(inp => {
+      vars[inp.dataset.var] = inp.value.trim() || inp.defaultValue;
+    });
+    const iface = (vendorKey === 'mikrotik' && /^GigabitEthernet/i.test(vars.IF)) ? 'ether1' : vars.IF;
+    return tpl
+      .replace(/\{VRF\}/g, vars.VRF)
+      .replace(/\{DST\}/g, vars.DST)
+      .replace(/\{SRC\}/g, vars.SRC)
+      .replace(/\{IF\}/g, iface);
+  }
+
+  let renderedList = [];
+
+  function renderQuickCommands() {
+    const q = commandSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
+    renderedList = [];
+
+    const filtered = quickCommands.filter(item => {
+      if (activeVendor !== 'all' && item[4] !== activeVendor) return false;
+      if (!q) return true;
+      const expanded = applyVars(item[1], item[4]);
+      return (item.join(' ') + ' ' + expanded).toLowerCase().replace(/ё/g, 'е').includes(q);
+    });
+
+    const groups = [...new Set(filtered.map(item => item[3]))].sort((a, b) => {
+      const ai = commandGroupOrder.indexOf(a), bi = commandGroupOrder.indexOf(b);
+      return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+    });
+
+    commandResults.innerHTML = groups.map(group => {
+      const cards = filtered.filter(item => item[3] === group).map(item => {
+        const finalCmd = applyVars(item[1], item[4]);
+        const idx = renderedList.push(finalCmd) - 1;
+        return `<div class="mpls-qcmd">
+          <div class="mpls-qcmd-line">
+            <span class="ref-vtag v-${esc(item[4])}">${esc(item[0])}</span>
+            <code>${esc(finalCmd)}</code>
+          </div>
+          <div class="mpls-qcmd-desc">${esc(item[2])}</div>
+          <button type="button" class="mpls-qcmd-copy" data-copy-idx="${idx}">Копировать</button>
+        </div>`;
+      }).join('');
+      return `<section class="mpls-command-group"><h3>${esc(group)}</h3><div class="ref-cmd-list">${cards}</div></section>`;
+    }).join('') || '<p class="mpls-command-empty">Команды по запросу не найдены. Попробуйте сбросить фильтр платформы или изменить запрос.</p>';
+  }
+
+  renderQuickCommands();
+  commandSearch.addEventListener('input', renderQuickCommands);
+  commandPane.querySelectorAll('[data-var]').forEach(inp => inp.addEventListener('input', renderQuickCommands));
+
+  /* --- Вкладка 2: Словарь терминов + Поиск --- */
+  const termPane = overlay.querySelector('[data-ref-pane="terms"]');
+  termPane.innerHTML = `
+    <div class="ref-toolbar">
+      <input id="mplsTermSearch" class="ref-search" style="width:100%" type="search" placeholder="Поиск по терминам: VRF, RD, RT, PHP, PMTUD, RSRP, SINR, Slave…" autocomplete="off">
+    </div>
+    <div data-term-results></div>`;
+
+  const termResults = termPane.querySelector('[data-term-results]');
+  const termSearch = termPane.querySelector('#mplsTermSearch');
+
+  function renderTerms() {
+    const q = termSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
+    const html = termGroups.map(group => {
+      const rows = q
+        ? group.rows.filter(r => r.join(' ').toLowerCase().replace(/ё/g, 'е').includes(q))
+        : group.rows;
+      if (!rows.length) return '';
+
+      const rowHtml = list => list.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('');
+      const visible = q ? rows : rows.slice(0, 3);
+      const hidden = q ? [] : rows.slice(3);
+
+      return `<section class="mpls-term-group">
+        <h3>${esc(group.title)}</h3>
+        <div class="mpls-ref-table-wrap"><table>
+          <thead><tr><th>Термин</th><th>Что это</th><th>Прикладное значение при диагностике</th></tr></thead>
+          <tbody>${rowHtml(visible)}</tbody>
+          ${hidden.length ? `<tbody data-extra-rows hidden>${rowHtml(hidden)}</tbody>` : ''}
+        </table></div>
+        ${hidden.length ? `<button type="button" class="mpls-expand-rows" data-expand-rows>Показать ещё (${hidden.length})</button>` : ''}
+      </section>`;
+    }).join('');
+
+    termResults.innerHTML = html || '<p class="mpls-command-empty">Термины по запросу не найдены.</p>';
+  }
+
+  renderTerms();
+  termSearch.addEventListener('input', renderTerms);
+
+  /* --- Управление окном и событиями --- */
   function close() { overlay.classList.remove('open'); }
   function selectTab(name) {
-    overlay.querySelectorAll('[data-ref-tab]').forEach(button => {
-      button.setAttribute('aria-selected', String(button.dataset.refTab === name));
+    overlay.querySelectorAll('[data-ref-tab]').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.dataset.refTab === name));
     });
     overlay.querySelectorAll('[data-ref-pane]').forEach(pane => {
       pane.hidden = pane.dataset.refPane !== name;
@@ -5850,86 +5984,45 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const openButton = event.target.closest('[data-open-mpls-reference]');
     if (openButton) {
       event.preventDefault();
-      selectTab(openButton.dataset.openMplsReference === 'commands' ? 'commands' : 'terms');
+      selectTab(openButton.dataset.openMplsReference === 'terms' ? 'terms' : 'commands');
       overlay.classList.add('open');
-      return;
     }
   });
 
   overlay.addEventListener('click', async event => {
-    const copyButton = event.target.closest('[data-copy-command]');
+    const vbtn = event.target.closest('[data-vfilter]');
+    if (vbtn) {
+      activeVendor = vbtn.dataset.vfilter;
+      overlay.querySelectorAll('[data-vfilter]').forEach(b => b.classList.toggle('on', b === vbtn));
+      renderQuickCommands();
+      return;
+    }
+
+    const copyButton = event.target.closest('[data-copy-idx]');
     if (copyButton) {
-      const command = quickCommands[Number(copyButton.dataset.copyCommand)]?.[1];
+      const command = renderedList[Number(copyButton.dataset.copyIdx)];
       if (!command) return;
       const status = commandPane.querySelector('[data-copy-status]');
-      const showCopied = () => {
-        copyButton.textContent = 'Скопировано';
-        copyButton.classList.add('copied');
-        if (status) status.textContent = 'Команда скопирована в буфер обмена.';
-        window.setTimeout(() => {
-          copyButton.textContent = 'Копировать';
-          copyButton.classList.remove('copied');
-        }, 1600);
-      };
       let copied = false;
-
-      // Сначала пробуем современный Clipboard API.
       try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(command);
           copied = true;
         }
-      } catch (_) {
-        // На file:// и в некоторых мобильных браузерах API может быть запрещён.
-      }
-
-      // Резервный способ: выделяем текст во временном поле и вызываем копирование.
+      } catch (_) {}
       if (!copied) {
-        let helper;
-        try {
-          helper = document.createElement('textarea');
-          helper.value = command;
-          helper.setAttribute('readonly', '');
-          helper.setAttribute('aria-hidden', 'true');
-          helper.style.position = 'fixed';
-          helper.style.left = '0';
-          helper.style.top = '0';
-          helper.style.width = '1px';
-          helper.style.height = '1px';
-          helper.style.padding = '0';
-          helper.style.border = '0';
-          helper.style.opacity = '0.01';
-          helper.style.fontSize = '16px';
-          document.body.appendChild(helper);
-          helper.focus();
-          helper.select();
-          helper.setSelectionRange(0, helper.value.length);
-          copied = Boolean(document.execCommand && document.execCommand('copy'));
-        } catch (_) {
-          copied = false;
-        } finally {
-          if (helper && helper.parentNode) helper.parentNode.removeChild(helper);
-        }
+        const ta = document.createElement('textarea');
+        ta.value = command; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        ta.remove();
       }
-
       if (copied) {
-        showCopied();
-      } else {
-        // Если браузер блокирует копирование, показываем выделяемый текст в самом интерфейсе.
-        const terminal = copyButton.closest('.mpls-qcmd');
-        const code = terminal && terminal.querySelector('code');
-        if (code) {
-          code.setAttribute('tabindex', '0');
-          code.focus();
-          const range = document.createRange();
-          range.selectNodeContents(code);
-          const selection = window.getSelection();
-          if (selection) {
-            selection.removeAllRanges();
-            selection.addRange(range);
-          }
-        }
-        if (status) status.textContent = 'Браузер заблокировал копирование. Команда выделена — нажмите «Копировать» в меню браузера.';
+        copyButton.textContent = 'Скопировано';
+        copyButton.classList.add('copied');
+        if (status) status.textContent = `Скопировано: ${command}`;
+        setTimeout(() => { copyButton.textContent = 'Копировать'; copyButton.classList.remove('copied'); }, 1500);
       }
       return;
     }
@@ -5943,7 +6036,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       if (extra) {
         const opening = extra.hidden;
         extra.hidden = !opening;
-        expand.textContent = opening ? 'Свернуть дополнительные строки' : 'Развернуть таблицу';
+        expand.textContent = opening ? 'Свернуть' : `Показать ещё (${extra.children.length})`;
       }
       return;
     }
@@ -5956,6 +6049,5 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   });
 })();
 </script>
-
 </body>
 </html>
