@@ -4036,8 +4036,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   }
 
   function chapterHtml(title, html, idx, open) {
+    // Убираем "Глава 1: ", "Глава 2: " и т.д. в начале заголовка
+    const cleanTitle = title.replace(/^Глава\s+\d+\s*:\s*/i, '');
     return `<div class="ch${open ? ' open' : ''}">
-      <button class="ch-h" type="button" aria-expanded="${open}" aria-controls="ch-${idx}" id="chh-${idx}"><span>${title}</span>${icon('chevD')}</button>
+      <button class="ch-h" type="button" aria-expanded="${open}" aria-controls="ch-${idx}" id="chh-${idx}"><span>${cleanTitle}</span>${icon('chevD')}</button>
       <div class="ch-b" id="ch-${idx}" role="region" aria-labelledby="chh-${idx}"><div class="in doc">${html}</div></div>
     </div>`;
   }
