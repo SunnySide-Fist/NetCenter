@@ -6191,27 +6191,27 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     renderedList = [];
 
     const filtered = quickCommands.filter(item => {
-      if (activeVendor !== 'all' && item !== activeVendor) return false;
+      if (activeVendor !== 'all' && item[4] !== activeVendor) return false;
       if (!q) return true;
-      const expanded = applyVars(item, item);
+      const expanded = applyVars(item[1], item[4]);
       return (item.join(' ') + ' ' + expanded).toLowerCase().replace(/ё/g, 'е').includes(q);
     });
 
-    const groups = [...new Set(filtered.map(item => item))].sort((a, b) => {
+    const groups = [...new Set(filtered.map(item => item[3]))].sort((a, b) => {
       const ai = commandGroupOrder.indexOf(a), bi = commandGroupOrder.indexOf(b);
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
     });
 
     commandResults.innerHTML = groups.map(group => {
-      const cards = filtered.filter(item => item === group).map(item => {
-        const finalCmd = applyVars(item, item);
+      const cards = filtered.filter(item => item[3] === group).map(item => {
+        const finalCmd = applyVars(item[1], item[4]);
         const idx = renderedList.push(finalCmd) - 1;
         return `<div class="mpls-qcmd">
           <div class="mpls-qcmd-line">
-            <span class="ref-vtag v-${esc(item)}">${esc(item)}</span>
+            <span class="ref-vtag v-${esc(item[4])}">${esc(item[0])}</span>
             <code>${esc(finalCmd)}</code>
           </div>
-          <div class="mpls-qcmd-desc">${esc(item)}</div>
+          <div class="mpls-qcmd-desc">${esc(item[2])}</div>
           <button type="button" class="mpls-qcmd-copy" data-copy-idx="${idx}">Копировать</button>
         </div>`;
       }).join('');
