@@ -5434,7 +5434,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   document.addEventListener('click', event => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const term = target.closest('.term, .t');
+    const term = target.closest('.term');
     if (!term) return;
 
     event.preventDefault();
@@ -5457,7 +5457,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const term = target.closest('.term, .t');
+    const term = target.closest('.term'); // было '.term, .t'
     if (!term || !term.hasAttribute('tabindex')) return;
     event.preventDefault();
     term.click();
