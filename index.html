@@ -5911,15 +5911,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ]
     },
     {
-      title: 'Маршрутизация и пересылка',
+      title: 'Маршрутизация, ACL и CGNAT',
       rows: [
         ['RIB', 'Таблица маршрутов от протоколов маршрутизации.', 'Помогает понять, почему маршрут выбран как best-path или отклонён.'],
-        ['FIB', 'Активная таблица пересылки пакетов (Data Plane).', 'Наличие маршрута в RIB/BGP не гарантирует его установку в FIB.'],
+        ['FIB / CEF', 'Активная таблица пересылки пакетов (Data Plane).', 'Наличие маршрута в RIB/BGP не гарантирует его установку в FIB с нужными метками.'],
         ['Маршрут возврата', 'Путь от удалённой сети обратно к источнику.', 'Проверяйте оба направления: асимметрия или отсутствие обратного пути ломают обмен.'],
         ['ECMP', 'Балансировка трафика по равнозначным путям.', 'Часть сессий может попадать на проблемный линк или узел.'],
         ['LAG / Eth-Trunk', 'Объединение физических портов в один логический.', 'Проверяйте каждый физический member-порт и его счётчики ошибок.'],
-        ['ACL', 'Правила разрешения или фильтрации трафика.', 'Проверяйте счётчики срабатываний и направление (inbound/outbound).'],
-        ['NAT', 'Преобразование IP-адресов или портов.', 'Влияет на трансляцию сессий, доступность управления и прохождение ICMP.']
+        ['ACL', 'Правила разрешения или фильтрации трафика.', 'Проверяйте счётчик срабатываний (matches), порядок правил и направление (in/out).'],
+        ['CGNAT', 'Операторская трансляция сетевых адресов (NAT444).', 'Транслирует серые адреса (100.64.0.0/10) в публичный пул; на ASR 1000 проверяйте ACL и сессии.']
       ]
     },
     {
@@ -5952,77 +5952,90 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['MTU / L2 MTU', 'Максимальный размер пакета / кадра на интерфейсе.', 'На Cisco IOS XR и Junos MTU указывается с учётом 14 байт L2-заголовка.'],
         ['MPLS MTU', 'Допустимый размер пакета со стеком меток.', 'Для L3VPN (2 метки) должен быть не меньше 1508 байт.'],
         ['MTU mismatch', 'Несовпадение вместимости на участках пути.', 'Симптом: ping и мелкие страницы работают, скачивание файлов зависает.'],
-        ['PMTUD / DF', 'Поиск MTU пути с флагом Don’t Fragment.', 'Опирается на возврат сообщений ICMP Type 3 Code 4.'],
+        ['PMTUD / DF', 'Поиск MTU пути с флагом Don’t Fragment.', 'Опирается на возврат сообщений ICMP Type 3 Code 4 (в IOS XR пишется donnotfrag).'],
         ['PMTUD black hole', 'Отброс больших пакетов без возврата ICMP.', 'Происходит на L2-коммутаторах или при блокировке ICMP на межсетевых экранах.'],
         ['TCP MSS / Clamping', 'Максимальный сегмент данных TCP (1460 при MTU 1500).', 'MSS Clamping (1452) решает проблему для TCP как временная мера.']
       ]
     },
     {
-      title: 'MikroTik, LTE и диагностика канала',
+      title: 'Платформы: Cisco ASR, Raisecom, MikroTik',
       rows: [
+        ['Cisco IOS XE (ASR 1000)', 'ОС маршрутизаторов серии ASR 1000.', 'Классический синтаксис IOS (show ip route, show ip interface brief, df-bit).'],
+        ['Cisco IOS XR (ASR 9000)', 'Модульная ОС операторских платформ ASR 9000.', 'Отличается синтаксисом: show route, show ipv4 interface brief, commit, donnotfrag.'],
+        ['Raisecom (ISCOM / RAX)', 'L2-демаркаторы и коммутаторы доступа.', 'Работают на L2 (UNI к клиенту, NNI в ядро); VRF и IP-маршрутизации клиента не ведут.'],
+        ['UNI / NNI', 'Абонентский порт (UNI) и магистральный аплинк (NNI).', 'На UNI проверяют линк и привязку к VLAN/QinQ; на NNI — транзит нужных VLAN.'],
+        ['QinQ / PVID', 'Двойное тегирование 802.1ad / VLAN по умолчанию.', 'QinQ добавляет 4 байта S-тега; неверный PVID отправляет нетегированный трафик в чужой VLAN.'],
         ['RouterOS v6 / v7', 'Поколения ОС маршрутизаторов MikroTik.', 'В v7 изменена логика VRF (/ip vrf) и таблиц маршрутизации (/routing table).'],
-        ['Bridge / VLAN Filtering', 'Программный коммутатор L2 в RouterOS.', 'При vlan-filtering=yes порт должен быть явно прописан в /interface bridge vlan.'],
-        ['Slave-интерфейс (флаг S)', 'Порт, подчинённый Bridge или Bonding.', 'IP-адрес и маршруты нельзя назначать на slave-порт — только на родительский Bridge.'],
-        ['RSRP (дБм)', 'Мощность принимаемого опорного сигнала LTE.', 'Выше −80 дБм — отлично; −80…−100 — норма; ниже −110 — слабый сигнал.'],
-        ['RSRQ (дБ)', 'Качество сигнала LTE с учётом загрузки соты.', 'Выше −10 дБ — отлично; −10…−15 — норма; ниже −18 — деградация.'],
-        ['SINR (дБ)', 'Отношение полезного сигнала LTE к шуму.', 'Выше +13 дБ — отлично; 0…+13 — приемлемо; ниже 0 — сильные помехи.'],
-        ['Локализация до эскалации', 'Проверка своей зоны ответственности перед передачей.', 'Перед обращением к стороннему оператору фиксируют ARP, L2/L3, ping DF и traceroute в обе стороны.']
+        ['Bridge / Slave-порт', 'Программный L2-коммутатор / подчинённый порт (флаг S).', 'IP-адрес и маршруты нельзя назначать на slave-порт — только на сам интерфейс Bridge.'],
+        ['RSRP / RSRQ / SINR', 'Радиометрики LTE-модема (мощность, качество, сигнал/шум).', 'RSRP выше −100 дБм, RSRQ выше −15 дБ, SINR выше 0 дБ — ориентиры нормального канала.']
       ]
     }
   ];
 
-  // Шаблоны команд с плейсхолдерами {VRF}, {DST}, {SRC}, {IF}
+  // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const quickCommands = [
-    // Физический уровень, интерфейсы и L2
+    // Интерфейсы, порты и L2
     ['Huawei VRP', 'display interface {IF}', 'Статус порта, MTU, скорость, duplex и счётчики ошибок (CRC, Giants).', 'Интерфейсы и L2', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show interfaces {IF}', 'Состояние интерфейса, MTU, очередь и ошибки ввода/вывода.', 'Интерфейсы и L2', 'cisco'],
+    ['Cisco IOS XE', 'show interfaces {IF}', 'Состояние интерфейса, MTU, очередь и ошибки ввода/вывода (ASR 1000 / Catalyst).', 'Интерфейсы и L2', 'cisco'],
+    ['Cisco IOS XR', 'show ipv4 interface brief', 'Сводка IPv4-интерфейсов и их состояний на ASR 9000.', 'Интерфейсы и L2', 'cisco'],
+    ['Raisecom', 'show interface port {PORT}', 'Состояние порта UNI/NNI, скорость, дуплекс и счётчики трафика/ошибок.', 'Интерфейсы и L2', 'raisecom'],
     ['MikroTik RouterOS', '/interface print detail where name={IF}', 'Статус интерфейса (флаг R), фактический MTU, L2MTU и MAC-адрес.', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/interface print stats-detail where name={IF}', 'Счётчики пакетов и ошибок (rx-fcs-error, rx-drop) на порту.', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/interface ethernet monitor {IF} once', 'Текущая скорость линка, дуплекс и статус автосогласования.', 'Интерфейсы и L2', 'mikrotik'],
     ['Huawei VRP', 'display mac-address', 'Таблица MAC-адресов и привязка к портам/VLAN.', 'Интерфейсы и L2', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show mac address-table', 'MAC-таблица коммутатора.', 'Интерфейсы и L2', 'cisco'],
+    ['Cisco IOS XE', 'show mac address-table', 'MAC-таблица коммутатора.', 'Интерфейсы и L2', 'cisco'],
+    ['Raisecom', 'show mac-address-table l2-address port {PORT}', 'Поиск MAC-адресов, изученных на конкретном порту Raisecom.', 'Интерфейсы и L2', 'raisecom'],
+    ['Raisecom', 'show mac-address-table l2-address vlan {VLAN}', 'Поиск MAC-адресов клиента и шлюза внутри целевого VLAN.', 'Интерфейсы и L2', 'raisecom'],
     ['MikroTik RouterOS', '/interface bridge host print', 'MAC-таблица Bridge (через какой физический порт виден MAC клиента).', 'Интерфейсы и L2', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface bridge port print', 'Состав портов Bridge и их PVID.', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/interface bridge vlan print detail', 'Таблица тегированных и нетегированных портов по VLAN.', 'Интерфейсы и L2', 'mikrotik'],
 
-    // VRF, ARP и L3-маршрутизация
-    ['Huawei VRP', 'display arp vpn-instance {VRF}', 'ARP-записи внутри клиентской VRF.', 'VRF и маршрутизация', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show ip arp vrf {VRF}', 'ARP-записи внутри клиентской VRF.', 'VRF и маршрутизация', 'cisco'],
-    ['MikroTik RouterOS', '/ip arp print', 'Таблица ARP маршрутизатора (флаг DC — динамическая завершённая).', 'VRF и маршрутизация', 'mikrotik'],
-    ['Huawei VRP', 'display ip routing-table vpn-instance {VRF}', 'Таблица маршрутизации клиентской VRF.', 'VRF и маршрутизация', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show ip route vrf {VRF}', 'Таблица маршрутизации клиентской VRF.', 'VRF и маршрутизация', 'cisco'],
-    ['MikroTik RouterOS', '/ip route print detail where dst-address={DST}/32', 'Поиск активного маршрута до узла назначения (проверка флага A).', 'VRF и маршрутизация', 'mikrotik'],
-    ['MikroTik RouterOS', '/ip address print', 'Список назначенных IP-адресов и масок (проверьте, что IP не на slave-порту).', 'VRF и маршрутизация', 'mikrotik'],
+    // VRF, ARP, ACL и маршрутизация
+    ['Huawei VRP', 'display arp vpn-instance {VRF}', 'ARP-записи внутри клиентской VRF.', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Cisco IOS XE', 'show ip arp vrf {VRF}', 'ARP-записи внутри клиентской VRF (ASR 1000).', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XR', 'show arp vrf {VRF}', 'ARP-записи внутри клиентской VRF (ASR 9000).', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['MikroTik RouterOS', '/ip arp print', 'Таблица ARP маршрутизатора (флаг DC — динамическая завершённая).', 'VRF, ACL и маршрутизация', 'mikrotik'],
+    ['Huawei VRP', 'display ip routing-table vpn-instance {VRF}', 'Таблица маршрутизации клиентской VRF.', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Cisco IOS XE', 'show ip route vrf {VRF}', 'Таблица маршрутизации клиентской VRF (ASR 1000).', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XR', 'show route vrf {VRF}', 'Таблица маршрутизации клиентской VRF (ASR 9000).', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XE', 'show ip access-lists serviceok | include {DST}', 'Поиск правил и счётчиков matches для IP в ACL на ASR 1000 / CGNAT.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XR', 'show access-lists ipv4 serviceok | include {DST}', 'Поиск правил и счётчиков срабатываний в IPv4 ACL на ASR 9000.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['MikroTik RouterOS', '/ip route print detail where dst-address={DST}/32', 'Поиск активного маршрута до узла назначения (проверка флага A).', 'VRF, ACL и маршрутизация', 'mikrotik'],
 
     // Проверка связности и MTU
     ['Huawei VRP', 'ping -vpn-instance {VRF} -a {SRC} {DST}', 'Проверка IP-связности из VRF с указанием IP-источника.', 'Связь и проверка MTU', 'huawei'],
-    ['Cisco IOS / IOS XE', 'ping vrf {VRF} {DST} source {SRC}', 'Проверка IP-связности из VRF с указанием IP-источника.', 'Связь и проверка MTU', 'cisco'],
+    ['Cisco IOS XE', 'ping vrf {VRF} {DST} source {SRC}', 'Проверка IP-связности из VRF с указанием IP-источника.', 'Связь и проверка MTU', 'cisco'],
+    ['Cisco IOS XR', 'ping vrf {VRF} {DST} source {SRC} count 5', 'Проверка IP-связности из VRF на ASR 9000.', 'Связь и проверка MTU', 'cisco'],
     ['MikroTik RouterOS', '/ping {DST} src-address={SRC} count=5', 'Базовый ping с заданного адреса источника.', 'Связь и проверка MTU', 'mikrotik'],
     ['Huawei VRP', 'ping -vpn-instance {VRF} -f -s 1472 -c 5 {DST}', 'Тест MTU 1500 байт с DF (-s 1472 — полезная нагрузка ICMP).', 'Связь и проверка MTU', 'huawei'],
-    ['Cisco IOS / IOS XE', 'ping vrf {VRF} {DST} size 1500 df-bit repeat 5', 'Тест MTU 1500 байт с DF (size — полный размер IP-пакета).', 'Связь и проверка MTU', 'cisco'],
+    ['Cisco IOS XE', 'ping vrf {VRF} {DST} size 1500 df-bit repeat 5', 'Тест MTU 1500 байт с DF на IOS / IOS XE (size — полный IP-пакет).', 'Связь и проверка MTU', 'cisco'],
+    ['Cisco IOS XR', 'ping vrf {VRF} {DST} size 1500 donnotfrag count 5', 'Тест MTU 1500 байт с DF на IOS XR (флаг пишется donnotfrag).', 'Связь и проверка MTU', 'cisco'],
     ['MikroTik RouterOS', '/ping {DST} src-address={SRC} size=1500 do-not-fragment count=3', 'Тест MTU 1500 байт с DF (в RouterOS size — полный IP-пакет).', 'Связь и проверка MTU', 'mikrotik'],
     ['Huawei VRP', 'tracert -vpn-instance {VRF} {DST}', 'Трассировка пути внутри VRF.', 'Связь и проверка MTU', 'huawei'],
-    ['Cisco IOS / IOS XE', 'traceroute vrf {VRF} {DST}', 'Трассировка пути внутри VRF.', 'Связь и проверка MTU', 'cisco'],
+    ['Cisco IOS XE / XR', 'traceroute vrf {VRF} {DST}', 'Трассировка пути внутри VRF.', 'Связь и проверка MTU', 'cisco'],
     ['MikroTik RouterOS', '/tool traceroute {DST} src-address={SRC}', 'Трассировка маршрута с указанием источника.', 'Связь и проверка MTU', 'mikrotik'],
 
-         // BGP и MPLS
+    // BGP и MPLS
     ['Huawei VRP', 'display bgp vpnv4 all peer', 'Состояние MP-BGP VPNv4 соседей на PE.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show bgp vpnv4 unicast all summary', 'Сводка MP-BGP VPNv4 соседей на PE.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XE', 'show bgp vpnv4 unicast all summary', 'Сводка MP-BGP VPNv4 соседей на ASR 1000.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XR', 'show bgp vpnv4 unicast summary', 'Сводка MP-BGP VPNv4 соседей на ASR 9000.', 'BGP и MPLS L3VPN', 'cisco'],
     ['Huawei VRP', 'display bgp vpnv4 vpn-instance {VRF} routing-table', 'VPN-маршруты, импортированные в клиентскую VRF.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show bgp vpnv4 unicast vrf {VRF}', 'VPN-маршруты BGP для указанной VRF.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XE / XR', 'show bgp vpnv4 unicast vrf {VRF}', 'VPN-маршруты BGP для указанной VRF.', 'BGP и MPLS L3VPN', 'cisco'],
     ['Huawei VRP', 'display bgp vpnv4 all routing-table label', 'Проверка выделенных VPN-меток для маршрутов.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Cisco IOS / IOS XE', 'show ip cef vrf {VRF} {DST} 255.255.255.255 detail', 'Проверка стека меток (транспортная + VPN) в таблице пересылки FIB.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XE', 'show ip cef vrf {VRF} {DST} 255.255.255.255 detail', 'Проверка стека меток (транспортная + VPN) в таблице FIB (IOS XE).', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XR', 'show cef vrf {VRF} {DST}/32 detail', 'Проверка стека меток в таблице пересылки FIB (IOS XR).', 'BGP и MPLS L3VPN', 'cisco'],
     ['Huawei VRP', 'ping lsp -c 3 -s 1500 ip {DST} 32', 'MPLS LSP ping для проверки транспортного туннеля до PE.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Cisco IOS / IOS XE', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
+    ['Cisco IOS XE / XR', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
 
-    // MikroTik LTE и система
-    ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'MikroTik: LTE и система', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'MikroTik: LTE и система', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'MikroTik: LTE и система', 'mikrotik'],
-    ['MikroTik RouterOS', '/ip firewall connection print count-only', 'Количество активных сессий в таблице conntrack.', 'MikroTik: LTE и система', 'mikrotik']
+    // Система, логи и LTE
+    ['Raisecom', 'show version risecom', 'Модель, версия ПО и время непрерывной работы устройства Raisecom.', 'Система, логи и LTE', 'raisecom'],
+    ['Raisecom', 'show logging file', 'Просмотр системного журнала событий (флапы портов, перезагрузки, ошибки).', 'Система, логи и LTE', 'raisecom'],
+    ['Cisco IOS XE / XR', 'show version', 'Модель шасси, версия ОС (IOS XE / IOS XR) и аптайм маршрутизатора.', 'Система, логи и LTE', 'cisco'],
+    ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'Система, логи и LTE', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'Система, логи и LTE', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Система, логи и LTE', 'mikrotik']
   ];
      
- const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
 
@@ -6031,7 +6044,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   overlay.innerHTML =
     '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
       '<div class="mpls-ref-top">' +
-        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, MikroTik и диагностики</h2></div>' +
+        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, Cisco ASR, Raisecom и MikroTik</h2></div>' +
         '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
       '</div>' +
       '<div class="mpls-ref-tabs" role="tablist">' +
@@ -6048,7 +6061,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   css.textContent = `
     #mplsReferenceOverlay{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,6,18,.82);backdrop-filter:blur(4px)}
     #mplsReferenceOverlay.open{display:flex}
-    #mplsReferenceOverlay .mpls-ref-dialog{width:min(1020px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+    #mplsReferenceOverlay .mpls-ref-dialog{width:min(1040px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
     #mplsReferenceOverlay .mpls-ref-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
     #mplsReferenceOverlay .mpls-ref-kicker{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#60a5fa;margin-bottom:2px}
     #mplsReferenceOverlay h2{font-size:20px;margin:0;color:#f8fafc}
@@ -6068,9 +6081,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .ref-vbtn:hover{color:#fff;border-color:#475569}
     #mplsReferenceOverlay .ref-vbtn.on{background:#1d4ed8;border-color:#3b82f6;color:#fff}
 
-    #mplsReferenceOverlay .ref-vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px dashed #263552}
+    #mplsReferenceOverlay .ref-vars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px dashed #263552}
     #mplsReferenceOverlay .ref-var{display:flex;flex-direction:column;gap:3px}
-    #mplsReferenceOverlay .ref-var span{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8}
+    #mplsReferenceOverlay .ref-var span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
     #mplsReferenceOverlay .ref-var input{height:32px;border:1px solid #334155;border-radius:6px;padding:0 8px;background:#090e1a;color:#93c5fd;font:12px var(--mono,Consolas,monospace);outline:none}
     #mplsReferenceOverlay .ref-var input:focus{border-color:#3b82f6}
 
@@ -6084,6 +6097,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .ref-vtag.v-huawei{color:#fca5a5;background:rgba(239,68,68,.12)}
     #mplsReferenceOverlay .ref-vtag.v-cisco{color:#7dd3fc;background:rgba(14,165,233,.12)}
     #mplsReferenceOverlay .ref-vtag.v-mikrotik{color:#fcd34d;background:rgba(245,158,11,.12)}
+    #mplsReferenceOverlay .ref-vtag.v-raisecom{color:#86efac;background:rgba(34,197,94,.12)}
     #mplsReferenceOverlay .mpls-qcmd code{font:13px/1.4 var(--mono,Consolas,monospace);color:#f1f5f9;white-space:pre}
     #mplsReferenceOverlay .mpls-qcmd-desc{grid-column:1 / 2;color:#94a3b8;font-size:12.5px;line-height:1.4}
     #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:2 / 3;grid-row:1 / 3;border:1px solid #334155;border-radius:6px;padding:6px 10px;background:#162036;color:#cbd5e1;font:600 11px inherit;cursor:pointer;white-space:nowrap}
@@ -6106,7 +6120,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .mpls-command-empty{padding:16px;border:1px dashed #334155;border-radius:9px;color:#94a3b8;text-align:center}
     #mplsReferenceOverlay .mpls-ref-bottom{display:flex;justify-content:flex-end;margin-top:16px}
     #mplsReferenceOverlay .mpls-ref-close{border:1px solid #334155;border-radius:8px;padding:8px 18px;background:#1e293b;color:#e2e8f0;cursor:pointer;font:600 13px inherit}
-    @media(max-width:720px){
+    @media(max-width:860px){
+      #mplsReferenceOverlay .ref-vars{grid-template-columns:repeat(3,1fr)}
+    }
+    @media(max-width:600px){
       #mplsReferenceOverlay .ref-vars{grid-template-columns:repeat(2,1fr)}
       #mplsReferenceOverlay .mpls-qcmd{grid-template-columns:1fr}
       #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:1;grid-row:auto;justify-self:start;margin-top:4px}
@@ -6119,11 +6136,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   commandPane.innerHTML = `
     <div class="ref-toolbar">
       <div class="ref-filter-row">
-        <input id="mplsCommandSearch" class="ref-search" type="search" placeholder="Поиск: ping, VRF, ARP, Bridge, LTE, RSRP, MTU, BGP…" autocomplete="off">
+        <input id="mplsCommandSearch" class="ref-search" type="search" placeholder="Поиск: ping, VRF, ACL, VLAN, MAC, Raisecom, ASR, LTE, MTU…" autocomplete="off">
         <div class="ref-vendors" role="group" aria-label="Фильтр по платформе">
           <button type="button" class="ref-vbtn on" data-vfilter="all">Все</button>
           <button type="button" class="ref-vbtn" data-vfilter="huawei">Huawei</button>
-          <button type="button" class="ref-vbtn" data-vfilter="cisco">Cisco</button>
+          <button type="button" class="ref-vbtn" data-vfilter="cisco">Cisco ASR / IOS</button>
+          <button type="button" class="ref-vbtn" data-vfilter="raisecom">Raisecom</button>
           <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
         </div>
       </div>
@@ -6132,21 +6150,23 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <label class="ref-var"><span>IP назначения</span><input type="text" data-var="DST" value="198.51.100.10"></label>
         <label class="ref-var"><span>IP источника</span><input type="text" data-var="SRC" value="192.0.2.1"></label>
         <label class="ref-var"><span>Интерфейс</span><input type="text" data-var="IF" value="GigabitEthernet0/0/1"></label>
+        <label class="ref-var"><span>Порт (Raisecom)</span><input type="text" data-var="PORT" value="10"></label>
+        <label class="ref-var"><span>VLAN ID</span><input type="text" data-var="VLAN" value="2502"></label>
       </div>
     </div>
     <div class="mpls-copy-status" aria-live="polite" data-copy-status></div>
     <div data-command-results></div>`;
-
+   
   const commandResults = commandPane.querySelector('[data-command-results]');
   const commandSearch = commandPane.querySelector('#mplsCommandSearch');
   let activeVendor = 'all';
 
   const commandGroupOrder = [
     'Интерфейсы и L2',
-    'VRF и маршрутизация',
+    'VRF, ACL и маршрутизация',
     'Связь и проверка MTU',
     'BGP и MPLS L3VPN',
-    'MikroTik: LTE и система'
+    'Система, логи и LTE'
   ];
 
   function applyVars(tpl, vendorKey) {
@@ -6159,7 +6179,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       .replace(/\{VRF\}/g, vars.VRF)
       .replace(/\{DST\}/g, vars.DST)
       .replace(/\{SRC\}/g, vars.SRC)
-      .replace(/\{IF\}/g, iface);
+      .replace(/\{IF\}/g, iface)
+      .replace(/\{PORT\}/g, vars.PORT)
+      .replace(/\{VLAN\}/g, vars.VLAN);
   }
 
   let renderedList = [];
@@ -6169,27 +6191,27 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     renderedList = [];
 
     const filtered = quickCommands.filter(item => {
-      if (activeVendor !== 'all' && item[4] !== activeVendor) return false;
+      if (activeVendor !== 'all' && item !== activeVendor) return false;
       if (!q) return true;
-      const expanded = applyVars(item[1], item[4]);
+      const expanded = applyVars(item, item);
       return (item.join(' ') + ' ' + expanded).toLowerCase().replace(/ё/g, 'е').includes(q);
     });
 
-    const groups = [...new Set(filtered.map(item => item[3]))].sort((a, b) => {
+    const groups = [...new Set(filtered.map(item => item))].sort((a, b) => {
       const ai = commandGroupOrder.indexOf(a), bi = commandGroupOrder.indexOf(b);
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
     });
 
     commandResults.innerHTML = groups.map(group => {
-      const cards = filtered.filter(item => item[3] === group).map(item => {
-        const finalCmd = applyVars(item[1], item[4]);
+      const cards = filtered.filter(item => item === group).map(item => {
+        const finalCmd = applyVars(item, item);
         const idx = renderedList.push(finalCmd) - 1;
         return `<div class="mpls-qcmd">
           <div class="mpls-qcmd-line">
-            <span class="ref-vtag v-${esc(item[4])}">${esc(item[0])}</span>
+            <span class="ref-vtag v-${esc(item)}">${esc(item)}</span>
             <code>${esc(finalCmd)}</code>
           </div>
-          <div class="mpls-qcmd-desc">${esc(item[2])}</div>
+          <div class="mpls-qcmd-desc">${esc(item)}</div>
           <button type="button" class="mpls-qcmd-copy" data-copy-idx="${idx}">Копировать</button>
         </div>`;
       }).join('');
@@ -6205,7 +6227,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   const termPane = overlay.querySelector('[data-ref-pane="terms"]');
   termPane.innerHTML = `
     <div class="ref-toolbar">
-      <input id="mplsTermSearch" class="ref-search" style="width:100%" type="search" placeholder="Поиск по терминам: VRF, RD, RT, PHP, PMTUD, RSRP, SINR, Slave…" autocomplete="off">
+      <input id="mplsTermSearch" class="ref-search" style="width:100%" type="search" placeholder="Поиск по терминам: VRF, ACL, CGNAT, IOS XR, UNI, NNI, QinQ, PVID, RSRP, SINR…" autocomplete="off">
     </div>
     <div data-term-results></div>`;
 
