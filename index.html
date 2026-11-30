@@ -4037,10 +4037,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       <pre>${escHtml(e.text)}</pre></div>`;
   }
 
-  function selectTab(tabs, fam) {
+  function selectTab(tabs, famOrBtn) {
     const btns = $$('.vt', tabs);
-    let b = btns.find(x => x.dataset.fam === fam && !x.classList.contains('na'));
-    if (!b) b = btns.find(x => !x.classList.contains('na')) || btns[0];
+    let b = (famOrBtn && famOrBtn.nodeType === 1)
+      ? famOrBtn
+      : btns.find(x => x.dataset.fam === famOrBtn && !x.classList.contains('na'));
+    if (!b) b = btns.find(x => !x.classList.contains('na')) || btns;
     if (!b) return;
     const host = tabs.parentElement;
     btns.forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
@@ -4104,7 +4106,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         $$(':scope > .vpane', host).forEach(p => { p.hidden = p.dataset.fam !== fam; });
         if (!vt.classList.contains('na') && ['cisco', 'huawei', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(host); }
       } else {
-        selectTab(vt.parentElement, fam);
+        selectTab(vt.parentElement, vt);
         if (['cisco', 'huawei', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(vt.closest('.vgroup')); }
       }
       return;
