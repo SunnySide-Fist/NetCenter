@@ -1,17 +1,11 @@
-# NetCenter
-Справочник
-
-
-
-
-Следующая тема — **MikroTik RouterOS** (`mikrotik-basics`). Вставляйте её **сразу после закрывающего `});` темы `mpls-channel`**. В вашей рабочей таблице уже встречаются `autotelnet` и `PPPtelnet ... vrf ...`, но точные внутренние параметры и порядок подключения оставляю с пометкой «Требует подтверждения», чтобы не выдумывать корпоративные процедуры. 
+Следующая тема — **Raisecom** (`raisecom-basics`). Вставляйте её **сразу после закрывающего `});` темы `mikrotik-basics`**. В рабочей таблице подтверждены команды `show version risecom`, `show interface port`, `show mac-address-table l2-address` и `show logging file`; остальные возможности оставляю без догадок. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYE34S3P5VC%2F20261130%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261130T121803Z&X-Amz-Expires=3378&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEFUaCXVzLWVhc3QtMSJHMEUCIDhteNG2xUmpiWNlVL7AUpZdlGAUc07oAefZDzRIREFVAiEAmoI3XNOB7xxp2L%2F19ptiSUJ5fGx3A8e65wKFu8y8bOcqgAUIHRABGgw2OTk3NTMzMDk3MDUiDF6d4RY%2B47%2BleYle7irdBIiBqz9qkpz6HP51HADaR8jj1WheCfqw82wI20gEPEA9pWXt%2BywlkCCZWzo4rQMtPTS7zPBU3o%2F1No9dqJkURFU%2FEC7T2R8JEraIjUBLKL26MVMgFdrs0H0o6t%2B%2FiWjiUFmAtchVFYppla4xPU74PUYjhCX9ZH7sCbB6E2tDhQ9zhgXMopIUuxRR%2B%2FzfSMwutPdP3h9WrtBW6ridIdf%2BXR8YE9HBuHNyPEzoNrW2YANzbdIx6mKun7QohWWpNThGs4Dh5SHyIqRmxfFAIpduIrhV1sN2o58PVWryOcvaLjkZOLB6DdHgGikm8jObyOHbrpQhExq65Cr8H9ITwRVhvXM2XLZgnRl3HSuuNrMFcfPEc6Rs8UyjM3%2BudGQEsIs2TjSIRxHBrpogBniwom4ml5gOvJLdcU9I9jgLy8qIwBzXIgx%2FjTSN%2BF9CmwxJZh9cH6MRuwyRePcv9ZedX1l9OGVQKdMIr2rIYXogxw3d8L3Bt9k3hXhOTW3tsywjXqMKDN3CzUnYaMz2qdg3Syzx900KiRXkmCRIFfhelsxIXk5SGcEOahkSm8iXrqv%2FUWkCyypjNQQwozrYrKUUXwifC6%2FEdZBpq2XXDSbiCAW5tLlq%2BZwcf5uPQU3nB%2BnICv3i2%2FFwJfvZUNPsSAzJwkIH6sTd81QMJyOWDO1GVRiTl4mzPN78wIxgjWG3G1ghIIVFRMKF4YFCo1R1iEwkK3gzbMG5SNB9U44mcm0RuHi7fPln%2FJv8e7SCIaC%2BEtiuRyjloCQjFMoqL8aIVOpT7Y0e8PcU1IqdLVNPk5ygecYMMNrRtdgGOpgB4KVzeVTmg2PLYubFfA5Pr%2FgImnYAg%2F0%2BhESmjjTdQosnFpJ9hsf9Oz9AJ25d%2FQxPSS8iEhHvcPfu2vkT3n7C%2BY1vN1C5Go7SvMtpfTKW5h5qxTdMKO49Z4P5Gwz8wnR3GDfD7DHvk9fkxwScbvzIsdE1O7EfXPxCWs0Z4IeBwDwefmX5BLYdbUQzdVlI30ylbSX0%2BXADn78%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=93a395ded5cc99bcc69479aab9cda8c1622f6500b88793ce77dc6adbebdfe1bc)
 
 ## Куда вставить
 
 Найдите:
 
 ```javascript
-id: 'mpls-channel',
+id: 'mikrotik-basics',
 ```
 
 Прокрутите до конца объекта:
@@ -23,143 +17,91 @@ id: 'mpls-channel',
 
 Сразу после этой строки вставьте блок ниже.
 
-## Модуль: MikroTik RouterOS
+## Модуль: Raisecom
 
 ```javascript
 D({
-  id: 'mikrotik-basics',
+  id: 'raisecom-basics',
   s: 'mpls',
-  title: 'MikroTik RouterOS: базовая диагностика',
-  sum: 'Подключение, интерфейсы, ARP, MAC-таблица, Bridge, маршрутизация, ping и диагностика LTE.',
-  kw: ['MikroTik', 'RouterOS', 'интерфейсы', 'ARP', 'MAC', 'Bridge', 'bridge port', 'VLAN', 'маршрутизация', 'ping', 'LTE', 'RSRP', 'RSRQ', 'SINR', 'модем'],
+  title: 'Raisecom: базовая диагностика',
+  sum: 'Проверка версии ПО, интерфейсов, MAC-таблицы, VLAN, логов и состояния сервисных портов.',
+  kw: ['Raisecom', 'show version risecom', 'show interface port', 'show mac-address-table', 'l2-address', 'VLAN', 'логи', 'show logging file', 'сервисный порт', 'диагностика Raisecom'],
   ch: [
-    ['Подключение', `
-      <h4>Способы доступа</h4>
-      ${UL([
-        'Подключение через корпоративный механизм автоматического доступа.',
-        'Подключение по Telnet или SSH, если это разрешено политикой компании.',
-        'Подключение через Winbox, если это предусмотрено рабочим процессом.'
-      ])}
-      ${N('warn', 'Требует подтверждения', '<p>Параметры AutoTelnet, использование asr_ppp, адреса управления, VRF управления, логины и порядок подключения должны быть подтверждены внутренней документацией компании. В модуле они не выдумываются.</p>')}
-      <h4>Что проверить после входа</h4>
+    ['Подключение и версия ПО', `
+      <h4>Перед диагностикой</h4>
       ${OL([
-        'Версию RouterOS.',
-        'Список интерфейсов.',
-        'Состояние нужного интерфейса.',
-        'IP-адреса.',
-        'ARP и MAC-таблицу.',
-        'Bridge и его порты.',
-        'Таблицу маршрутизации.'
+        'Определите модель устройства.',
+        'Подключитесь через утверждённый корпоративный механизм.',
+        'Проверьте версию ПО.',
+        'Соберите состояние интерфейсов и логов до внесения изменений.'
       ])}
-      <h4>Версия RouterOS</h4>
-      ${C('MikroTik RouterOS', `
-/system resource print`)}
-      <p>Версия RouterOS важна: синтаксис и доступные параметры могут отличаться между версиями.</p>
+      <h4>Версия ПО</h4>
+      ${C('Raisecom', `
+show version risecom`)}
+      ${N('warn', 'Версия ПО', '<p>Синтаксис и доступные команды могут зависеть от модели и версии ПО Raisecom. Перед использованием команды на другом устройстве сверяйте её с документацией конкретной модели.</p>')}
     `],
     ['Интерфейсы', `
-      <h4>Просмотр интерфейсов</h4>
-      ${C('MikroTik RouterOS', `
-/interface print
-/interface print detail
-/interface monitor-traffic`)}
-      <h4>Состояние интерфейса</h4>
-      ${C('MikroTik RouterOS', `
-/interface print detail where name=ether1
-/interface ethernet monitor ether1 once`)}
-      <h4>IP-адреса и MAC</h4>
-      ${C('MikroTik RouterOS', `
-/ip address print
-/interface print detail where name=ether1`)}
-      <h4>Ошибки и счётчики</h4>
-      ${C('MikroTik RouterOS', `
-/interface print stats-detail
-/interface print stats-detail where name=ether1`)}
-      ${N('info', 'Интерпретация', '<p>Проверяйте состояние интерфейса, скорость, duplex, ошибки, drops и discards. Рост ошибок указывает на участок, который нужно проверить отдельно, но не доказывает конкретную причину неисправности.</p>')}
-    `],
-    ['ARP и MAC', `
-      <h4>Просмотр ARP</h4>
-      ${C('MikroTik RouterOS', `
-/ip arp print
-/ip arp print where address=198.51.100.10`)}
-      <h4>Просмотр MAC-таблицы</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge host print
-/interface bridge host print where mac-address=00:11:22:33:44:55`)}
-      <h4>Поиск интерфейса по MAC</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge host print where mac-address=00:11:22:33:44:55`)}
-      ${N('note', 'Динамические и статические записи', '<p>Динамическая запись получена автоматически. Статическая запись задана администратором. Не делайте вывод о неисправности только по типу записи: сначала проверьте VLAN, Bridge, состояние порта и наличие трафика от устройства.</p>')}
-    `],
-    ['Bridge', `
-      <h4>Поиск Bridge</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge print
-/interface bridge print detail`)}
-      <h4>Порты Bridge</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge port print
-/interface bridge port print where bridge=bridge1`)}
-      <h4>VLAN</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge vlan print
-/interface bridge vlan print detail`)}
-      <h4>MAC-таблица Bridge</h4>
-      ${C('MikroTik RouterOS', `
-/interface bridge host print
-/interface bridge host print where bridge=bridge1`)}
-      ${N('info', 'Порядок диагностики', '<p>Сначала найдите Bridge, затем определите, входит ли нужный порт в него. После этого проверьте VLAN, состояние порта и MAC-таблицу. Это позволяет понять, через какой интерфейс проходит трафик.</p>')}
-    `],
-    ['Маршрутизация и ping', `
-      <h4>Таблица маршрутизации</h4>
-      ${C('MikroTik RouterOS', `
-/ip route print
-/ip route print detail
-/ip route print where dst-address=198.51.100.0/24`)}
-      <h4>Ping</h4>
-      ${C('MikroTik RouterOS', `
-/ping 198.51.100.10
-/ping 198.51.100.10 src-address=192.0.2.1`)}
-      <h4>Проверка соседнего узла</h4>
-      ${C('MikroTik RouterOS', `
-/ping 198.51.100.1 count=5
-/ping 198.51.100.1 src-address=192.0.2.1 count=5`)}
-      ${N('warn', 'VRF', '<p>Проверка маршрута в отдельной VRF зависит от конкретной конфигурации RouterOS и используемой версии. Не предполагайте, что команда для одной VRF будет корректна на другом устройстве или в другой версии RouterOS.</p>')}
-    `],
-    ['LTE', `
-      <h4>Проверка модема</h4>
-      ${C('MikroTik RouterOS', `
-/interface lte print
-/interface lte monitor once`)}
-      <h4>Показатели сигнала</h4>
-      ${T(['Показатель', 'Что показывает', 'Как использовать'], [
-        ['RSRP', 'Уровень опорного сигнала', 'Оценивает мощность принятого опорного сигнала'],
-        ['RSRQ', 'Качество сигнала', 'Учитывает отношение сигнала к помехам и загрузку'],
-        ['SINR', 'Отношение сигнала к помехам', 'Помогает оценить качество радиосреды'],
-        ['RSSI', 'Общая мощность принятого сигнала', 'Менее показательна для оценки качества, чем RSRP и SINR']
-      ])}
-      ${N('warn', 'Пороги зависят от условий', '<p>Значения RSRP, RSRQ и SINR нельзя оценивать по одним универсальным порогам. Они зависят от модели модема, частотного диапазона, стандарта сети, загрузки соты и условий радиоэфира. Сравнивайте значения с историческими показателями конкретного подключения и результатами диагностики оператора.</p>')}
-      <h4>Как отличить проблему</h4>
+      <h4>Просмотр интерфейса</h4>
+      ${C('Raisecom', `
+show interface port 9
+show interface port 10`)}
+      <h4>Что проверить</h4>
       ${UL([
-        'Если сигнал низкий или нестабильный, проверяйте радиомодуль, антенну, расположение, помехи и качество покрытия.',
-        'Если сигнал нормальный, но нет доступа, проверяйте регистрацию в сети, APN, IP-адрес, маршруты, NAT и firewall.',
-        'Если ping проходит, а услуга не работает, проверяйте MTU, MSS, NAT, firewall и прикладной сервис.',
-        'Если проблема возникает только при высокой загрузке, возможна перегрузка соты или ограничения оператора.'
+        'Состояние порта.',
+        'Скорость и duplex.',
+        'Наличие ошибок.',
+        'Счётчики входящего и исходящего трафика.',
+        'VLAN и режим порта, если они отображаются в выводе.'
       ])}
+      ${N('info', 'Интерпретация', '<p>Если порт в состоянии down, проверяйте кабель, оптический модуль, удалённый порт, питание и согласование. Если порт up, но трафик не проходит, переходите к VLAN, MAC-таблице, маршрутизации и счётчикам ошибок.</p>')}
+    `],
+    ['MAC-таблица и VLAN', `
+      <h4>Поиск MAC по порту</h4>
+      ${C('Raisecom', `
+show mac-address-table l2-address port 10`)}
+      <h4>Поиск MAC по VLAN</h4>
+      ${C('Raisecom', `
+show mac-address-table l2-address vlan 2502`)}
+      <h4>Поиск MAC по порту и VLAN</h4>
+      ${C('Raisecom', `
+show mac-address-table l2-address vlan 2502
+show mac-address-table l2-address port 1`)}
+      <h4>Интерпретация</h4>
+      ${T(['Наблюдение', 'Возможный вывод', 'Следующее действие'], [
+        ['MAC есть на ожидаемом порту', 'L2-связность присутствует', 'Проверять VLAN, маршруты и сервис'],
+        ['MAC отсутствует', 'Устройство не отправляет трафик, порт или VLAN настроены неверно', 'Проверить линк, VLAN, порт и удалённое устройство'],
+        ['MAC на другом порту', 'Трафик проходит через другой участок', 'Проверить топологию, Bridge/VLAN и путь трафика'],
+        ['MAC есть, но услуга не работает', 'Проблема вероятнее в L3, маршрутизации или сервисе', 'Проверить IP, маршруты, ACL и MTU']
+      ])}
+      ${N('note', 'Важно', '<p>MAC-таблица показывает, через какой порт устройство доступно на канальном уровне. Она не заменяет проверку IP-адресации, маршрутов и прохождения трафика.</p>')}
+    `],
+    ['Логи', `
+      <h4>Просмотр логов</h4>
+      ${C('Raisecom', `
+show logging file`)}
+      <h4>Что искать</h4>
+      ${UL([
+        'Изменения состояния порта.',
+        'Ошибки интерфейса.',
+        'События VLAN.',
+        'Сообщения о перезагрузке или сбоях.',
+        'События, совпадающие по времени с началом проблемы.'
+      ])}
+      ${N('warn', 'Интерпретация логов', '<p>Логи помогают установить время события и сузить круг причин, но не заменяют диагностику. Сопоставляйте их с состоянием интерфейсов, MAC-таблицей, VLAN и результатами ping.</p>')}
     `],
     ['Сценарий диагностики', `
-      <h4>Проблема: нет доступа через MikroTik</h4>
+      <h4>Проблема: нет трафика через порт Raisecom</h4>
       ${OL([
-        'Проверьте версию RouterOS и список интерфейсов.',
-        'Проверьте состояние нужного интерфейса и наличие ошибок.',
-        'Проверьте IP-адреса и ARP.',
-        'Проверьте Bridge, его порты и VLAN.',
-        'Проверьте MAC-таблицу Bridge.',
-        'Проверьте маршрут до удалённой сети.',
-        'Выполните ping с указанием source-адреса.',
-        'Если используется LTE, проверьте модем, регистрацию и показатели сигнала.',
-        'Если ping проходит, а услуга нет, проверьте MTU, MSS, NAT, firewall и прикладной сервис.'
+        'Проверьте версию ПО.',
+        'Проверьте состояние нужного порта.',
+        'Проверьте ошибки и счётчики интерфейса.',
+        'Проверьте, есть ли MAC-адрес на порту.',
+        'Проверьте MAC-адрес в нужном VLAN.',
+        'Проверьте VLAN и принадлежность порта.',
+        'Проверьте логи на события, совпадающие по времени.',
+        'Если MAC есть, а трафик не проходит, проверяйте IP-адресацию, маршруты, ACL и MTU.'
       ])}
-      ${N('info', 'Результат', '<p>После каждого шага фиксируйте команду, вывод и вывод. Это позволяет определить, на каком участке возникла проблема: клиент, MikroTik, Bridge/VLAN, маршрутизация, LTE или транспортная сеть.</p>')}
+      ${N('info', 'Результат', '<p>После каждого шага фиксируйте команду, вывод и вывод. Это позволяет определить, на каком участке возникла проблема: клиент, порт Raisecom, VLAN, L2-транспорт или маршрутизация.</p>')}
     `]
   ],
   src: []
@@ -177,7 +119,8 @@ D({
    - `mpls-bgp`;
    - `mpls-mtu`;
    - `mpls-channel`;
-   - `mikrotik-basics`.
+   - `mikrotik-basics`;
+   - `raisecom-basics`.
 5. Проверьте, что GPON и FTTB по-прежнему открываются.
 
-Следующий модуль — **Raisecom**: интерфейсы, VLAN, MAC-таблица, логи, версия ПО и диагностика сервисных портов. В вашей таблице уже есть команды `show interface port`, `show mac-address-table l2-address`, `show logging file` и `show version risecom` — они будут основой для следующего модуля. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYE36NOWPQ5%2F20261130%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261130T113516Z&X-Amz-Expires=2323&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEFQaCXVzLWVhc3QtMSJHMEUCIDw4Gl10pjhXbfb3aXYaiDGxIyZ7UF5K5wZz7nnWLnckAiEA3wSc6JP43AsgeLJMDzUsK4fMUDMny9J%2FrDH9nnw3YDAqgAUIGxABGgw2OTk3NTMzMDk3MDUiDFJxglFCpmBYPYS39yrdBC4qkbHp8iWX3Qt2VzBbyXuTtsvcZx6R75jNJjq0kpBZf5fMa2vR%2Fxm2sSM%2BYJpbmY0zwGX2M4xf%2BZwMaxvOhNXG%2BDIQGN9Lw%2BCMuW5iAJCusTBRwxW7yYJ7adNJXNksDMEgm31tWz%2Bg5psZfQSplPEEOiCI3iYX%2BAatBXGccip%2BU4i9FmXD4GO1I3eJlCQSFIhoqD60N34tWiLTHvuShwAz6CIrG5%2Fe9CZrDJbC4040HmjJB1VI1lWlhEgon9vWvVUAisLfgxCYNxGVEHM2PAd2PivwXfHZJGZDJ5SfUgU4DYSnJvDkfYv%2F2RIvPgGKm%2FTGuDkCfWTqBwiJ81PI046UkXUEqw%2BVGhR%2FOE8CA8nqRnmDDi7RwiYEMtElPcXUgCXgF45esCvxlbkvGKzsgTIB4RFYa8%2B77vnH%2BRbBlA36swcvrp%2BaWoavhs8Loycysu%2BqeYNXBtRxC94fOVKZE5RvivFZtQjW0ZL3n9bk3fJfLdukvStNwj3mx9ZHQ5BVbblP1qZNJYNofRIhPWEyHEZxKmkl%2BYwShizgJ17fSV%2Bvnv2T%2BkbH1YtfIezonWsnESY8kIpHNfX6%2F7r0FVlTya5r33IuEPTUWrarPBthZJoznfX1T4JILu4xNAZY0IBEfnaE1L7wMstLj1tvaxu%2FjVziJHqRjM0U1SkReRplDxY%2BVly%2FV4YEcH4HMTd4ra6LOJr7RaNoLca%2BGRyH6VHYTvAbiCqRHhsKo1uDa8GtuRF9o8nsjA0BhOHf6v3X%2BZAv3dQkyIAep6PYwBI%2FltwpHtwG2irw2IqTUkD26FbHMLS1tdgGOpgBOGvoae4FSGCpPtHsBRZZ1oxEEbZt5wOvD3KAFMRjuI6J9hy%2FyS6Kn0NzSYD3T6m5OJg3BHctqplBpguKzD8EFaf3qWwoSINNoG186%2Fm%2BMkzsQhXzRVKG%2BwmHR%2Fw05dhy3VFoAif4WzpqW2%2BFDdaForaFT%2B8v5dOfiVX5LSGhbFyfawH9vlvsMrU1NN8oljVhCwzuTWurasI%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=445c6cc8159a61dd593e4ae0acdace3fcab3d6015c897b9d304a7a2005d8672e)
+Следующий модуль — **Cisco ASR**. В рабочей таблице уже встречаются `autotelnet asrnat`, `show ip access ... include ...` и `PPPtelnet ... vrf ...`; для корректного раздела нужно будет разделить **Cisco ASR 9000 / IOS XR** и **Cisco ASR 1000 / IOS XE**, поскольку это разные операционные системы с разным синтаксисом. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYE34S3P5VC%2F20261130%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261130T121803Z&X-Amz-Expires=3378&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEFUaCXVzLWVhc3QtMSJHMEUCIDhteNG2xUmpiWNlVL7AUpZdlGAUc07oAefZDzRIREFVAiEAmoI3XNOB7xxp2L%2F19ptiSUJ5fGx3A8e65wKFu8y8bOcqgAUIHRABGgw2OTk3NTMzMDk3MDUiDF6d4RY%2B47%2BleYle7irdBIiBqz9qkpz6HP51HADaR8jj1WheCfqw82wI20gEPEA9pWXt%2BywlkCCZWzo4rQMtPTS7zPBU3o%2F1No9dqJkURFU%2FEC7T2R8JEraIjUBLKL26MVMgFdrs0H0o6t%2B%2FiWjiUFmAtchVFYppla4xPU74PUYjhCX9ZH7sCbB6E2tDhQ9zhgXMopIUuxRR%2B%2FzfSMwutPdP3h9WrtBW6ridIdf%2BXR8YE9HBuHNyPEzoNrW2YANzbdIx6mKun7QohWWpNThGs4Dh5SHyIqRmxfFAIpduIrhV1sN2o58PVWryOcvaLjkZOLB6DdHgGikm8jObyOHbrpQhExq65Cr8H9ITwRVhvXM2XLZgnRl3HSuuNrMFcfPEc6Rs8UyjM3%2BudGQEsIs2TjSIRxHBrpogBniwom4ml5gOvJLdcU9I9jgLy8qIwBzXIgx%2FjTSN%2BF9CmwxJZh9cH6MRuwyRePcv9ZedX1l9OGVQKdMIr2rIYXogxw3d8L3Bt9k3hXhOTW3tsywjXqMKDN3CzUnYaMz2qdg3Syzx900KiRXkmCRIFfhelsxIXk5SGcEOahkSm8iXrqv%2FUWkCyypjNQQwozrYrKUUXwifC6%2FEdZBpq2XXDSbiCAW5tLlq%2BZwcf5uPQU3nB%2BnICv3i2%2FFwJfvZUNPsSAzJwkIH6sTd81QMJyOWDO1GVRiTl4mzPN78wIxgjWG3G1ghIIVFRMKF4YFCo1R1iEwkK3gzbMG5SNB9U44mcm0RuHi7fPln%2FJv8e7SCIaC%2BEtiuRyjloCQjFMoqL8aIVOpT7Y0e8PcU1IqdLVNPk5ygecYMMNrRtdgGOpgB4KVzeVTmg2PLYubFfA5Pr%2FgImnYAg%2F0%2BhESmjjTdQosnFpJ9hsf9Oz9AJ25d%2FQxPSS8iEhHvcPfu2vkT3n7C%2BY1vN1C5Go7SvMtpfTKW5h5qxTdMKO49Z4P5Gwz8wnR3GDfD7DHvk9fkxwScbvzIsdE1O7EfXPxCWs0Z4IeBwDwefmX5BLYdbUQzdVlI30ylbSX0%2BXADn78%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=93a395ded5cc99bcc69479aab9cda8c1622f6500b88793ce77dc6adbebdfe1bc)
