@@ -6356,7 +6356,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   ];
 
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
-  const quickCommands = [
+  const rawCommands = [
     // Интерфейсы, порты и L2
     ['Huawei VRP', 'display interface {IF}', 'Статус порта, MTU, скорость, duplex и счётчики ошибок (CRC, Giants, drops).', 'Интерфейсы и L2', 'huawei'],
     ['Cisco IOS XE', 'show interfaces {IF}', 'Состояние интерфейса, MTU, очередь и ошибки ввода/вывода (ASR 1000 / Catalyst).', 'Интерфейсы и L2', 'cisco'],
@@ -6429,9 +6429,14 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'Оптика (DDM), логи и система', 'mikrotik'],
     ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Оптика (DDM), логи и система', 'mikrotik']
   ];
-     
- const esc = value => String(value).replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+
+  // Преобразование массивов в объекты
+  const quickCommands = rawCommands.map(([platform, tpl, desc, group, vendor]) => ({
+    platform, tpl, desc, group, vendor
+  }));
+
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '\u0027'
   }[ch]));
 
   const overlay = document.createElement('div');
