@@ -1,111 +1,145 @@
-Следующая тема — **Cisco ASR** (`cisco-asr-basics`). Вставляйте её **сразу после закрывающего `});` темы `raisecom-basics`**. В рабочей таблице подтверждены `autotelnet asrnat`, `show ip access ... include ...` и `PPPtelnet ... vrf ...`; внутренние параметры подключения оставляю с пометкой «Требует подтверждения». 
+Да. Следующая тема будет **объединённой**: «Доступ и абонентское оборудование: Eltex, SNR, Raisecom, Huawei OLT/ONT». Она соберёт часто встречающиеся проверки вместо отдельных маленьких разделов по каждому вендору. В рабочей таблице уже есть Eltex LTP-4X, ONT, SNR, Raisecom и Huawei — это подходящая основа для общего модуля. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYEYXEGDYVJ%2F20261201%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T073836Z&X-Amz-Expires=2926&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLWVhc3QtMSJHMEUCIQDYVV0W%2BGzdc2LsaB4Xmx04G0fuCrkqmti4jbq%2BqXWDGAIgE3tUFm90vgfD7Y8QOShlbR7S%2Bv0IITd9oc4xJ7%2Bm8fUqgAUIMBABGgw2OTk3NTMzMDk3MDUiDBIgdcBobh2xSnpnairdBBOxKU98nFxUPH8V1AYTzWVmhM%2FtkgaqRR%2F9IzIp%2Fe3CRmpnNozxUbDzlJs1Ns4fVJcr7JSEX5Hs884VRB4h6iM6rP6swsffX1U3aUAPHt%2F1tWBbtac%2BWw6zixqYxs%2BIq1%2BUjvGVQx%2F32%2FUPjLQPh5WyWOtbSmdMGPRXO4pADnsog%2BLhy75qERhUAcm03q1cLDVM9Ezy6edWO8XOsJc2uu4bYIc4vF2g5XtyrxcQQaQSOf0A4rB3%2Fn635qM5UnyDETC%2F4LhsSrQPEpWhciXtOWAQJsPVrwnuGfSVqZWU8ka9PuP5nZMBnd%2FRu1IyXMXVEmgUpyRoOoLMzcxCOl1Fdf9JtgexfVkEFFLfA4lUGSgG%2F0rzkAYRWvSuxDD0bRV7jwUABJW%2BlzmynkD%2FpVA6Li8z8ZsZH1hvsJPmSwS57qTcrCU7DEKfRpNx9%2FVB6kA7nHCb2eUyD0yi6Scd1aOdwMFUIG3LcYtBQ3sNcfjyhMZH6jlM02zSJbdG6Q4hNmriJ%2BS6OcEjmywGKN8IkOvSMkFBGZRIx1a62T4tG95jSq8CRY9cc1LuDUVoHuXzzufSk25s8TKCmAwv42%2FkDzV9ZkE92CJS1F9cJrP%2FRIDUyzA5vXuZ4liGjS1HgQIiy8KQDJUQ4PaVz5nrWc%2FPYFTq2OYWQa0pkGng%2Fc8l%2B7laEdmS%2FbhHk7qtOMeyMjLMbKRyMfLh%2F9c0T729aqOAePbIOm1Ox%2FgZjrWprvGy8bEaBWdYqcrQwpGruXPZmmXAO4jyzve4J6v3qcfEyLGOE9nPKpMrfb1HCEIgNXV4pDSmMJfuudgGOpgBk772vzFmSJP2p1ZlIOd3YRElz%2F%2B9DkXrGwaOCtBduKUsjub8KeZsvzBQZRTWiXhvI%2Byve0Hb0ToEon%2FOl4zmks2C%2BUjaPgXIO2NNMMdVHCwXSAK05AQukCJm3YBHr4w9fdX6jSEOj5d7WavqCJJmVyPpt2548fP%2BUiwxJ9WTzoPZHrcfW8kJ9nbfrRwvDfVCesW%2BexgIvh8%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=37af92db34b73359b6f21e7983ee4cc6b56b8cc0f57765c171479d1d5374bc1a)
+
+## Как объединяем
+
+| Отдельная тема | Решение |
+|---|---|
+| Eltex | Включить в общий модуль доступа |
+| SNR | Включить в общий модуль доступа |
+| Raisecom | Уже есть отдельная базовая тема; в общем модуле оставить только кросс-вендорные проверки |
+| Huawei OLT/ONT | Включить в общий модуль доступа |
+| GPON | Не дублировать: существующий раздел GPON остаётся отдельным |
+
+То есть новый модуль будет называться **«Доступ и абонентское оборудование: Eltex, SNR, Raisecom, Huawei»**. В нём — общая логика диагностики: OLT/ONT, Ethernet-порт, VLAN, MAC, оптика, ошибки и сценарий «нет линка / нет интернета».
 
 ## Куда вставить
 
-Найдите:
+Найдите конец темы `cisco-asr-basics`:
 
 ```javascript
-id: 'raisecom-basics',
+id: 'cisco-asr-basics',
 ```
 
-Прокрутите до конца объекта:
+Прокрутите до закрывающей конструкции:
 
 ```javascript
   ]
 });
 ```
 
-Сразу после этой строки вставьте блок ниже.
+Сразу после неё вставьте блок ниже.
 
-## Модуль: Cisco ASR
+## Модуль: доступ и абонентское оборудование
 
 ```javascript
 D({
-  id: 'cisco-asr-basics',
+  id: 'access-equipment',
   s: 'mpls',
-  title: 'Cisco ASR: базовая диагностика',
-  sum: 'Разделение IOS XR и IOS XE, проверка интерфейсов, ACL, VRF, маршрутов, BGP и доступности.',
-  kw: ['Cisco ASR', 'ASR 9000', 'ASR 1000', 'IOS XR', 'IOS XE', 'autotelnet', 'PPPtelnet', 'VRF', 'ACL', 'access-list', 'show ip access', 'BGP', 'маршрутизация', 'диагностика ASR'],
+  title: 'Доступ и абонентское оборудование: Eltex, SNR, Raisecom, Huawei',
+  sum: 'Общая диагностика OLT, ONT, Ethernet-портов, VLAN, MAC-таблиц, оптики и типовых проблем доступа.',
+  kw: ['Eltex', 'LTP', 'ONT', 'OLT', 'SNR', 'Raisecom', 'Huawei', 'GPON', 'оптика', 'оптический модуль', 'VLAN', 'MAC', 'нет линка', 'нет интернета', 'абонент', 'доступ'],
   ch: [
-    ['Определите платформу', `
-      <h4>Почему это важно</h4>
-      <p>Cisco ASR — семейство оборудования, а не одна операционная система. Перед диагностикой определите платформу и версию ПО: синтаксис IOS XR и IOS XE существенно различается.</p>
-      ${T(['Семейство', 'Типовая ОС', 'Особенность'], [
-        ['ASR 9000', 'IOS XR', 'Модульная операционная система, используется в операторских платформах'],
-        ['ASR 1000', 'IOS XE', 'Маршрутизаторы серии ASR 1000 с IOS XE'],
-        ['Другие модели ASR', 'Зависит от модели', 'Проверяйте модель и версию ПО перед выполнением команд']
-      ])}
-      ${N('warn', 'Не смешивайте команды', '<p>Команды IOS XR и IOS XE нельзя смешивать в одном примере. Команда, работающая на одной платформе, может отсутствовать или иметь другой синтаксис на другой.</p>')}
-      <h4>Подключение</h4>
-      ${UL([
-        'Подключайтесь через утверждённый корпоративный механизм.',
-        'Проверьте адрес управления, VRF управления и права доступа.',
-        'После входа определите платформу и версию ПО.',
-        'Соберите исходное состояние интерфейсов, ACL, маршрутов и BGP до изменений.'
-      ])}
-      ${N('note', 'Требует подтверждения', '<p>Параметры AutoTelnet, использование PPPtelnet, адреса систем управления, VRF управления, логины и порядок подключения должны быть подтверждены внутренней документацией компании.</p>')}
-    `],
-    ['Интерфейсы и ACL', `
-      <h4>Проверка ACL</h4>
-      <p>В рабочем примере используется команда просмотра ACL с фильтрацией по IP-адресу. Она позволяет найти правила, относящиеся к конкретному адресу, и увидеть счётчик совпадений.</p>
-      ${C('Cisco ASR', `
-show ip access serviceok include X.X.X.X`)}
-      ${N('info', 'Как читать результат', '<p>В выводе проверяйте: имя ACL, правило permit или deny, адрес источника или назначения, счётчик matches. Наличие правила не означает, что трафик проходит: нужно учитывать порядок правил и направление применения ACL.</p>')}
-      <h4>Проверка интерфейсов</h4>
-      ${C('Cisco IOS XR', `
-show interfaces
-show interfaces description
-show ipv4 interface brief`)}
-      ${C('Cisco IOS XE', `
-show interfaces
-show ip interface brief
-show interfaces description`)}
-      ${N('warn', 'Проверьте версию', '<p>Состав команд и вывод зависят от версии IOS XR или IOS XE. Перед использованием команды на конкретном ASR сверьте её с документацией соответствующей версии ПО.</p>')}
-    `],
-    ['VRF и маршрутизация', `
-      <h4>Проверка VRF</h4>
-      ${C('Cisco IOS XR', `
-show vrf
-show route vrf CUSTOMER-A
-show bgp vrf CUSTOMER-A`)}
-      ${C('Cisco IOS XE', `
-show vrf
-show ip route vrf CUSTOMER-A
-show bgp vpnv4 unicast vrf CUSTOMER-A`)}
-      <h4>Проверка доступности</h4>
-      ${C('Cisco IOS XR', `
-ping vrf CUSTOMER-A 198.51.100.10
-traceroute vrf CUSTOMER-A 198.51.100.10`)}
-      ${C('Cisco IOS XE', `
-ping vrf CUSTOMER-A 198.51.100.10
-traceroute vrf CUSTOMER-A 198.51.100.10`)}
-      ${N('info', 'Порядок диагностики', '<p>Сначала определите VRF, затем проверьте интерфейс, маршрут, обратный маршрут, ACL и BGP. Наличие маршрута не гарантирует прохождение трафика.</p>')}
-    `],
-    ['BGP', `
-      <h4>Проверка BGP</h4>
-      ${C('Cisco IOS XR', `
-show bgp summary
-show bgp vpnv4 unicast summary
-show bgp vpnv4 unicast vrf CUSTOMER-A`)}
-      ${C('Cisco IOS XE', `
-show bgp ipv4 unicast summary
-show bgp vpnv4 unicast all summary
-show bgp vpnv4 unicast vrf CUSTOMER-A`)}
-      ${N('warn', 'Если соседство Established, но маршрута нет', '<p>Проверьте address-family, RD, route-target import/export, route-map, фильтрацию префиксов, наличие маршрута в BGP table и наличие VPN-метки. Отсутствие одного префикса не доказывает неисправность BGP.</p>')}
-    `],
-    ['Сценарий диагностики', `
-      <h4>Проблема: трафик не проходит через Cisco ASR</h4>
+    ['Общий порядок', `
+      <h4>Перед диагностикой</h4>
       ${OL([
-        'Определите платформу и версию ПО.',
-        'Проверьте состояние интерфейса.',
-        'Проверьте VRF и IP-адресацию.',
-        'Проверьте ACL и счётчики совпадений.',
-        'Проверьте маршрут и обратный маршрут.',
-        'Проверьте BGP-соседство и наличие маршрута.',
-        'Выполните ping и traceroute в нужной VRF.',
-        'Если ping проходит, а услуга нет, проверьте MTU, MSS, NAT, firewall и прикладной сервис.'
+        'Определите тип оборудования: OLT, ONT, коммутатор доступа или маршрутизатор.',
+        'Определите производителя, модель и версию ПО.',
+        'Уточните, на каком участке возникла проблема: у абонента, на OLT, на агрегации или в транспортной сети.',
+        'Проверьте, работает ли линк и есть ли регистрация ONT.',
+        'Проверьте VLAN, MAC-таблицу и ошибки интерфейсов.',
+        'Проверьте IP-адресацию, маршруты и прохождение трафика.'
       ])}
-      ${N('info', 'Результат', '<p>После каждого шага фиксируйте команду, вывод и вывод. Это позволяет определить, на каком участке возникла проблема: клиент, Cisco ASR, ACL, VRF, BGP, маршрутизация или транспортная сеть.</p>')}
+      ${N('warn', 'Не смешивайте команды', '<p>Команды Eltex, SNR, Raisecom и Huawei различаются. Не применяйте команду одного производителя к оборудованию другого без проверки документации конкретной модели и версии ПО.</p>')}
+    `],
+    ['Eltex OLT и ONT', `
+      <h4>Проверка ONT</h4>
+      <p>В рабочем примере используется Eltex LTP-4X. Проверка начинается с состояния ONT и её интерфейсов.</p>
+      ${C('Eltex LTP-4X', `
+show interface ont 0-7 online`)}
+      <h4>Проверка состояния ONT</h4>
+      ${C('Eltex LTP-4X', `
+show interface ont 41 state`)}
+      <h4>MAC-таблица</h4>
+      ${C('Eltex LTP-4X', `
+show interfaces mac-address front-port 0`)}
+      <h4>VLAN</h4>
+      ${C('Eltex LTP-4X', `
+show interfaces vlans front-port 0`)}
+      ${N('info', 'Интерпретация', '<p>Если ONT не в состоянии online, проверяйте оптический линк, уровень сигнала, регистрацию ONT, питание и конфигурацию на OLT. Если ONT online, но интернета нет, проверяйте VLAN, MAC-таблицу, IP-адресацию и маршрутизацию.</p>')}
+    `],
+    ['SNR', `
+      <h4>Проверка интерфейса</h4>
+      ${C('SNR', `
+show int ethernet st`)}
+      <h4>MAC-таблица</h4>
+      ${C('SNR', `
+show mac-address-table interface ethernet 1/0/3`)}
+      ${N('note', 'Версия ПО', '<p>Синтаксис SNR зависит от модели и версии ПО. Перед использованием команды на другом устройстве сверяйте её с документацией конкретной модели.</p>')}
+      <h4>Интерпретация</h4>
+      ${UL([
+        'Если интерфейс down, проверяйте кабель, порт, питание и удалённое устройство.',
+        'Если MAC отсутствует, проверяйте VLAN, состояние порта и наличие трафика от клиента.',
+        'Если MAC есть, а трафик не проходит, проверяйте IP-адресацию, маршруты, ACL и MTU.'
+      ])}
+    `],
+    ['Raisecom', `
+      <h4>Проверка интерфейса</h4>
+      ${C('Raisecom', `
+show interface port 9
+show interface port 10`)}
+      <h4>MAC-таблица</h4>
+      ${C('Raisecom', `
+show mac-address-table l2-address port 10
+show mac-address-table l2-address vlan 2502`)}
+      <h4>Логи</h4>
+      ${C('Raisecom', `
+show logging file`)}
+      ${N('info', 'Интерпретация', '<p>Проверяйте состояние порта, ошибки, VLAN и MAC-таблицу. Логи помогают сопоставить время события с изменением состояния интерфейса или VLAN.</p>')}
+    `],
+    ['Huawei OLT и оптика', `
+      <h4>Проверка интерфейса</h4>
+      ${C('Huawei VRP', `
+display interface brief
+display interface XGigabitEthernet 2/0/16
+display current-configuration interface GigabitEthernet 5/0/9`)}
+      <h4>Оптический модуль</h4>
+      ${C('Huawei VRP', `
+display transceiver diagnosis interface XGigabitEthernet 0/0/12
+display optical-module extend information interface GigabitEthernet 4/1/4`)}
+      <h4>MAC-таблица</h4>
+      ${C('Huawei VRP', `
+display mac-address vlan 3457
+display mac-address vlan 3457 include 00:11:22:33:44:55`)}
+      ${N('warn', 'Оптика', '<p>Показатели оптического модуля зависят от типа трансивера, скорости, длины волны и модели оборудования. Не сравнивайте значения разных типов модулей между собой без учёта их характеристик.</p>')}
+    `],
+    ['Типовые проблемы', `
+      <h4>Нет линка у абонента</h4>
+      ${OL([
+        'Проверьте состояние ONT или Ethernet-порта.',
+        'Проверьте оптический уровень, если используется GPON.',
+        'Проверьте питание ONT и физический кабель.',
+        'Проверьте VLAN и MAC-таблицу на OLT.',
+        'Проверьте порт агрегации и транспортный участок.',
+        'Проверьте IP-адресацию и маршруты.'
+      ])}
+      <h4>ONT online, но интернета нет</h4>
+      ${OL([
+        'Проверьте VLAN на ONT и OLT.',
+        'Проверьте MAC-таблицу.',
+        'Проверьте IP-адресацию и DHCP.',
+        'Проверьте маршрут и обратный маршрут.',
+        'Проверьте ACL, NAT и MTU.',
+        'Проверьте прохождение трафика ping и traceroute.'
+      ])}
+      <h4>Растут ошибки на порту</h4>
+      ${OL([
+        'Проверьте тип ошибок: CRC, input errors, output errors, drops, discards.',
+        'Проверьте кабель, разъёмы, оптический модуль и длину линии.',
+        'Проверьте согласование скорости и duplex.',
+        'Проверьте, не перегружен ли порт.',
+        'Сопоставьте рост ошибок с временем начала проблемы.'
+      ])}
+      ${N('crit', 'Важно', '<p>Рост ошибок указывает на участок, который нужно проверить, но не доказывает конкретную причину. Сопоставляйте счётчики с состоянием интерфейса, оптикой, VLAN, MAC-таблицей и временем возникновения проблемы.</p>')}
     `]
   ],
   src: []
@@ -125,7 +159,8 @@ show bgp vpnv4 unicast vrf CUSTOMER-A`)}
    - `mpls-channel`;
    - `mikrotik-basics`;
    - `raisecom-basics`;
-   - `cisco-asr-basics`.
+   - `cisco-asr-basics`;
+   - `access-equipment`.
 5. Проверьте, что GPON и FTTB по-прежнему открываются.
 
-Следующий модуль — **Eltex**. В рабочей таблице уже есть фрагмент по `ELTEX LTP-4X`, `ONT`, `show interface ont`, MAC-таблице и VLAN; для корректного раздела важно будет разделить **OLT/ONT** и **коммутаторы/маршрутизаторы Eltex**, поскольку это разные классы оборудования. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYETOCWMALW%2F20261130%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261130T123122Z&X-Amz-Expires=2034&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEFUaCXVzLWVhc3QtMSJGMEQCIDw89NBhBqfOLXu2RcqT9KJ7Zq796k%2BHTDIMNXA%2BU6RrAiAYpm6TiC8H8knzvfLaeYQSSqA5wj%2BvBYwI24QfvLOAQSqABQgdEAEaDDY5OTc1MzMwOTcwNSIMTZKD%2F03bkIz%2Fp5vUKt0EKg1cLt6FKm1C4H0K3d1ansYe3I1bPP1%2B44BApZnLKZ4zt%2BHChxb7gDocoBABay5DkaXiQY%2BsWJdFPRXevJU5u4rsMJ1xD0b1EUTDSmBq4O5S%2FWTg%2B%2FA6YTn0Sh542%2BLww1lUzqA0%2FpixLTvuHLZ3QBYDK4EGAnc%2FKO%2FYVuOwl9A5H2c%2FNKMpzLP8sACGSI%2F0qH07kxRUM5OTBWqY1%2BIIFhLoSaCf8DVNCfxGU7UhXHrUiLlKDeXQycT%2FG%2BpUWsbjguvdzqG6P9%2B8oB1x8zd%2BQ9vLRsVOQJ59%2FYhUkpHCnNn6LKv7jAwHhSkLmWmdNkrJvFMRjUbbQohREP4lIdsLryd30%2FszprU1JJahaPjkH89CB2MZ83K135nSxlJ5oMeZRRItEXxLmBNHN7otRHCwu%2BWdil0rd4YI4J4j9wxUh2MudpzqW5xcjnWNbR3XUzFUZte0sP%2FOEbt%2FL9vOFhiCpbtbnqokYkkcOQcQXrlcGL5YrwmEncSo%2BGLs%2FUwysNuY3UqGJmosUqQ6nXEGbVejhnC0Uog5iDDlvb5avk99Nv569bgoHqV1vqEvrTvfvkOYV1zOtpDgV%2FMFNf0KrX4rzjp3AIALyHAGjA17xvY5sV47Qxi0UV3wsjJ4Xg9dFe8JDEfoJuVsdpGa%2B%2FDppvCkemGw%2BfZrf%2BC7wtB39hA36xaPPWDw1SYgPdb7Is1YG8CPb9wmaZttSbJ91FWRjPZJhGt2AHKpB1fWCGkCGyp%2F%2B9zeIGP7oWgqodT5xrnTA0wYLW8EJJH0cKGPbsI1RqyXRpnatxUXaAfvqFJfzgAwuc212AY6mQHF%2FWoCaHq197oIpm3V9CneMEr9j%2FnJ%2B7kfF6NHs%2BGXG%2BFsrgKKfDWHHPThzW72AHCFBcj4CaHC9xhAwOOgtItXZKcs182TuzYDXX148upXpyasYqlsXOkOZHZ1HBNMjGRSkM4ywFKp%2BFLnooxsDz4A8lsqxITru6U1Bl0mU6MXYAMgw%2FevB1QUoQ2jj3VOIw4l7W88kR8n4wA%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=cba36650ec650e2ccafda83bdeaa73ba4a5070977e8bd275d4e4fd64052ac634)
+Следующий большой объединённый модуль — **«Диагностика L2: VLAN, MAC, Bridge, ошибки интерфейсов»**. Он объединит проверки VLAN, MAC-таблиц, Bridge, порт-секьюрити, loopback, broadcast storm, CRC и drops для разных производителей. После него добавим **«Возможные проблемы»** и **«Обозначения услуг»**. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/2176523595/9dc47da9-dea1-42f2-a28f-0d9870e624b0/poleznye_komandy_s_vendorami.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA2F3EMEYEYXEGDYVJ%2F20261201%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261201T073836Z&X-Amz-Expires=2926&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLWVhc3QtMSJHMEUCIQDYVV0W%2BGzdc2LsaB4Xmx04G0fuCrkqmti4jbq%2BqXWDGAIgE3tUFm90vgfD7Y8QOShlbR7S%2Bv0IITd9oc4xJ7%2Bm8fUqgAUIMBABGgw2OTk3NTMzMDk3MDUiDBIgdcBobh2xSnpnairdBBOxKU98nFxUPH8V1AYTzWVmhM%2FtkgaqRR%2F9IzIp%2Fe3CRmpnNozxUbDzlJs1Ns4fVJcr7JSEX5Hs884VRB4h6iM6rP6swsffX1U3aUAPHt%2F1tWBbtac%2BWw6zixqYxs%2BIq1%2BUjvGVQx%2F32%2FUPjLQPh5WyWOtbSmdMGPRXO4pADnsog%2BLhy75qERhUAcm03q1cLDVM9Ezy6edWO8XOsJc2uu4bYIc4vF2g5XtyrxcQQaQSOf0A4rB3%2Fn635qM5UnyDETC%2F4LhsSrQPEpWhciXtOWAQJsPVrwnuGfSVqZWU8ka9PuP5nZMBnd%2FRu1IyXMXVEmgUpyRoOoLMzcxCOl1Fdf9JtgexfVkEFFLfA4lUGSgG%2F0rzkAYRWvSuxDD0bRV7jwUABJW%2BlzmynkD%2FpVA6Li8z8ZsZH1hvsJPmSwS57qTcrCU7DEKfRpNx9%2FVB6kA7nHCb2eUyD0yi6Scd1aOdwMFUIG3LcYtBQ3sNcfjyhMZH6jlM02zSJbdG6Q4hNmriJ%2BS6OcEjmywGKN8IkOvSMkFBGZRIx1a62T4tG95jSq8CRY9cc1LuDUVoHuXzzufSk25s8TKCmAwv42%2FkDzV9ZkE92CJS1F9cJrP%2FRIDUyzA5vXuZ4liGjS1HgQIiy8KQDJUQ4PaVz5nrWc%2FPYFTq2OYWQa0pkGng%2Fc8l%2B7laEdmS%2FbhHk7qtOMeyMjLMbKRyMfLh%2F9c0T729aqOAePbIOm1Ox%2FgZjrWprvGy8bEaBWdYqcrQwpGruXPZmmXAO4jyzve4J6v3qcfEyLGOE9nPKpMrfb1HCEIgNXV4pDSmMJfuudgGOpgBk772vzFmSJP2p1ZlIOd3YRElz%2F%2B9DkXrGwaOCtBduKUsjub8KeZsvzBQZRTWiXhvI%2Byve0Hb0ToEon%2FOl4zmks2C%2BUjaPgXIO2NNMMdVHCwXSAK05AQukCJm3YBHr4w9fdX6jSEOj5d7WavqCJJmVyPpt2548fP%2BUiwxJ9WTzoPZHrcfW8kJ9nbfrRwvDfVCesW%2BexgIvh8%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=37af92db34b73359b6f21e7983ee4cc6b56b8cc0f57765c171479d1d5374bc1a)
