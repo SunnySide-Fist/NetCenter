@@ -6330,13 +6330,24 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ]
     },
     {
-      title: 'Платформы: Cisco ASR, Raisecom, MikroTik',
+      title: 'Диагностика L2 и защита портов',
       rows: [
-        ['Cisco IOS XE (ASR 1000)', 'ОС маршрутизаторов серии ASR 1000.', 'Классический синтаксис IOS (show ip route, show ip interface brief, df-bit).'],
-        ['Cisco IOS XR (ASR 9000)', 'Модульная ОС операторских платформ ASR 9000.', 'Отличается синтаксисом: show route, show ipv4 interface brief, commit, donnotfrag.'],
-        ['Raisecom (ISCOM / RAX)', 'L2-демаркаторы и коммутаторы доступа.', 'Работают на L2 (UNI к клиенту, NNI в ядро); VRF и IP-маршрутизации клиента не ведут.'],
-        ['UNI / NNI', 'Абонентский порт (UNI) и магистральный аплинк (NNI).', 'На UNI проверяют линк и привязку к VLAN/QinQ; на NNI — транзит нужных VLAN.'],
         ['QinQ / PVID', 'Двойное тегирование 802.1ad / VLAN по умолчанию.', 'QinQ добавляет 4 байта S-тега; неверный PVID отправляет нетегированный трафик в чужой VLAN.'],
+        ['Port Security', 'Ограничение числа или списка MAC-адресов на порту.', 'При превышении лимита порт переводится в err-disabled или отбрасывает кадры клиента.'],
+        ['Loopback Detection (LBD)', 'Обнаружение и блокировка L2-петель на порту.', 'Срабатывает, если клиент соединил два порта роутера; порт блокируется до устранения петли.'],
+        ['Broadcast Storm', 'Лавинообразный рост широковещательного трафика.', 'Признак петли в VLAN; ограничивается Storm Control (растут счётчики drops/discards).'],
+        ['MAC Flapping', 'Быстрое перемещение одного MAC между портами.', 'Прямой признак L2-петли или дублирования MAC-адресов в сети; фиксируется в логах.'],
+        ['STP / Topology Change', 'Протокол предотвращения петель в топологии.', 'Перестроения STP вызывают очистку MAC-таблиц и кратковременные перерывы связи.']
+      ]
+    },
+    {
+      title: 'Платформы доступа и ядра',
+      rows: [
+        ['Cisco IOS XE / IOS XR', 'ОС ASR 1000 (IOS XE) и ASR 9000 (IOS XR).', 'В IOS XR синтаксис отличается: show route, show ipv4 interface brief, commit, donnotfrag.'],
+        ['Eltex LTP-4X / front-port', 'Станционный GPON OLT и его магистральные порты.', 'Состояние ONT проверяют через show interface ont, аплинки — через front-port.'],
+        ['SNR (S2985 / S2995)', 'Коммутаторы доступа и агрегации L2/L2+.', 'Синтаксис близок к Cisco IOS (show interface ethernet status, show mac-address-table).'],
+        ['Raisecom (ISCOM / RAX)', 'L2-демаркаторы и коммутаторы доступа.', 'Работают на L2 (UNI к клиенту, NNI в ядро); VRF и IP-маршрутизации клиента не ведут.'],
+        ['DDM / DOM', 'Цифровая диагностика оптического SFP-модуля.', 'Позволяет удалённо считать Rx/Tx Power, температуру и ток смещения лазера.'],
         ['RouterOS v6 / v7', 'Поколения ОС маршрутизаторов MikroTik.', 'В v7 изменена логика VRF (/ip vrf) и таблиц маршрутизации (/routing table).'],
         ['Bridge / Slave-порт', 'Программный L2-коммутатор / подчинённый порт (флаг S).', 'IP-адрес и маршруты нельзя назначать на slave-порт — только на сам интерфейс Bridge.'],
         ['RSRP / RSRQ / SINR', 'Радиометрики LTE-модема (мощность, качество, сигнал/шум).', 'RSRP выше −100 дБм, RSRQ выше −15 дБ, SINR выше 0 дБ — ориентиры нормального канала.']
@@ -6347,19 +6358,29 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const quickCommands = [
     // Интерфейсы, порты и L2
-    ['Huawei VRP', 'display interface {IF}', 'Статус порта, MTU, скорость, duplex и счётчики ошибок (CRC, Giants).', 'Интерфейсы и L2', 'huawei'],
+    ['Huawei VRP', 'display interface {IF}', 'Статус порта, MTU, скорость, duplex и счётчики ошибок (CRC, Giants, drops).', 'Интерфейсы и L2', 'huawei'],
     ['Cisco IOS XE', 'show interfaces {IF}', 'Состояние интерфейса, MTU, очередь и ошибки ввода/вывода (ASR 1000 / Catalyst).', 'Интерфейсы и L2', 'cisco'],
+    ['Cisco IOS XE', 'show interfaces trunk', 'Список магистральных портов и разрешённых на них VLAN.', 'Интерфейсы и L2', 'cisco'],
     ['Cisco IOS XR', 'show ipv4 interface brief', 'Сводка IPv4-интерфейсов и их состояний на ASR 9000.', 'Интерфейсы и L2', 'cisco'],
     ['Raisecom', 'show interface port {PORT}', 'Состояние порта UNI/NNI, скорость, дуплекс и счётчики трафика/ошибок.', 'Интерфейсы и L2', 'raisecom'],
+    ['SNR', 'show interface ethernet status', 'Сводный статус всех портов коммутатора SNR (линк, скорость, дуплекс, VLAN).', 'Интерфейсы и L2', 'snr'],
+    ['Eltex LTP-4X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) абонентских ONT на OLT Eltex.', 'Интерфейсы и L2', 'eltex'],
+    ['Eltex LTP-4X', 'show interface ont {PORT} state', 'Детальное состояние ONT (статус, версия ПО, причина отключения, уровни).', 'Интерфейсы и L2', 'eltex'],
+    ['Eltex LTP-4X', 'show interfaces vlans front-port 0', 'Список VLAN, пропущенных на магистральном аплинк-порту front-port 0.', 'Интерфейсы и L2', 'eltex'],
     ['MikroTik RouterOS', '/interface print detail where name={IF}', 'Статус интерфейса (флаг R), фактический MTU, L2MTU и MAC-адрес.', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/interface print stats-detail where name={IF}', 'Счётчики пакетов и ошибок (rx-fcs-error, rx-drop) на порту.', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/interface ethernet monitor {IF} once', 'Текущая скорость линка, дуплекс и статус автосогласования.', 'Интерфейсы и L2', 'mikrotik'],
-    ['Huawei VRP', 'display mac-address', 'Таблица MAC-адресов и привязка к портам/VLAN.', 'Интерфейсы и L2', 'huawei'],
-    ['Cisco IOS XE', 'show mac address-table', 'MAC-таблица коммутатора.', 'Интерфейсы и L2', 'cisco'],
-    ['Raisecom', 'show mac-address-table l2-address port {PORT}', 'Поиск MAC-адресов, изученных на конкретном порту Raisecom.', 'Интерфейсы и L2', 'raisecom'],
-    ['Raisecom', 'show mac-address-table l2-address vlan {VLAN}', 'Поиск MAC-адресов клиента и шлюза внутри целевого VLAN.', 'Интерфейсы и L2', 'raisecom'],
-    ['MikroTik RouterOS', '/interface bridge host print', 'MAC-таблица Bridge (через какой физический порт виден MAC клиента).', 'Интерфейсы и L2', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface bridge vlan print detail', 'Таблица тегированных и нетегированных портов по VLAN.', 'Интерфейсы и L2', 'mikrotik'],
+
+    // MAC-таблицы, VLAN и Bridge
+    ['Huawei VRP', 'display port vlan {IF}', 'Режим работы порта (access/trunk/hybrid) и привязанные VLAN.', 'MAC-таблицы, VLAN и Bridge', 'huawei'],
+    ['Huawei VRP', 'display mac-address vlan {VLAN}', 'Поиск всех MAC-адресов внутри целевого VLAN на коммутаторе Huawei.', 'MAC-таблицы, VLAN и Bridge', 'huawei'],
+    ['Cisco IOS XE', 'show mac address-table vlan {VLAN}', 'Поиск MAC-адресов клиента и шлюза внутри целевого VLAN.', 'MAC-таблицы, VLAN и Bridge', 'cisco'],
+    ['Raisecom', 'show mac-address-table l2-address port {PORT}', 'Поиск MAC-адресов, изученных на конкретном порту Raisecom.', 'MAC-таблицы, VLAN и Bridge', 'raisecom'],
+    ['Raisecom', 'show mac-address-table l2-address vlan {VLAN}', 'Поиск MAC-адресов клиента и шлюза внутри целевого VLAN.', 'MAC-таблицы, VLAN и Bridge', 'raisecom'],
+    ['SNR', 'show mac-address-table interface ethernet 1/0/{PORT}', 'Поиск MAC-адресов на конкретном порту коммутатора SNR.', 'MAC-таблицы, VLAN и Bridge', 'snr'],
+    ['Eltex LTP-4X', 'show interfaces mac-address front-port 0', 'Проверка MAC-адресов, изученных на аплинк-порту OLT Eltex.', 'MAC-таблицы, VLAN и Bridge', 'eltex'],
+    ['MikroTik RouterOS', '/interface bridge host print', 'MAC-таблица Bridge (через какой физический порт виден MAC клиента).', 'MAC-таблицы, VLAN и Bridge', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface bridge vlan print detail', 'Таблица тегированных и нетегированных портов по VLAN.', 'MAC-таблицы, VLAN и Bridge', 'mikrotik'],
 
     // VRF, ARP, ACL и маршрутизация
     ['Huawei VRP', 'display arp vpn-instance {VRF}', 'ARP-записи внутри клиентской VRF.', 'VRF, ACL и маршрутизация', 'huawei'],
@@ -6398,16 +6419,18 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'ping lsp -c 3 -s 1500 ip {DST} 32', 'MPLS LSP ping для проверки транспортного туннеля до PE.', 'BGP и MPLS L3VPN', 'huawei'],
     ['Cisco IOS XE / XR', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
 
-    // Система, логи и LTE
-    ['Raisecom', 'show version risecom', 'Модель, версия ПО и время непрерывной работы устройства Raisecom.', 'Система, логи и LTE', 'raisecom'],
-    ['Raisecom', 'show logging file', 'Просмотр системного журнала событий (флапы портов, перезагрузки, ошибки).', 'Система, логи и LTE', 'raisecom'],
-    ['Cisco IOS XE / XR', 'show version', 'Модель шасси, версия ОС (IOS XE / IOS XR) и аптайм маршрутизатора.', 'Система, логи и LTE', 'cisco'],
-    ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'Система, логи и LTE', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'Система, логи и LTE', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Система, логи и LTE', 'mikrotik']
+    // Оптика (DDM), логи и система
+    ['Huawei VRP', 'display transceiver diagnosis interface {IF}', 'Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги).', 'Оптика (DDM), логи и система', 'huawei'],
+    ['Huawei VRP', 'display optical-module extend information interface {IF}', 'Паспортные данные трансивера (тип, длина волны, дальность, серийный номер).', 'Оптика (DDM), логи и система', 'huawei'],
+    ['Raisecom', 'show version risecom', 'Модель, версия ПО и время непрерывной работы устройства Raisecom.', 'Оптика (DDM), логи и система', 'raisecom'],
+    ['Raisecom', 'show logging file', 'Просмотр системного журнала событий (флапы портов, перезагрузки, ошибки).', 'Оптика (DDM), логи и система', 'raisecom'],
+    ['Cisco IOS XE / XR', 'show version', 'Модель шасси, версия ОС (IOS XE / IOS XR) и аптайм маршрутизатора.', 'Оптика (DDM), логи и система', 'cisco'],
+    ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'Оптика (DDM), логи и система', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'Оптика (DDM), логи и система', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Оптика (DDM), логи и система', 'mikrotik']
   ];
      
-  const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+ const esc = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
 
@@ -6416,7 +6439,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   overlay.innerHTML =
     '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
       '<div class="mpls-ref-top">' +
-        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, Cisco ASR, Raisecom и MikroTik</h2></div>' +
+        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, доступа (Eltex/SNR/Raisecom) и L2</h2></div>' +
         '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
       '</div>' +
       '<div class="mpls-ref-tabs" role="tablist">' +
@@ -6433,7 +6456,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   css.textContent = `
     #mplsReferenceOverlay{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,6,18,.82);backdrop-filter:blur(4px)}
     #mplsReferenceOverlay.open{display:flex}
-    #mplsReferenceOverlay .mpls-ref-dialog{width:min(1040px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+    #mplsReferenceOverlay .mpls-ref-dialog{width:min(1060px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
     #mplsReferenceOverlay .mpls-ref-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
     #mplsReferenceOverlay .mpls-ref-kicker{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#60a5fa;margin-bottom:2px}
     #mplsReferenceOverlay h2{font-size:20px;margin:0;color:#f8fafc}
@@ -6446,10 +6469,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
 
     #mplsReferenceOverlay .ref-toolbar{background:#162036;border:1px solid #263552;border-radius:12px;padding:12px;margin-bottom:14px}
     #mplsReferenceOverlay .ref-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-    #mplsReferenceOverlay .ref-search{flex:1 1 220px;min-height:38px;border:1px solid #334155;border-radius:8px;padding:6px 12px;background:#090e1a;color:#f8fafc;font-size:13px;outline:none}
+    #mplsReferenceOverlay .ref-search{flex:1 1 200px;min-height:38px;border:1px solid #334155;border-radius:8px;padding:6px 12px;background:#090e1a;color:#f8fafc;font-size:13px;outline:none}
     #mplsReferenceOverlay .ref-search:focus{border-color:#3b82f6}
     #mplsReferenceOverlay .ref-vendors{display:flex;gap:4px;flex-wrap:wrap}
-    #mplsReferenceOverlay .ref-vbtn{border:1px solid #334155;background:#0f172a;color:#94a3b8;border-radius:7px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
+    #mplsReferenceOverlay .ref-vbtn{border:1px solid #334155;background:#0f172a;color:#94a3b8;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
     #mplsReferenceOverlay .ref-vbtn:hover{color:#fff;border-color:#475569}
     #mplsReferenceOverlay .ref-vbtn.on{background:#1d4ed8;border-color:#3b82f6;color:#fff}
 
@@ -6470,6 +6493,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .ref-vtag.v-cisco{color:#7dd3fc;background:rgba(14,165,233,.12)}
     #mplsReferenceOverlay .ref-vtag.v-mikrotik{color:#fcd34d;background:rgba(245,158,11,.12)}
     #mplsReferenceOverlay .ref-vtag.v-raisecom{color:#86efac;background:rgba(34,197,94,.12)}
+    #mplsReferenceOverlay .ref-vtag.v-eltex{color:#c4b5fd;background:rgba(139,92,246,.14)}
+    #mplsReferenceOverlay .ref-vtag.v-snr{color:#5eead4;background:rgba(20,184,166,.12)}
     #mplsReferenceOverlay .mpls-qcmd code{font:13px/1.4 var(--mono,Consolas,monospace);color:#f1f5f9;white-space:pre}
     #mplsReferenceOverlay .mpls-qcmd-desc{grid-column:1 / 2;color:#94a3b8;font-size:12.5px;line-height:1.4}
     #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:2 / 3;grid-row:1 / 3;border:1px solid #334155;border-radius:6px;padding:6px 10px;background:#162036;color:#cbd5e1;font:600 11px inherit;cursor:pointer;white-space:nowrap}
@@ -6508,11 +6533,13 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   commandPane.innerHTML = `
     <div class="ref-toolbar">
       <div class="ref-filter-row">
-        <input id="mplsCommandSearch" class="ref-search" type="search" placeholder="Поиск: ping, VRF, ACL, VLAN, MAC, Raisecom, ASR, LTE, MTU…" autocomplete="off">
+        <input id="mplsCommandSearch" class="ref-search" type="search" placeholder="Поиск: VLAN, MAC, ONT, DDM, Eltex, SNR, Raisecom, VRF, ping…" autocomplete="off">
         <div class="ref-vendors" role="group" aria-label="Фильтр по платформе">
           <button type="button" class="ref-vbtn on" data-vfilter="all">Все</button>
           <button type="button" class="ref-vbtn" data-vfilter="huawei">Huawei</button>
           <button type="button" class="ref-vbtn" data-vfilter="cisco">Cisco ASR / IOS</button>
+          <button type="button" class="ref-vbtn" data-vfilter="eltex">Eltex</button>
+          <button type="button" class="ref-vbtn" data-vfilter="snr">SNR</button>
           <button type="button" class="ref-vbtn" data-vfilter="raisecom">Raisecom</button>
           <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
         </div>
@@ -6522,7 +6549,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <label class="ref-var"><span>IP назначения</span><input type="text" data-var="DST" value="198.51.100.10"></label>
         <label class="ref-var"><span>IP источника</span><input type="text" data-var="SRC" value="192.0.2.1"></label>
         <label class="ref-var"><span>Интерфейс</span><input type="text" data-var="IF" value="GigabitEthernet0/0/1"></label>
-        <label class="ref-var"><span>Порт (Raisecom)</span><input type="text" data-var="PORT" value="10"></label>
+        <label class="ref-var"><span>Порт / ONT ID</span><input type="text" data-var="PORT" value="10"></label>
         <label class="ref-var"><span>VLAN ID</span><input type="text" data-var="VLAN" value="2502"></label>
       </div>
     </div>
@@ -6535,19 +6562,21 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
 
   const commandGroupOrder = [
     'Интерфейсы и L2',
+    'MAC-таблицы, VLAN и Bridge',
     'VRF, ACL и маршрутизация',
     'Связь и проверка MTU',
     'BGP и MPLS L3VPN',
-    'Система, логи и LTE'
+    'Оптика (DDM), логи и система'
   ];
 
+  /* --- Подстановка параметров из полей ввода в шаблоны команд --- */
   function applyVars(tpl, vendorKey) {
     const vars = {};
     commandPane.querySelectorAll('[data-var]').forEach(inp => {
       vars[inp.dataset.var] = inp.value.trim() || inp.defaultValue;
     });
     const iface = (vendorKey === 'mikrotik' && /^GigabitEthernet/i.test(vars.IF)) ? 'ether1' : vars.IF;
-    return tpl
+    return String(tpl)
       .replace(/\{VRF\}/g, vars.VRF)
       .replace(/\{DST\}/g, vars.DST)
       .replace(/\{SRC\}/g, vars.SRC)
@@ -6558,32 +6587,34 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
 
   let renderedList = [];
 
+  /* --- Отрисовка списка быстрых команд с фильтрацией по платформе и поиску --- */
   function renderQuickCommands() {
     const q = commandSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
     renderedList = [];
 
     const filtered = quickCommands.filter(item => {
-      if (activeVendor !== 'all' && item[4] !== activeVendor) return false;
+      if (activeVendor !== 'all' && item.vendor !== activeVendor) return false;
       if (!q) return true;
-      const expanded = applyVars(item[1], item[4]);
-      return (item.join(' ') + ' ' + expanded).toLowerCase().replace(/ё/g, 'е').includes(q);
+      const expanded = applyVars(item.tpl, item.vendor);
+      const text = `${item.platform} ${item.tpl} ${item.desc} ${item.group} ${expanded}`.toLowerCase().replace(/ё/g, 'е');
+      return text.includes(q);
     });
 
-    const groups = [...new Set(filtered.map(item => item[3]))].sort((a, b) => {
+    const groups = [...new Set(filtered.map(item => item.group))].sort((a, b) => {
       const ai = commandGroupOrder.indexOf(a), bi = commandGroupOrder.indexOf(b);
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
     });
 
     commandResults.innerHTML = groups.map(group => {
-      const cards = filtered.filter(item => item[3] === group).map(item => {
-        const finalCmd = applyVars(item[1], item[4]);
+      const cards = filtered.filter(item => item.group === group).map(item => {
+        const finalCmd = applyVars(item.tpl, item.vendor);
         const idx = renderedList.push(finalCmd) - 1;
         return `<div class="mpls-qcmd">
           <div class="mpls-qcmd-line">
-            <span class="ref-vtag v-${esc(item[4])}">${esc(item[0])}</span>
+            <span class="ref-vtag v-${esc(item.vendor)}">${esc(item.platform)}</span>
             <code>${esc(finalCmd)}</code>
           </div>
-          <div class="mpls-qcmd-desc">${esc(item[2])}</div>
+          <div class="mpls-qcmd-desc">${esc(item.desc)}</div>
           <button type="button" class="mpls-qcmd-copy" data-copy-idx="${idx}">Копировать</button>
         </div>`;
       }).join('');
@@ -6595,17 +6626,18 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   commandSearch.addEventListener('input', renderQuickCommands);
   commandPane.querySelectorAll('[data-var]').forEach(inp => inp.addEventListener('input', renderQuickCommands));
 
-  /* --- Вкладка 2: Словарь терминов + Поиск --- */
+  /* --- Вкладка 2: Словарь терминов и живой поиск по нему --- */
   const termPane = overlay.querySelector('[data-ref-pane="terms"]');
   termPane.innerHTML = `
     <div class="ref-toolbar">
-      <input id="mplsTermSearch" class="ref-search" style="width:100%" type="search" placeholder="Поиск по терминам: VRF, ACL, CGNAT, IOS XR, UNI, NNI, QinQ, PVID, RSRP, SINR…" autocomplete="off">
+      <input id="mplsTermSearch" class="ref-search" style="width:100%" type="search" placeholder="Поиск по терминам: Port Security, LBD, Storm, Flapping, DDM, Eltex, SNR, VRF…" autocomplete="off">
     </div>
     <div data-term-results></div>`;
 
   const termResults = termPane.querySelector('[data-term-results]');
   const termSearch = termPane.querySelector('#mplsTermSearch');
 
+ /* --- Отрисовка таблиц словаря терминов --- */
   function renderTerms() {
     const q = termSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
     const html = termGroups.map(group => {
@@ -6618,7 +6650,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       const visible = q ? rows : rows.slice(0, 3);
       const hidden = q ? [] : rows.slice(3);
 
-      return `<section class="mpls-term-group">
+     return `<section class="mpls-term-group">
         <h3>${esc(group.title)}</h3>
         <div class="mpls-ref-table-wrap"><table>
           <thead><tr><th>Термин</th><th>Что это</th><th>Прикладное значение при диагностике</th></tr></thead>
@@ -6635,7 +6667,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   renderTerms();
   termSearch.addEventListener('input', renderTerms);
 
-  /* --- Управление окном и событиями --- */
+  /* --- Управление модальным окном (открытие, закрытие, переключение вкладок) --- */
   function close() { overlay.classList.remove('open'); }
   function selectTab(name) {
     overlay.querySelectorAll('[data-ref-tab]').forEach(btn => {
@@ -6646,6 +6678,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     });
   }
 
+  /* --- Обработчик кнопок вызова справочника из статей --- */
   document.addEventListener('click', event => {
     const openButton = event.target.closest('[data-open-mpls-reference]');
     if (openButton) {
@@ -6655,6 +6688,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     }
   });
 
+  /* --- Обработчики кликов внутри окна (фильтры вендоров, копирование команд, раскрытие строк) --- */
   overlay.addEventListener('click', async event => {
     const vbtn = event.target.closest('[data-vfilter]');
     if (vbtn) {
@@ -6710,6 +6744,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (event.target.closest('.mpls-ref-close, .mpls-ref-x') || event.target === overlay) close();
   });
 
+  /* --- Закрытие окна по клавише Escape --- */
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && overlay.classList.contains('open')) close();
   });
