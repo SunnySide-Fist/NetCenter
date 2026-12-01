@@ -1212,6 +1212,60 @@ Object.assign(window.NC_TERMS, {
     detail: 'Cyclic Redundancy Check — механизм обнаружения ошибок передачи. Рост CRC-ошибок может указывать на проблемы физического уровня или кабеля.'
   }
 });
+
+Object.assign(window.NC_TERMS, {
+  'RouterOS': {
+    title: 'MikroTik RouterOS',
+    simple: 'Операционная система сетевого оборудования MikroTik.',
+    detail: 'Построена на базе ядра Linux. Используется на маршрутизаторах (CCR, RB) и коммутаторах (CRS). При диагностике важно различать поколения v6 и v7 из-за разного синтаксиса VRF, BGP и таблиц маршрутизации.'
+  },
+  'RouterOS v7': {
+    title: 'MikroTik RouterOS v7',
+    simple: 'Актуальное поколение ОС MikroTik с переработанным стеком маршрутизации.',
+    detail: 'В отличие от v6, здесь разделены /routing table и /ip vrf, обновлена реализация BGP и OSPF, а также добавлена аппаратная разгрузка L3 (L3 HW Offload) на старших моделях.'
+  },
+  'OSPF': {
+    title: 'OSPF — Open Shortest Path First',
+    simple: 'Протокол динамической маршрутизации внутри автономной системы (IGP).',
+    detail: 'Используется в ядре оператора для связности между loopback-адресами PE и P-маршрутизаторов. Критичен к совпадению MTU на обоих концах линка (иначе соседство зависает в EXSTART).'
+  },
+  'DHCP': {
+    title: 'DHCP — Dynamic Host Configuration Protocol',
+    simple: 'Протокол автоматической выдачи IP-адресов и сетевых настроек.',
+    detail: 'Назначает клиенту IP-адрес, маску подсети, шлюз по умолчанию и DNS-серверы. В RouterOS DHCP-клиент и сервер должны привязываться к интерфейсу Bridge, а не к slave-порту.'
+  },
+  'slave-интерфейс': {
+    title: 'Slave-интерфейс (флаг S)',
+    simple: 'Физический порт, подчинённый мосту (Bridge) или агрегации (Bonding).',
+    detail: 'В RouterOS трафик с такого порта сразу передаётся в родительский интерфейс. Назначать IP-адрес, DHCP или правила маршрутизации на slave-порт нельзя — они не будут работать корректно.'
+  },
+  'RSRP': {
+    title: 'RSRP — Reference Signal Received Power',
+    simple: 'Мощность принимаемого опорного сигнала LTE (в дБм).',
+    detail: 'Показывает уровень полезного сигнала от базовой станции без учёта шумов. Ориентиры: выше −80 дБм — отлично; −80…−100 дБм — норма; ниже −110 дБм — слабый сигнал.'
+  },
+  'RSRQ': {
+    title: 'RSRQ — Reference Signal Received Quality',
+    simple: 'Качество принимаемого сигнала LTE (в дБ).',
+    detail: 'Учитывает отношение опорного сигнала к общей мощности в полосе (включая помехи и нагрузку соты). Ориентиры: выше −10 дБ — отлично; −10…−15 дБ — норма; ниже −18 дБ — перегрузка или помехи.'
+  },
+  'SINR': {
+    title: 'SINR — Signal to Interference & Noise Ratio',
+    simple: 'Отношение полезного сигнала к уровню шума и интерференции (в дБ).',
+    detail: 'Главный показатель чистоты радиоэфира. Ориентиры: выше +13 дБ — отлично; 0…+13 дБ — приемлемо; ниже 0 дБ — высокий уровень помех и низкая скорость.'
+  },
+  'RSSI': {
+    title: 'RSSI — Received Signal Strength Indicator',
+    simple: 'Общая мощность всего принимаемого радиосигнала (в дБм).',
+    detail: 'Суммирует полезный сигнал, шум и помехи от соседних базовых станций. Высокий RSSI при низком SINR указывает на сильную зашумлённость эфира.'
+  },
+  'APN': {
+    title: 'APN — Access Point Name',
+    simple: 'Имя точки доступа мобильного оператора для передачи данных.',
+    detail: 'Определяет шлюз и сетевой профиль (публичный или серый IP, корпоративный VPN), через который LTE-модем выходит в сеть.'
+  }
+});
+   
 Object.assign(window.NC_TERMS, {
   'Raisecom': {
     title: 'Raisecom (ISCOM / RAX)',
@@ -2065,29 +2119,29 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
   ch: [
     ['Теория и особенности RouterOS', `
       <h4>Архитектура и поколения ПО (v6 vs v7)</h4>
-      <p><span class="t">RouterOS</span> — операционная система маршрутизаторов MikroTik на базе ядра Linux. При диагностике критически важно сразу определить версию ОС, так как в <span class="t">RouterOS v7</span> был полностью переработан стек маршрутизации (BGP, OSPF, VRF) и синтаксис ряда команд.</p>
+      <p><span class="term" data-term="RouterOS">RouterOS</span> — операционная система маршрутизаторов MikroTik на базе ядра Linux. При диагностике критически важно сразу определить версию ОС, так как в <span class="term" data-term="RouterOS v7">RouterOS v7</span> был полностью переработан стек маршрутизации (<span class="term" data-term="BGP">BGP</span>, <span class="term" data-term="OSPF">OSPF</span>, <span class="term" data-term="VRF">VRF</span>) и синтаксис ряда команд.</p>
       ${T(['Компонент', 'RouterOS v6', 'RouterOS v7'], [
-        ['Таблицы маршрутизации и VRF', 'Задаются через параметр <code>routing-mark</code> в <code>/ip route vrf</code>', 'Выделены в полноценные таблицы <code>/routing table</code> и привязываются в <code>/ip vrf</code>'],
-        ['Ping в VRF', '<code>/ping 10.0.0.1 routing-table=VRF-NAME</code>', '<code>/ping 10.0.0.1 vrf=VRF-NAME</code>'],
-        ['Аппаратная разгрузка (HW Offload)', 'Поддерживается на чипах коммутации для Bridge', 'Расширена поддержка L3 Hardware Offloading на старших моделях (CCR2xxx, CRS3xx)']
+        ['Таблицы маршрутизации и <span class="term" data-term="VRF">VRF</span>', 'Задаются через параметр <code>routing-mark</code> в <code>/ip route vrf</code>', 'Выделены в полноценные таблицы <code>/routing table</code> и привязываются в <code>/ip vrf</code>'],
+        ['<span class="term" data-term="Ping">Ping</span> в <span class="term" data-term="VRF">VRF</span>', '<code>/ping 10.0.0.1 routing-table=VRF-NAME</code>', '<code>/ping 10.0.0.1 vrf=VRF-NAME</code>'],
+        ['Аппаратная разгрузка (HW Offload)', 'Поддерживается на чипах коммутации для <span class="term" data-term="Bridge">Bridge</span>', 'Расширена поддержка <span class="term" data-term="L3">L3</span> Hardware Offloading на старших моделях (CCR2xxx, CRS3xx)']
       ])}
       <h4>Логика прохождения трафика (L2 / L3)</h4>
-      <p>В RouterOS физические порты (<code>ether1</code>), беспроводные интерфейсы и туннели могут объединяться в программный коммутатор — <span class="t">Bridge</span>. Если порт добавлен в Bridge, IP-адрес, DHCP-клиент и правила маршрутизации должны назначаться на сам интерфейс <b>Bridge</b>, а не на подчиненный физический порт (slave-интерфейс).</p>
+      <p>В <span class="term" data-term="RouterOS">RouterOS</span> физические порты (<code>ether1</code>), беспроводные интерфейсы и туннели могут объединяться в программный коммутатор — <span class="term" data-term="Bridge">Bridge</span>. Если порт добавлен в <span class="term" data-term="Bridge">Bridge</span>, IP-адрес, <span class="term" data-term="DHCP">DHCP</span>-клиент и правила маршрутизации должны назначаться на сам интерфейс <b>Bridge</b>, а не на подчинённый физический порт (<span class="term" data-term="slave-интерфейс">slave-интерфейс</span>).</p>
     `],
     ['Подключение и первичная проверка', `
       <h4>Способы доступа</h4>
       ${UL([
         'Подключение через корпоративный механизм автоматического доступа.',
         'Подключение по SSH или Telnet (если разрешено политикой безопасности).',
-        'Подключение через графическую утилиту Winbox по IP или MAC-адресу (на уровне L2).'
+        'Подключение через графическую утилиту Winbox по IP или MAC-адресу (на уровне <span class="term" data-term="L2">L2</span>).'
       ])}
-      ${N('warn', 'Требует подтверждения', '<p>Параметры AutoTelnet, использование asr_ppp, адреса управления, VRF управления, учётные данные и порядок подключения должны быть подтверждены внутренней документацией компании.</p>')}
+      ${N('warn', 'Требует подтверждения', '<p>Параметры AutoTelnet, использование asr_ppp, адреса управления, <span class="term" data-term="VRF">VRF</span> управления, учётные данные и порядок подключения должны быть подтверждены внутренней документацией компании.</p>')}
       <h4>Базовый чек-лист после входа</h4>
       ${OL([
-        'Проверить версию RouterOS и модель устройства (аппаратную платформу).',
+        'Проверить версию <span class="term" data-term="RouterOS">RouterOS</span> и модель устройства (аппаратную платформу).',
         'Оценить список и статус физических и логических интерфейсов.',
-        'Проверить IP-адреса и привязку к интерфейсам (нет ли адреса на slave-порту).',
-        'Проверить таблицу ARP и MAC-таблицу Bridge.',
+        'Проверить IP-адреса и привязку к интерфейсам (нет ли адреса на <span class="term" data-term="slave-интерфейс">slave-порту</span>).',
+        'Проверить таблицу <span class="term" data-term="ARP">ARP</span> и <span class="term" data-term="MAC-таблица">MAC-таблицу</span> <span class="term" data-term="Bridge">Bridge</span>.',
         'Проверить таблицу маршрутизации и доступность шлюза.'
       ])}
       ${C('MikroTik RouterOS', `
@@ -2097,7 +2151,7 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
     `],
     ['Интерфейсы и счётчики', `
       <h4>Состояние и статистика портов</h4>
-      <p>В выводе <code>/interface print</code> ключевыми являются флаги слева от имени интерфейса: <b>R</b> (Running — есть физический линк), <b>X</b> (Disabled — отключен администратором), <b>S</b> (Slave — порт подчинен Bridge или Bond).</p>
+      <p>В выводе <code>/interface print</code> ключевыми являются флаги слева от имени интерфейса: <b>R</b> (Running — есть физический линк), <b>X</b> (Disabled — отключен администратором), <b>S</b> (Slave — порт подчинён <span class="term" data-term="Bridge">Bridge</span> или Bond).</p>
       ${C('MikroTik RouterOS', `
 // Краткий список всех интерфейсов и их флагов
 /interface print
@@ -2109,11 +2163,11 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 /interface print stats-detail where name=ether1
 // Текущая загрузка трафиком в реальном времени (однократный срез)
 /interface monitor-traffic ether1 once`)}
-      ${N('info', 'Интерпретация', '<p>Обращайте внимание на разницу между <code>actual-mtu</code> (L3 IP MTU) и <code>l2mtu</code>. Рост счётчиков <code>rx-fcs-error</code> или <code>rx-drop</code> указывает на проблемы с кабелем, согласованием скоростей или перегрузку буферов.</p>')}
+      ${N('info', 'Интерпретация', '<p>Обращайте внимание на разницу между <code>actual-mtu</code> (<span class="term" data-term="L3">L3</span> <span class="term" data-term="IP MTU">IP MTU</span>) и <code>l2mtu</code>. Рост счётчиков <code>rx-fcs-error</code> (<span class="term" data-term="CRC">CRC</span>) или <code>rx-drop</code> указывает на проблемы с кабелем, согласованием скоростей (<span class="term" data-term="Duplex">Duplex</span>) или перегрузку буферов.</p>')}
     `],
     ['ARP, Bridge и VLAN', `
       <h4>Проверка ARP и MAC-таблицы</h4>
-      <p>В RouterOS нет единой команды <code>show mac address-table</code> как в Cisco: таблица коммутации привязана к конкретному Bridge и просматривается в разделе <code>host</code>.</p>
+      <p>В <span class="term" data-term="RouterOS">RouterOS</span> нет единой команды <code>show mac address-table</code> как в Cisco: таблица коммутации привязана к конкретному <span class="term" data-term="Bridge">Bridge</span> и просматривается в разделе <code>host</code>.</p>
       ${C('MikroTik RouterOS', `
 // Таблица ARP (флаг D — динамическая, C — complete, H — DHCP)
 /ip arp print
@@ -2129,11 +2183,11 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 /interface bridge port print where bridge=bridge1
 // Таблица тегированных (tagged) и нетегированных (untagged) портов по VLAN
 /interface bridge vlan print detail`)}
-      ${N('note', 'Важно про VLAN', '<p>Если на Bridge выключен параметр <code>vlan-filtering=no</code>, коммутатор пропускает тегированный трафик прозрачно без проверки таблицы <code>/interface bridge vlan</code>. При включенном <code>vlan-filtering=yes</code> порт обязательно должен быть прописан в соответствующем VLAN.</p>')}
+      ${N('note', 'Важно про VLAN', '<p>Если на <span class="term" data-term="Bridge">Bridge</span> выключен параметр <code>vlan-filtering=no</code>, коммутатор пропускает тегированный трафик прозрачно без проверки таблицы <code>/interface bridge vlan</code>. При включенном <code>vlan-filtering=yes</code> порт и его <span class="term" data-term="PVID">PVID</span> обязательно должны быть прописаны в соответствующем <span class="term" data-term="VLAN">VLAN</span>.</p>')}
     `],
     ['Маршрутизация и проверка связности', `
       <h4>Таблица маршрутизации</h4>
-      <p>В таблице маршрутов флаг <b>A</b> (Active) означает, что маршрут используется для пересылки, <b>D</b> (Dynamic) — получен от протокола или DHCP, <b>S</b> (Static) — задан вручную, <b>C</b> (Connect) — непосредственно подключенная сеть.</p>
+      <p>В таблице маршрутов флаг <b>A</b> (Active) означает, что маршрут используется для пересылки, <b>D</b> (Dynamic) — получен от протокола или <span class="term" data-term="DHCP">DHCP</span>, <b>S</b> (Static) — задан вручную, <b>C</b> (Connect) — непосредственно подключенная сеть.</p>
       ${C('MikroTik RouterOS', `
 // Просмотр всех маршрутов (в v7 можно фильтровать по routing-table)
 /ip route print
@@ -2148,16 +2202,16 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 /ping 198.51.100.10 src-address=192.0.2.1 size=1500 do-not-fragment count=3
 // Трассировка маршрута
 /tool traceroute 198.51.100.10 src-address=192.0.2.1`)}
-      ${N('warn', 'Отличие параметра size', '<p>В MikroTik RouterOS параметр <code>size=1500</code> задаёт <b>полный размер IP-пакета</b> (включая 20 байт IP и 8 байт ICMP), аналогично Cisco IOS, а не размер полезной нагрузки (1472), как в Windows/Linux.</p>')}
+      ${N('warn', 'Отличие параметра size', '<p>В <span class="term" data-term="RouterOS">RouterOS</span> параметр <code>size=1500</code> задаёт <b>полный размер IP-пакета</b> (включая 20 байт IP и 8 байт ICMP), аналогично Cisco IOS, а не размер полезной нагрузки (1472), как в Windows/Linux.</p>')}
     `],
     ['Диагностика LTE-подключений', `
       <h4>Теория радиопоказателей LTE</h4>
       <p>На объектах, где MikroTik используется с встроенным или USB LTE-модемом (основной или резервный канал), качество канала оценивается по четырём радиометрикам:</p>
       ${T(['Показатель', 'Единицы', 'Что измеряет', 'Ориентировочная оценка'], [
-        ['RSRP', 'дБм (dBm)', 'Мощность принимаемого опорного сигнала от базовой станции', 'от −80 и выше — отлично; −80…−100 — норма; ниже −110 — слабый сигнал'],
-        ['RSRQ', 'дБ (dB)', 'Качество сигнала с учётом загрузки соты и помех', 'от −10 и выше — отлично; −10…−15 — норма; ниже −18 — сильная деградация'],
-        ['SINR', 'дБ (dB)', 'Отношение полезного сигнала к уровню шума и интерференции', 'выше +13 — отлично; 0…+13 — приемлемо; ниже 0 — высокий уровень шума'],
-        ['RSSI', 'дБм (dBm)', 'Суммарная мощность всего принимаемого радиосигнала в полосе (включая шум)', 'Вспомогательный параметр; высокий RSSI при низком SINR говорит о сильных помехах']
+        ['<span class="term" data-term="RSRP">RSRP</span>', 'дБм (dBm)', 'Мощность принимаемого опорного сигнала от базовой станции', 'от −80 и выше — отлично; −80…−100 — норма; ниже −110 — слабый сигнал'],
+        ['<span class="term" data-term="RSRQ">RSRQ</span>', 'дБ (dB)', 'Качество сигнала с учётом загрузки соты и помех', 'от −10 и выше — отлично; −10…−15 — норма; ниже −18 — сильная деградация'],
+        ['<span class="term" data-term="SINR">SINR</span>', 'дБ (dB)', 'Отношение полезного сигнала к уровню шума и интерференции', 'выше +13 — отлично; 0…+13 — приемлемо; ниже 0 — высокий уровень шума'],
+        ['<span class="term" data-term="RSSI">RSSI</span>', 'дБм (dBm)', 'Суммарная мощность всего принимаемого радиосигнала в полосе (включая шум)', 'Вспомогательный параметр; высокий <span class="term" data-term="RSSI">RSSI</span> при низком <span class="term" data-term="SINR">SINR</span> говорит о сильных помехах']
       ])}
       <h4>Команды проверки LTE</h4>
       ${C('MikroTik RouterOS', `
@@ -2167,28 +2221,28 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 /interface lte monitor lte1 once
 // Проверка профилей APN
 /interface lte apn print`)}
-      ${N('warn', 'Учёт условий радиоэфира', '<p>Приведённые границы RSRP/RSRQ/SINR являются ориентировочными. Реальная скорость зависит от ширины полосы частот (Band), агрегации несущих и текущей абонентской нагрузки на базовую станцию оператора.</p>')}
+      ${N('warn', 'Учёт условий радиоэфира', '<p>Приведённые границы <span class="term" data-term="RSRP">RSRP</span>/<span class="term" data-term="RSRQ">RSRQ</span>/<span class="term" data-term="SINR">SINR</span> являются ориентировочными. Реальная скорость зависит от ширины полосы частот (Band), агрегации несущих и текущей абонентской нагрузки на базовую станцию оператора.</p>')}
       <h4>Локализация неисправности на LTE</h4>
       ${UL([
-        '<b>Низкий RSRP или отрицательный SINR:</b> проверить подключение пигтейлов к модему, целостность кабеля внешней антенны, её направление на базовую станцию.',
-        '<b>Радиосигнал в норме, но нет IP-связности:</b> проверить статус регистрации (Registered), настройки APN, получение IP-адреса на интерфейсе <code>lte1</code>, маршрут по умолчанию и правила NAT (masquerade).',
-        '<b>Ping проходит, но сайты/сервисы не открываются:</b> мобильные операторы часто используют MTU меньше 1500 (например, 1420–1480 байт) — проверьте MTU на интерфейсе LTE и настройку MSS Clamping (<code>change-mss</code> в <code>/ip firewall mangle</code>).'
+        '<b>Низкий <span class="term" data-term="RSRP">RSRP</span> или отрицательный <span class="term" data-term="SINR">SINR</span>:</b> проверить подключение пигтейлов к модему, целостность кабеля внешней антенны, её направление на базовую станцию.',
+        '<b>Радиосигнал в норме, но нет IP-связности:</b> проверить статус регистрации (Registered), настройки <span class="term" data-term="APN">APN</span>, получение IP-адреса на интерфейсе <code>lte1</code>, маршрут по умолчанию и правила <span class="term" data-term="NAT">NAT</span> (masquerade).',
+        '<b><span class="term" data-term="Ping">Ping</span> проходит, но сайты/сервисы не открываются:</b> мобильные операторы часто используют <span class="term" data-term="MTU">MTU</span> меньше 1500 (например, 1420–1480 байт) — проверьте <span class="term" data-term="MTU">MTU</span> на интерфейсе LTE и настройку <span class="term" data-term="MSS Clamping">MSS Clamping</span> (<code>change-mss</code> в <code>/ip firewall mangle</code>).'
       ])}
     `],
-         ['Сводный сценарий диагностики', `
+    ['Сводный сценарий диагностики', `
       <h4>Порядок действий при отсутствии связи через MikroTik</h4>
       ${OL([
         'Уточните версию ОС (<code>/system resource print</code>) и проверьте статус физического линка (флаг <b>R</b> в <code>/interface print</code>).',
         'Проверьте счётчики ошибок на порту (<code>/interface print stats-detail</code>).',
-        'Убедитесь, что IP-адрес назначен на правильный интерфейс (или на Bridge, а не на slave-порт).',
-        'Проверьте наличие ARP-записи шлюза или клиента (<code>/ip arp print</code>).',
-        'Если используется Bridge — проверьте вхождение порта, VLAN-таблицу и наличие MAC-адреса в <code>/interface bridge host print</code>.',
+        'Убедитесь, что IP-адрес назначен на правильный интерфейс (или на <span class="term" data-term="Bridge">Bridge</span>, а не на <span class="term" data-term="slave-интерфейс">slave-порт</span>).',
+        'Проверьте наличие записи в таблице <span class="term" data-term="ARP">ARP</span> (<code>/ip arp print</code>).',
+        'Если используется <span class="term" data-term="Bridge">Bridge</span> — проверьте вхождение порта, <span class="term" data-term="VLAN">VLAN</span>-таблицу и наличие MAC-адреса в <code>/interface bridge host print</code>.',
         'Проверьте активный маршрут назначения и маршрут по умолчанию (<code>/ip route print</code>).',
-        'Выполните <code>/ping</code> с указанием <code>src-address</code> и тест с <code>size=1500 do-not-fragment</code>.',
-        'Для LTE-канала снимите метрики (<code>/interface lte monitor lte1 once</code>) и проверьте APN/NAT.',
-        'Зафиксируйте выполненные команды, их вывод и промежуточный вывод по каждому этапу.'
+        'Выполните <span class="term" data-term="Ping">ping</span> с указанием <code>src-address</code> и тест с <code>size=1500 do-not-fragment</code>.',
+        'Для LTE-канала снимите метрики (<code>/interface lte monitor lte1 once</code>) и проверьте <span class="term" data-term="APN">APN</span>/<span class="term" data-term="NAT">NAT</span>.',
+        'Зафиксируйте выполненные команды, их вывод и промежуточный результат по каждому этапу.'
       ])}
-      ${N('info', 'Результат диагностики', '<p>Пошаговая фиксация позволяет точно локализовать участок неисправности: локальная сеть клиента, сам маршрутизатор MikroTik (Bridge/VLAN/Firewall), LTE-радиоканал или транспортная сеть оператора.</p>')}
+      ${N('info', 'Результат диагностики', '<p>Пошаговая фиксация позволяет точно локализовать участок неисправности: локальная сеть клиента, сам маршрутизатор MikroTik (<span class="term" data-term="Bridge">Bridge</span>/<span class="term" data-term="VLAN">VLAN</span>/Firewall), LTE-радиоканал или транспортная сеть оператора.</p>')}
     `]
   ],
   src: [
