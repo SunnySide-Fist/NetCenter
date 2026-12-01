@@ -2633,6 +2633,166 @@ display mac-address vlan 3457 include 00:11:22:33:44:55`)}
     ['SNR Documentation — S2985 / S2995 Series CLI Reference', 'NAG / SNR', 'https://nag.ru', 'синтаксис команд show interface ethernet status, show mac-address-table']
   ]
 });
+
+   Object.assign(window.NC_TERMS, {
+  'Port Security': {
+    title: 'Port Security (Защита порта по MAC)',
+    simple: 'Ограничение количества или списка разрешённых MAC-адресов на порту.',
+    detail: 'Функция безопасности коммутатора доступа. Если за портом клиента появляется больше MAC-адресов, чем разрешено (например, клиент подключил неуправляемый свитч вместо одного роутера), порт отключается (err-disabled) или отбрасывает кадры.'
+  },
+  'Loopback Detection': {
+    title: 'Loopback Detection (LBD)',
+    simple: 'Механизм обнаружения и блокировки L2-петель на абонентском порту.',
+    detail: 'Коммутатор периодически отправляет служебные кадры в порт; если кадр возвращается обратно, фиксируется петля (например, клиент соединил два LAN-порта роутера патч-кордом) и порт блокируется.'
+  },
+  'Broadcast Storm': {
+    title: 'Broadcast Storm (Широковещательный шторм)',
+    simple: 'Лавинообразный рост широковещательного трафика в VLAN.',
+    detail: 'Возникает из-за L2-петли или неисправной сетевой карты. Забивает пропускную способность портов и перегружает CPU коммутаторов; ограничивается функцией Storm Control.'
+  },
+  'MAC Flapping': {
+    title: 'MAC Flapping (Миграция MAC-адреса)',
+    simple: 'Быстрое перемещение одного MAC-адреса между разными портами коммутатора.',
+    detail: 'Прямой признак петли на канальном уровне (L2) или дублирования MAC-адреса в сети. Коммутатор постоянно перезаписывает запись в MAC-таблице и фиксирует предупреждение в логах.'
+  },
+  'STP': {
+    title: 'STP / RSTP / MSTP — Spanning Tree Protocol',
+    simple: 'Протокол предотвращения петель в топологии коммутаторов.',
+    detail: 'Блокирует избыточные пути в кольцевой или ячеистой L2-сети. Перестроения топологии (Topology Change) вызывают кратковременную очистку MAC-таблиц и задержки трафика.'
+  }
+});
+
+D({
+  id: 'l2-diagnostics',
+  s: 'mpls',
+  title: 'Диагностика L2: VLAN, MAC, Bridge и ошибки интерфейсов',
+  sum: 'Теория L2-коммутации и защитных блокировок, кросс-вендорная проверка VLAN, MAC-таблиц, Bridge, счётчиков CRC, drops и discards.',
+  kw: ['L2', 'VLAN', 'MAC', 'MAC-таблица', 'Bridge', 'bridge port', 'interface', 'CRC', 'drops', 'discards', 'ошибки интерфейса', 'Port Security', 'Loopback Detection', 'Broadcast Storm', 'MAC Flapping', 'STP', 'диагностика VLAN'],
+  ch: [
+    ['Теория L2 и защитные блокировки портов', `
+      <h4>Как коммутатор обрабатывает кадр (L2)</h4>
+      <p>На канальном уровне (<span class="term" data-term="L2">L2</span>) коммутаторы и демаркаторы (<span class="term" data-term="Huawei">Huawei</span>, <span class="term" data-term="Cisco">Cisco</span>, <span class="term" data-term="Raisecom">Raisecom</span>, <span class="term" data-term="SNR">SNR</span>, <span class="term" data-term="Eltex">Eltex</span>) выполняют три операции: принимают кадр и определяют его <span class="term" data-term="VLAN">VLAN</span> (по тегу 802.1Q или по <span class="term" data-term="PVID">PVID</span> порта), записывают MAC-адрес отправителя в <span class="term" data-term="MAC-таблица">MAC-таблицу</span> и пересылают кадр в порт назначения (или рассылают во все порты этого VLAN, если MAC получателя ещё не изучен).</p>
+      <h4>Механизмы защиты, которые могут блокировать трафик</h4>
+      ${T(['Механизм', 'Что происходит при срабатывании', 'Как выявить'], [
+        ['<span class="term" data-term="Port Security">Port Security</span>', 'Порт переходит в <code>err-disabled</code> или отбрасывает кадры при превышении лимита MAC-адресов', 'Статус порта, системный журнал (<code>show logging</code> / <code>display logbuffer</code>)'],
+        ['<span class="term" data-term="Loopback Detection">Loopback Detection</span>', 'Порт или VLAN на порту блокируется при обнаружении петли у клиента', 'Сообщения о петле в логах, статус защиты на порту'],
+        ['<span class="term" data-term="Broadcast Storm">Broadcast Storm</span> Control', 'Коммутатор отбрасывает избыточный broadcast/multicast трафик при шторме', 'Счётчики <code>drops</code> / <code>discards</code>, высокая утилизация портов и CPU'],
+        ['<span class="term" data-term="STP">STP</span> / <span class="term" data-term="MAC Flapping">MAC Flapping</span>', 'Порт в состоянии Blocking или постоянная смена порта для одного MAC в таблице', 'Логи <code>MACFLAP</code>, статус портов STP']
+      ])}
+      <h4>Общий алгоритм L2-диагностики</h4>
+      ${OL([
+        'Проверьте административный и физический статус интерфейса, скорость и <span class="term" data-term="Duplex">Duplex</span>.',
+        'Убедитесь, что порт не заблокирован защитами (<span class="term" data-term="Port Security">Port Security</span>, <span class="term" data-term="Loopback Detection">Loopback Detection</span>, <span class="term" data-term="STP">STP</span>).',
+        'Проверьте настройку <span class="term" data-term="VLAN">VLAN</span> (access / trunk / <span class="term" data-term="QinQ">QinQ</span>) и <span class="term" data-term="Bridge">Bridge</span>.',
+        'Проверьте <span class="term" data-term="MAC-таблица">MAC-таблицу</span> на клиентском порту и на магистральном аплинке.',
+        'Оцените счётчики ошибок (<span class="term" data-term="CRC">CRC</span>) и отбросов (<code>drops</code>, <code>discards</code>) в динамике.'
+      ])}
+      ${N('warn', 'Не делайте преждевременных выводов', '<p>Отсутствие MAC или <span class="term" data-term="ARP">ARP</span> не доказывает обрыв линии. Сначала проверьте, отправляет ли оборудование клиента трафик, совпадает ли VLAN на обоих концах и не заблокирован ли порт.</p>')}
+    `],
+    ['Проверка VLAN по платформам', `
+      <h4>Команды проверки привязки портов к VLAN</h4>
+      ${C('Huawei VRP', `
+display vlan
+display vlan 100
+display port vlan GigabitEthernet0/0/1
+display current-configuration interface GigabitEthernet0/0/1`)}
+      ${C('Cisco IOS / IOS XE', `
+show vlan brief
+show vlan id 100
+show interfaces trunk
+show running-config interface GigabitEthernet0/0/1`)}
+      ${C('Raisecom', `
+show interface port 10
+show mac-address-table l2-address vlan 2502`)}
+      ${C('Eltex LTP-4X', `
+show interfaces vlans front-port 0`)}
+      <h4>Интерпретация результатов</h4>
+      ${T(['Наблюдение', 'Возможный вывод', 'Следующее действие'], [
+        ['Порт не добавлен в нужный VLAN (или не пропущен на trunk)', 'Кадры клиента отбрасываются на входе или не уходят в аплинк', 'Добавить VLAN в конфигурацию порта и транзитных аплинков'],
+        ['VLAN настроен верно, но MAC клиента отсутствует', 'Клиент не генерирует трафик, неверный PVID или несовпадение тегов QinQ', 'Проверить линк, режим порта (tagged/untagged) и настройки CE'],
+        ['MAC клиента изучается в другом VLAN', 'Ошибка в PVID или клиентский роутер отправляет неверный тег 802.1Q', 'Сверить PVID порта и тегирование на интерфейсе клиента'],
+        ['VLAN корректен и MAC виден на аплинке, но связи нет', 'Проблема выше канального уровня (<span class="term" data-term="L3">L3</span>)', 'Перейти к проверке <span class="term" data-term="ARP">ARP</span>, <span class="term" data-term="VRF">VRF</span>, маршрутов и <span class="term" data-term="MTU">MTU</span> на PE']
+      ])}
+    `],
+    ['Проверка MAC-таблицы', `
+      <h4>Поиск MAC-адреса клиента и шлюза</h4>
+      ${C('Huawei VRP', `
+display mac-address
+display mac-address GigabitEthernet0/0/1
+display mac-address vlan 3457
+display mac-address vlan 3457 include 00:11:22:33:44:55`)}
+      ${C('Cisco IOS / IOS XE', `
+show mac address-table
+show mac address-table interface GigabitEthernet0/0/1
+show mac address-table vlan 100`)}
+      ${C('Raisecom', `
+show mac-address-table l2-address port 10
+show mac-address-table l2-address vlan 2502`)}
+      ${C('SNR', `
+show mac-address-table interface ethernet 1/0/3`)}
+      ${C('Eltex LTP-4X', `
+show interfaces mac-address front-port 0`)}
+      ${N('info', 'Как использовать', '<p>Для сквозной L2-связности в целевом <span class="term" data-term="VLAN">VLAN</span> должны присутствовать два адреса: MAC оборудования клиента на абонентском порту и MAC шлюза (<span class="term" data-term="PE">PE</span>) на магистральном аплинке. Если один и тот же MAC «прыгает» между портами — ищите <span class="term" data-term="MAC Flapping">MAC Flapping</span> и петлю.</p>')}
+    `],
+    ['Диагностика Bridge (MikroTik RouterOS)', `
+      <h4>Проверка программного коммутатора</h4>
+      ${C('MikroTik RouterOS', `
+/interface bridge print detail
+/interface bridge port print
+/interface bridge vlan print detail
+/interface bridge host print`)}
+      <h4>Контрольные точки</h4>
+      ${UL([
+        'Существует ли нужный <span class="term" data-term="Bridge">Bridge</span> и включён ли параметр <code>vlan-filtering</code>.',
+        'Входит ли физический порт в состав Bridge (и нет ли на нём флага отключения или блокировки).',
+        'Указан ли порт в списке <code>tagged</code> или <code>untagged</code> в таблице <code>/interface bridge vlan</code>.',
+        'Присутствует ли MAC-адрес клиента в таблице <code>/interface bridge host</code> и за каким именно портом он закреплён.'
+      ])}
+      ${N('note', 'Bridge и VLAN', '<p>В RouterOS <span class="term" data-term="Bridge">Bridge</span> объединяет порты в единый L2-домен, а таблица <code>/interface bridge vlan</code> управляет фильтрацией тегов. При включённом <code>vlan-filtering=yes</code> порт может быть в Bridge, но трафик не пойдёт, если порт забыли добавить в нужный VLAN.</p>')}
+    `],
+         ['Ошибки, Drops и Discards на интерфейсах', `
+      <h4>Просмотр счётчиков по платформам</h4>
+      ${C('Huawei VRP', `
+display interface GigabitEthernet0/0/1
+display interface GigabitEthernet0/0/1 | include error|CRC|drop|discard`)}
+      ${C('Cisco IOS / IOS XE', `
+show interfaces GigabitEthernet0/0/1
+show interfaces counters errors`)}
+      ${C('Raisecom', `
+show interface port 9
+show interface port 10`)}
+      ${C('MikroTik RouterOS', `
+/interface print stats-detail where name=ether1`)}
+      <h4>Расшифровка типов счётчиков</h4>
+      ${T(['Счётчик', 'Что означает', 'Вероятная причина и действие'], [
+        ['<span class="term" data-term="CRC">CRC</span> / FCS', 'Принят кадр с нарушенной контрольной суммой', 'Повреждение витой пары, плохой обжим, грязный оптический коннектор, неисправный <span class="term" data-term="SFP">SFP</span> или <span class="term" data-term="Duplex">Duplex</span> mismatch'],
+        ['Input errors', 'Суммарные ошибки при приёме (CRC, runts, giants, frame)', 'Проблемы физического уровня (L1) или несовпадение MTU/кадров'],
+        ['Output errors', 'Ошибки при передаче кадра в линию', 'Коллизии при Half Duplex или аппаратная неисправность порта'],
+        ['Output drops', 'Отбросы на исходящей очереди порта', 'Перегрузка порта/аплинка, микровсплески или работа шейпера/полисера QoS'],
+        ['Input discards', 'Отбросы исправных кадров на входе', 'Фильтрация <span class="term" data-term="ACL">ACL</span>, неизвестный <span class="term" data-term="VLAN">VLAN</span>, срабатывание <span class="term" data-term="Broadcast Storm">Storm Control</span> или перегрузка CPU']
+      ])}
+      ${N('crit', 'Важно', '<p>Оценивайте счётчики только в динамике (снимите показания, подождите 5–10 минут под нагрузкой и снимите снова). Старые накопленные ошибки при неизменных текущих значениях не являются причиной текущей аварии.</p>')}
+    `],
+    ['Сводный сценарий: порт Up, но трафика нет', `
+      <h4>Пошаговый алгоритм локализации</h4>
+      ${OL([
+        'Проверьте статус порта (Admin Up / Link Up), согласованную скорость и <span class="term" data-term="Duplex">Duplex</span>.',
+        'Убедитесь, что порт не заблокирован (<span class="term" data-term="Port Security">Port Security</span>, <span class="term" data-term="Loopback Detection">Loopback Detection</span>, <span class="term" data-term="STP">STP</span>).',
+        'Проверьте настройку <span class="term" data-term="VLAN">VLAN</span> / <span class="term" data-term="QinQ">QinQ</span> или <span class="term" data-term="Bridge">Bridge</span> на клиентском порту и аплинке.',
+        'Проверьте изучение MAC-адреса клиента на входе и MAC-адреса шлюза на выходе в <span class="term" data-term="MAC-таблица">MAC-таблице</span>.',
+        'Проверьте счётчики ошибок (<span class="term" data-term="CRC">CRC</span>) и отбросов (<code>drops</code> / <code>discards</code>) в динамике.',
+        'Если MAC-адреса обеих сторон видны и ошибок нет, перейдите к проверке <span class="term" data-term="ARP">ARP</span>, <span class="term" data-term="VRF">VRF</span>, маршрутов, <span class="term" data-term="ACL">ACL</span> и <span class="term" data-term="MTU">MTU</span> на вышестоящем маршрутизаторе.'
+      ])}
+      ${N('info', 'Результат диагностики', '<p>Если на уровне <span class="term" data-term="L2">L2</span> видны MAC-адреса обеих сторон и нет потерь, канальный уровень исправен — причина находится на сетевом уровне (<span class="term" data-term="L3">L3</span>) или в настройках сервиса.</p>')}
+    `]
+  ],
+  src: [
+    SRC.ieee8021('стандарты коммутации L2, VLAN 802.1Q, QinQ и Spanning Tree'),
+    SRC.ieee8023('контроль целостности кадра FCS/CRC и автосогласование'),
+    SRC.ciscoNic('интерпретация счётчиков ошибок, drops и err-disabled'),
+    SRC.huaweiVrp('команды display vlan, display mac-address, display interface')
+  ]
+});
    
 D({
   id: 'mpls-faq', s: 'mpls', faq: true,
