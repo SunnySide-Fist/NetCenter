@@ -2474,6 +2474,165 @@ show ip cef vrf CUSTOMER-A 198.51.100.0 255.255.255.0 detail`)}
     ['Cisco IOS XR — Routing and MPLS Command Reference (ASR 9000)', 'Cisco', 'https://cisco.com', 'синтаксис команд show ipv4 interface, show route vrf, show bgp vpnv4, ping donnotfrag']
   ]
 });
+
+   Object.assign(window.NC_TERMS, {
+  'Eltex': {
+    title: 'Eltex (LTP / MES)',
+    simple: 'Российский производитель телекоммуникационного оборудования (OLT и коммутаторы).',
+    detail: 'В сетях доступа широко используются станционные терминалы GPON (серия LTP-4X/8X/16NT), абонентские терминалы (NTU) и коммутаторы доступа/агрегации (серия MES).'
+  },
+  'LTP-4X': {
+    title: 'Eltex LTP-4X',
+    simple: 'Станционный оптический терминал (GPON OLT) на 4 PON-порта.',
+    detail: 'Имеет 4 линейных PON-порта для подключения абонентских ONT и аплинк-порты (front-port) для выхода в сеть агрегации. В CLI команды разделяются на работу с ont и с front-port.'
+  },
+  'SNR': {
+    title: 'SNR (серии S2985 / S2995 / S5210)',
+    simple: 'Коммутаторы доступа и агрегации уровня L2/L2+.',
+    detail: 'Используются для подключения абонентов FTTB и корпоративных клиентов (CE). Синтаксис CLI близок к Cisco IOS (show interface ethernet status, show mac-address-table).'
+  },
+  'front-port': {
+    title: 'Front-port (Eltex OLT)',
+    simple: 'Медный или оптический uplink/downlink порт на передней панели OLT Eltex.',
+    detail: 'В отличие от PON-портов, через которые подключаются ONT, front-port используется для стыка OLT с вышестоящим коммутатором агрегации или маршрутизатором PE.'
+  },
+  'DDM': {
+    title: 'DDM — Digital Diagnostics Monitoring (DOM)',
+    simple: 'Цифровая диагностика параметров оптического SFP/XFP/QSFP модуля.',
+    detail: 'Позволяет удалённо считать с трансивера температуру, напряжение питания, ток смещения лазера, передаваемую (Tx Power) и принимаемую (Rx Power) оптическую мощность.'
+  }
+});
+
+D({
+  id: 'access-equipment',
+  s: 'mpls',
+  title: 'Доступ и абонентское оборудование: Eltex, SNR, Raisecom, Huawei',
+  sum: 'Кросс-вендорная диагностика OLT/ONT (Eltex LTP-4X), коммутаторов доступа (SNR, Raisecom, Huawei), оптических трансиверов DDM, VLAN и MAC-таблиц.',
+  kw: ['Eltex', 'LTP', 'LTP-4X', 'ONT', 'OLT', 'SNR', 'Raisecom', 'Huawei', 'GPON', 'оптика', 'оптический модуль', 'DDM', 'transceiver', 'front-port', 'VLAN', 'MAC', 'нет линка', 'нет интернета', 'абонент', 'доступ'],
+  ch: [
+    ['Теория и общий порядок диагностики', `
+      <h4>Трёхуровневая модель проверки участка доступа</h4>
+      <p>Независимо от производителя оборудования (<span class="term" data-term="Eltex">Eltex</span>, <span class="term" data-term="SNR">SNR</span>, <span class="term" data-term="Raisecom">Raisecom</span> или Huawei), диагностика «последней мили» всегда идёт снизу вверх:</p>
+      ${T(['Уровень проверки', 'Что проверяется на GPON (OLT / ONT)', 'Что проверяется на Ethernet (Коммутатор / CE)'], [
+        ['1. Физика и оптика (L1)', 'Регистрация <span class="term" data-term="ONT/ONU">ONT</span> (online/offline), уровни Rx/Tx, аварии <span class="term" data-term="SFP">SFP</span>/PON', 'Статус линка (Up/Down), скорость и <span class="term" data-term="Duplex">Duplex</span>, счётчики <span class="term" data-term="CRC">CRC</span>, параметры <span class="term" data-term="DDM">DDM</span> оптики'],
+        ['2. Канальный уровень (L2)', 'Привязка <span class="term" data-term="VLAN">VLAN</span> на ONT и uplink-порту (<span class="term" data-term="front-port">front-port</span>), изучение MAC', 'Режим порта (access/trunk/<span class="term" data-term="QinQ">QinQ</span>), наличие MAC клиента и шлюза в <span class="term" data-term="MAC-таблица">MAC-таблице</span>'],
+        ['3. Сервис и IP (L3)', 'Авторизация PPPoE/IPoE, выдача IP по <span class="term" data-term="DHCP">DHCP</span>, маршруты', 'Наличие <span class="term" data-term="ARP">ARP</span> на шлюзе (<span class="term" data-term="PE">PE</span>), маршруты в <span class="term" data-term="VRF">VRF</span>, <span class="term" data-term="ACL">ACL</span> и <span class="term" data-term="MTU">MTU</span>']
+      ])}
+      <h4>Алгоритм перед началом работы</h4>
+      ${OL([
+        'Определите класс устройства: оптический терминал (<span class="term" data-term="OLT">OLT</span>/<span class="term" data-term="ONT/ONU">ONT</span>), <span class="term" data-term="L2">L2</span>-коммутатор доступа или маршрутизатор.',
+        'Уточните производителя, модель и версию ПО.',
+        'Локализуйте участок: проблема у одного абонента, на порту OLT/коммутатора или выше на агрегации.',
+        'Проверьте физический линк, регистрацию ONT и оптические уровни.',
+        'Проверьте <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC-таблицу</span> и счётчики ошибок на интерфейсах.'
+      ])}
+      ${N('warn', 'Не смешивайте команды разных платформ', '<p>Синтаксис CLI у Eltex, SNR, Raisecom и Huawei существенно отличается. Перед выполнением команды сверьте её с моделью и версией ПО устройства.</p>')}
+    `],
+    ['Eltex OLT и ONT (серия LTP)', `
+      <h4>Проверка статуса и регистрации ONT</h4>
+      <p>На станционных терминалах <span class="term" data-term="Eltex">Eltex</span> (<span class="term" data-term="LTP-4X">LTP-4X</span>) диагностика начинается с проверки списка активных терминалов и детального состояния конкретной <span class="term" data-term="ONT/ONU">ONT</span> (статус, время работы, причина последнего отключения).</p>
+      ${C('Eltex LTP-4X', `
+// Список зарегистрированных (online) ONT в диапазоне ID
+show interface ont 0-7 online
+// Детальное состояние конкретной ONT (статус, версия ПО, причина отключения, уровни)
+show interface ont 41 state`)}
+      <h4>Проверка uplink-портов (front-port), MAC и VLAN</h4>
+      <p>На OLT Eltex магистральные порты в сторону агрегации обозначаются как <span class="term" data-term="front-port">front-port</span>. Проверка изученных MAC-адресов и пропущенных VLAN на них позволяет убедиться, что трафик уходит в сеть оператора.</p>
+      ${C('Eltex LTP-4X', `
+// Просмотр MAC-адресов, изученных на аплинк-порту front-port 0
+show interfaces mac-address front-port 0
+// Просмотр списка VLAN, настроенных на front-port 0
+show interfaces vlans front-port 0`)}
+      ${N('info', 'Интерпретация', '<p>Если ONT не в состоянии <b>OK / Online</b> — проверяйте оптический уровень, патч-корд, питание ONT и привязку серийного номера. Если ONT <b>Online</b>, но сервиса нет — проверьте, виден ли MAC-адрес роутера клиента на <code>front-port</code> в нужном <span class="term" data-term="VLAN">VLAN</span>. Подробный разбор уровней сигнала вынесен в отдельный раздел <b>GPON</b>.</p>')}
+    `],
+    ['Коммутаторы SNR', `
+      <h4>Проверка состояния портов и MAC-таблицы</h4>
+      <p>Коммутаторы <span class="term" data-term="SNR">SNR</span> используются на уровне <span class="term" data-term="L2">L2</span> доступа и агрегации. Сводная проверка состояния интерфейсов позволяет сразу увидеть линк, скорость и дуплекс всех портов.</p>
+      ${C('SNR', `
+// Краткий статус всех Ethernet-интерфейсов (линк, скорость, дуплекс, VLAN)
+show interface ethernet status
+// Поиск MAC-адресов на конкретном абонентском или магистральном порту
+show mac-address-table interface ethernet 1/0/3`)}
+      ${N('note', 'Сокращения в CLI SNR', '<p>В консоли SNR поддерживается сокращённый ввод команд (например, <code>show int ethernet st</code> вместо полного <code>show interface ethernet status</code>). Точный формат вывода и нумерация портов зависят от серии коммутатора и версии ПО.</p>')}
+      <h4>Интерпретация</h4>
+      ${UL([
+        'Если порт в состоянии <b>Down</b> — проверяйте кабель, обжим, порт/питание оборудования клиента или <span class="term" data-term="SFP">SFP</span>-модуль.',
+        'Если порт <b>Up</b>, но MAC в <code>show mac-address-table</code> отсутствует — проверьте <span class="term" data-term="VLAN">VLAN</span> на порту и наличие трафика от клиента.',
+        'Если MAC изучен на порту и уходит в аплинк, но связи нет — переходите к проверке <span class="term" data-term="ARP">ARP</span>, <span class="term" data-term="VRF">VRF</span>, маршрутизации и <span class="term" data-term="MTU">MTU</span> на маршрутизаторе <span class="term" data-term="PE">PE</span>.'
+      ])}
+    `],
+    ['Кросс-вендорные проверки Raisecom', `
+      <h4>Быстрая сверка порта, MAC и логов</h4>
+      <p>Подробный разбор оборудования <span class="term" data-term="Raisecom">Raisecom</span> вынесен в отдельную тему <b>«Raisecom: базовая диагностика»</b>. При сквозной проверке участка доступа выполняются три базовых шага:</p>
+      ${C('Raisecom', `
+// Статус и счётчики портов (UNI / NNI)
+show interface port 9
+show interface port 10
+// Проверка MAC-адресов по порту и клиентскому VLAN
+show mac-address-table l2-address port 10
+show mac-address-table l2-address vlan 2502
+// Системный журнал (флапы портов, перезагрузки)
+show logging file`)}
+      ${N('info', 'На что смотреть', '<p>Сопоставляйте наличие MAC-адреса клиента на порту <span class="term" data-term="UNI">UNI</span> и MAC-адреса шлюза на порту <span class="term" data-term="NNI">NNI</span> внутри одного <span class="term" data-term="VLAN">VLAN</span>, а также проверяйте журнал на предмет <span class="term" data-term="флапы">флапов</span> линка.</p>')}
+    `],
+         ['Huawei: интерфейсы, оптика (DDM) и MAC', `
+      <h4>Проверка интерфейсов и конфигурации порта</h4>
+      <p>На коммутаторах и маршрутизаторах Huawei (VRP) перед проверкой оптики оценивают сводный статус портов, счётчики ошибок и текущую привязку порта к <span class="term" data-term="VLAN">VLAN</span> / <span class="term" data-term="VRF">VRF</span>.</p>
+      ${C('Huawei VRP', `
+// Сводка состояния и загрузки всех интерфейсов
+display interface brief
+// Детальная статистика и счётчики ошибок 10G-аплинка
+display interface XGigabitEthernet 2/0/16
+// Просмотр текущей конфигурации клиентского порта (VLAN, QinQ, описания)
+display current-configuration interface GigabitEthernet 5/0/9`)}
+      <h4>Диагностика оптического модуля (DDM)</h4>
+      <p>Команды цифровой диагностики (<span class="term" data-term="DDM">DDM</span>) позволяют проверить температуру трансивера, ток лазера и реальные уровни принимаемой (Rx) и передаваемой (Tx) оптической мощности на порту.</p>
+      ${C('Huawei VRP', `
+// Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги)
+display transceiver diagnosis interface XGigabitEthernet 0/0/12
+// Расширенная информация о модуле (тип, длина волны, дальность, серийный номер)
+display optical-module extend information interface GigabitEthernet 4/1/4`)}
+      <h4>Проверка MAC-таблицы в VLAN</h4>
+      ${C('Huawei VRP', `
+// Все MAC-адреса в заданном VLAN
+display mac-address vlan 3457
+// Поиск конкретного MAC-адреса внутри VLAN
+display mac-address vlan 3457 include 00:11:22:33:44:55`)}
+      ${N('warn', 'Оценка оптических уровней', '<p>Допустимые пороги Rx/Tx зависят от типа трансивера (1G/10G, SFP/SFP+, длина волны 1310/1550 нм, дальность 10/40/80 км). Всегда сравнивайте измеренное значение с рабочим диапазоном (High/Low Threshold) из вывода <code>display transceiver diagnosis</code>. Диагностика станций GPON Huawei MA5600T/MA5800 подробно разобрана в разделе <b>GPON</b>.</p>')}
+    `],
+    ['Типовые сценарии неисправностей', `
+      <h4>Сценарий 1: Нет физического линка у абонента</h4>
+      ${OL([
+        'Проверьте статус порта коммутатора или регистрацию <span class="term" data-term="ONT/ONU">ONT</span> на <span class="term" data-term="OLT">OLT</span>.',
+        'Если используется оптика — снимите показания <span class="term" data-term="DDM">DDM</span> / Rx Power (проверьте затухание и исправность <span class="term" data-term="SFP">SFP</span>).',
+        'Уточните у клиента наличие электропитания на терминале/роутере и целостность патч-корда.',
+        'Проверьте журнал событий устройства на наличие частых <span class="term" data-term="флапы">флапов</span> или блокировки порта защитой.'
+      ])}
+      <h4>Сценарий 2: Линк есть (ONT online), но сервис не работает</h4>
+      ${OL([
+        'Проверьте совпадение <span class="term" data-term="VLAN">VLAN</span> (или тегов <span class="term" data-term="QinQ">QinQ</span>) на абонентском порту и на магистральном аплинке.',
+        'Убедитесь, что MAC-адрес оборудования клиента изучается на порту доступа и виден на аплинке в нужном VLAN.',
+        'Проверьте получение IP-адреса по <span class="term" data-term="DHCP">DHCP</span> или статус сессии PPPoE.',
+        'Проверьте наличие записи <span class="term" data-term="ARP">ARP</span>, прямой и обратный маршруты в <span class="term" data-term="VRF">VRF</span> на маршрутизаторе <span class="term" data-term="PE">PE</span>.',
+        'Проверьте <span class="term" data-term="ACL">ACL</span>, <span class="term" data-term="NAT">NAT</span> и прохождение крупных пакетов (<span class="term" data-term="MTU">MTU</span>).'
+      ])}
+      <h4>Сценарий 3: Растут ошибки на порту доступа или аплинке</h4>
+      ${OL([
+        'Определите характер ошибок: <span class="term" data-term="CRC">CRC</span>/FCS (физика, плохой кабель, грязный оптический коннектор), collisions (несогласованный <span class="term" data-term="Duplex">Duplex</span>) или drops (перегрузка буферов).',
+        'Проверьте параметры оптического модуля (<span class="term" data-term="DDM">DDM</span>) или выполните тест медного кабеля (TDR).',
+        'Сравните прирост счётчиков в динамике до и после нагрузки.',
+        'Сопоставьте время появления ошибок с работами на линии или ростом трафика.'
+      ])}
+      ${N('crit', 'Важно', '<p>Единичный счётчик ошибок или наличие MAC-адреса в таблице не дают полной картины. Всегда сопоставляйте данные всех трёх уровней (физика, L2-коммутация и L3-маршрутизация) в динамике.</p>')}
+    `]
+  ],
+  src: [
+    SRC.ieee8021('стандарты коммутации L2, VLAN 802.1Q и QinQ'),
+    SRC.huaweiVrp('команды display interface, display transceiver diagnosis, display optical-module, display mac-address'),
+    ['Eltex Documentation — LTP-4X / LTP-8X CLI Command Reference', 'Eltex', 'https://eltex-co.ru', 'синтаксис команд show interface ont, show interfaces mac-address, show interfaces vlans'],
+    ['SNR Documentation — S2985 / S2995 Series CLI Reference', 'NAG / SNR', 'https://nag.ru', 'синтаксис команд show interface ethernet status, show mac-address-table']
+  ]
+});
    
 D({
   id: 'mpls-faq', s: 'mpls', faq: true,
