@@ -1414,21 +1414,142 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
   ]
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Object.assign(window.NC_TERMS, {
+  'OSI': {
+    title: 'Модель OSI (Open Systems Interconnection)',
+    simple: 'Семиуровневая модель взаимодействия сетевых протоколов.',
+    detail: 'Помогает структурировать диагностику от физического кабеля/оптики (L1) и коммутации (L2) к IP-маршрутизации (L3), транспортным сессиям TCP/UDP (L4) и прикладным сервисам (L7).'
+  },
+  'L4': {
+    title: 'L4 — Транспортный уровень (Transport Layer)',
+    simple: 'Уровень протоколов TCP и UDP, портов и контроля доставки.',
+    detail: 'Отвечает за установление сессий (TCP handshake), размер сегмента (MSS), повторную передачу потерянных пакетов и фильтрацию по номерам портов на межсетевых экранах.'
+  },
+  'L7': {
+    title: 'L7 — Прикладной уровень (Application Layer)',
+    simple: 'Уровень пользовательских сервисов и приложений (HTTP/HTTPS, DNS, SMB, SIP).',
+    detail: 'На этом уровне проверяют корректность работы самого сервиса, ответы DNS-серверов, SSL/TLS-рукопожатия и права доступа на стороне сервера или клиента.'
+  }
+});
+   
+D({
+  id: 'troubleshooting-method',
+  s: 'mpls',
+  primary: true,
+  title: 'Методология локализации проблемы',
+  sum: 'Последовательная диагностика от симптома к решению: сегментация участков сети, проверка уровней OSI (L1–L7), порядок сверки MAC/ARP/маршрутов, эскалация оператору и верификация.',
+  kw: ['методология диагностики', 'локализация проблемы', 'клиент', 'доступ', 'агрегация', 'транспорт', 'сторонний оператор', 'проверка результата', 'алгоритм диагностики', 'OSI', 'TCP/IP', 'L1', 'L2', 'L3', 'L4', 'L7', 'порядок диагностики'],
+  ch: [
+    ['Общий принцип и правило «не навреди»', `
+      <h4>Базовая последовательность действий</h4>
+      ${OL([
+        '<b>Уточните симптом и масштаб:</b> какая услуга затронута, в каком направлении (входящий/исходящий трафик), когда началось и носит ли сбой массовый или единичный характер.',
+        '<b>Определите границу ответственности (участок):</b> клиент (<span class="term" data-term="CE">CE</span>), сеть доступа, агрегация, транспортное ядро (<span class="term" data-term="MPLS">MPLS</span>) или сторонний оператор.',
+        '<b>Двигайтесь снизу вверх по уровням <span class="term" data-term="OSI">OSI</span>:</b> последовательно проверьте <span class="term" data-term="L1">L1</span> → <span class="term" data-term="L2">L2</span> → <span class="term" data-term="L3">L3</span> → <span class="term" data-term="L4">L4</span> → <span class="term" data-term="L7">L7</span>.',
+        '<b>Зафиксируйте исходное состояние:</b> снимите показатели интерфейсов, счётчики ошибок, таблицы маршрутизации и трассировки до внесения любых правок.',
+        '<b>Локализуйте конкретный узел или канал</b>, где трафик теряется или искажается.',
+        '<b>Выполните изменение</b> только после подтверждения гипотезы и в рамках согласованного окна работ.',
+        '<b>Подтвердите восстановление</b> проверкой в обоих направлениях и на уровне пользовательского сервиса.'
+      ])}
+      ${N('info', 'Практическое правило', '<p>Никогда не начинайте диагностику с изменения конфигурации «наугад» (перезагрузки портов, смены MTU или отключения проверок). Сначала соберите факты: состояние линка, <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC</span>, <span class="term" data-term="ARP">ARP</span>, маршруты, <span class="term" data-term="BGP">BGP</span> и счётчики ошибок.</p>')}
+    `],
+    ['Сегментация по участкам сети', `
+      <h4>Где искать проблему и куда переходить</h4>
+      ${T(['Участок сети', 'Что проверять', 'Типовые признаки', 'Профильная тема'], [
+        ['Клиент (<span class="term" data-term="CE">CE</span>)', 'Питание, патч-корд, порт роутера, IP-адрес, маска, шлюз, NAT, локальный firewall', 'Нет линка на порту, нет MAC, не отправляется ARP, сбой после работ у клиента', `${L('mikrotik-basics', 'MikroTik RouterOS')}`],
+        ['Доступ (<span class="term" data-term="UNI">UNI</span> / <span class="term" data-term="OLT">OLT</span>)', 'Абонентский порт, скорость/<span class="term" data-term="Duplex">duplex</span>, регистрация <span class="term" data-term="ONT/ONU">ONT</span>, оптические уровни Rx/Tx, <span class="term" data-term="VLAN">VLAN</span>', 'Порт Down, <span class="term" data-term="LOS">LOS</span>, растут <span class="term" data-term="CRC">CRC</span>, блокировка <span class="term" data-term="Port Security">Port Security</span> / <span class="term" data-term="Loopback Detection">LBD</span>', `${L('access-equipment', 'Eltex, SNR, Raisecom, Huawei')}`],
+        ['Агрегация (<span class="term" data-term="NNI">NNI</span>)', 'Магистральные порты, <span class="term" data-term="QinQ">QinQ</span>, агрегация каналов (LAG/Eth-Trunk), <span class="term" data-term="STP">STP</span>, перегрузка очередей', 'Порт Up, но MAC клиента не доходит до <span class="term" data-term="PE">PE</span>; потери в часы пик (<code>drops</code>)', `${L('l2-diagnostics', 'Диагностика L2: VLAN, MAC, ошибки')}`],
+        ['Транспорт (<span class="term" data-term="MPLS">MPLS</span>)', '<span class="term" data-term="VRF">VRF</span>, <span class="term" data-term="MP-BGP">MP-BGP</span>, <span class="term" data-term="LDP">LDP</span>/<span class="term" data-term="LSP">LSP</span>, <span class="term" data-term="VPN-метка">VPN-метки</span>, <span class="term" data-term="ACL">ACL</span>/<span class="term" data-term="CGNAT">CGNAT</span>, <span class="term" data-term="MPLS MTU">MPLS MTU</span>', 'Нет маршрута в VRF, <span class="term" data-term="Ping">ping</span> проходит, но крупные файлы зависают', `${L('mpls-case', 'Кейс MTU')} · ${L('mpls-bgp', 'BGP в L3VPN')}`],
+        ['Сторонний оператор', 'Стыковой интерфейс (NNI), сквозной L2-канал или внешний <span class="term" data-term="LSP">LSP</span>, трансграничный BGP', 'Трассировка обрывается на границе сети, метки и маршруты на своей стороне в норме', `${L('mpls-channel', 'Диагностика канала и оператор')}`]
+      ])}
+      ${N('warn', 'Разделяйте Management и Data Plane', '<p>Отсутствие доступа к управлению устройством (SSH/Telnet) не доказывает неисправность канала клиента. Управляющая <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="VRF">VRF</span> управления и пользовательский трафик могут использовать разные маршруты и политики безопасности.</p>')}
+    `],
+    ['Поуровневая проверка (OSI и TCP/IP)', `
+      <h4>Сводная матрица диагностики по уровням</h4>
+      ${T(['Уровень', 'Что проверяется', 'Инструменты и признаки'], [
+        ['<b>L1 (Физический)</b>', 'Наличие линка, питание, целостность витой пары (TDR), оптическая мощность (<span class="term" data-term="DDM">DDM</span>/PON), скорость и <span class="term" data-term="Duplex">Duplex</span>', 'Состояние интерфейса (Up/Down), Rx/Tx Power, счётчики <span class="term" data-term="CRC">CRC</span>/FCS, Runts, Giants'],
+        ['<b>L2 (Канальный)</b>', 'Привязка к <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>, работа <span class="term" data-term="Bridge">Bridge</span>, изучение адресов в <span class="term" data-term="MAC-таблица">MAC-таблице</span>, отсутствие петель и блокировок', 'MAC клиента на порту доступа и MAC шлюза на аплинке, отсутствие <span class="term" data-term="MAC Flapping">MAC Flapping</span>'],
+        ['<b>L3 (Сетевой)</b>', 'IP-адресация, <span class="term" data-term="ARP">ARP</span>, изоляция в <span class="term" data-term="VRF">VRF</span>, прямой и обратный маршруты, <span class="term" data-term="BGP">BGP</span>/<span class="term" data-term="OSPF">OSPF</span>, <span class="term" data-term="MPLS">MPLS</span>-метки и <span class="term" data-term="MTU">MTU</span>', '<code>ping</code> с <code>source</code> и флагом DF (1500 байт), <code>traceroute</code> в обе стороны, таблица <span class="term" data-term="FIB">FIB</span>'],
+        ['<b>L4 (Транспортный)</b>', 'Доступность целевых портов TCP/UDP, установление TCP-сессии, согласование <span class="term" data-term="TCP MSS">TCP MSS</span>, трансляция <span class="term" data-term="NAT">NAT</span>/<span class="term" data-term="CGNAT">CGNAT</span>', 'Проверка TCP-рукопожатия (SYN/SYN-ACK), счётчики <span class="term" data-term="ACL">ACL</span>, сессии трансляции'],
+        ['<b>L7 (Прикладной)</b>', 'Корректность работы конечного сервиса: разрешение имён DNS, HTTP/HTTPS, SMB, корпоративные туннели', 'Запросы к DNS, поведение приложения, замеры пропускной способности (<code>iperf3</code>)']
+      ])}
+      ${N('info', 'Почему важен порядок L1 → L7', '<p>Проверка L4/L7 бессмысленна, если на L1 растут ошибки <span class="term" data-term="CRC">CRC</span>, на L2 не изучен MAC в нужном VLAN или на L3 отсутствует обратный маршрут. Закрывайте каждый уровень снизу вверх.</p>')}
+    `],
+        ['Эталонный порядок сверки L2 → L3 (MAC, ARP и маршруты)', `
+      <h4>Пошаговая цепочка локализации между соседними узлами</h4>
+      ${OL([
+        '<b>Состояние интерфейса:</b> убедитесь, что порт в состоянии <code>UP / UP</code> и не заблокирован защитами (<span class="term" data-term="Port Security">Port Security</span>, <span class="term" data-term="Loopback Detection">LBD</span>, <code>err-disabled</code>).',
+        '<b>Конфигурация <span class="term" data-term="VLAN">VLAN</span> или <span class="term" data-term="Bridge">Bridge</span>:</b> проверьте совпадение тегов (access/trunk/<span class="term" data-term="QinQ">QinQ</span>) на входе и выходе транзитного оборудования.',
+        '<b><span class="term" data-term="MAC-таблица">MAC-таблица</span>:</b> убедитесь, что MAC-адрес соседа (<span class="term" data-term="CE">CE</span>) виден на нужном порту в целевом VLAN.',
+        '<b>Таблица <span class="term" data-term="ARP">ARP</span>:</b> проверьте разрешение IP-адреса соседа в его MAC-адрес внутри клиентской <span class="term" data-term="VRF">VRF</span>.',
+        '<b>IP-адресация:</b> сверьте IP-адрес, маску подсети и отсутствие конфликта адресов.',
+        '<b>Прямой и обратный маршруты:</b> проверьте наличие маршрута к удалённой сети в <span class="term" data-term="FIB">FIB</span> на локальном <span class="term" data-term="PE">PE</span> и маршрута возврата на удалённом <span class="term" data-term="PE">PE</span>.'
+      ])}
+      <h4>Быстрая сверка цепочки на узлах</h4>
+      ${C('Huawei VRP', `
+display interface GigabitEthernet0/0/1
+display mac-address vlan 2502
+display arp vpn-instance CUSTOMER-A
+display ip routing-table vpn-instance CUSTOMER-A 198.51.100.0 24`)}
+      ${C('Cisco IOS XE', `
+show interfaces GigabitEthernet0/0/1
+show mac address-table vlan 2502
+show ip arp vrf CUSTOMER-A
+show ip route vrf CUSTOMER-A 198.51.100.0 255.255.255.0`)}
+      ${C('MikroTik RouterOS', `
+/interface print detail where name=ether1
+/interface bridge host print
+/ip arp print
+/ip route print detail where dst-address=198.51.100.0/24`)}
+      ${C('Raisecom', `
+show interface port 10
+show mac-address-table l2-address port 10
+show mac-address-table l2-address vlan 2502`)}
+      ${N('note', 'Обозначения ARP-записей', '<p>Формат и флаги ARP-записей зависят от производителя, типа интерфейса и версии ПО. Не переносите интерпретацию флагов одной ОС на другую; ориентируйтесь на наличие актуального соответствия IP ↔ MAC и корректного исходящего интерфейса.</p>')}
+    `],
+    ['Взаимодействие со сторонним оператором', `
+      <h4>Когда передавать заявку во внешнюю службу</h4>
+      <p>Обращение стороннему оператору инициируется только после того, как вы исключили неисправность на участке <span class="term" data-term="CE">CE</span>, в сети доступа/агрегации и на своей стороне стыка (<span class="term" data-term="PE">PE</span>).</p>
+      <h4>Пакет данных для передачи оператору</h4>
+      ${T(['Что приложить к обращению', 'Зачем это нужно инженеру оператора'], [
+        ['Идентификатор канала / номер договора, адреса стыка (CE/PE) и порты', 'Однозначная привязка обращения к трассе и оборудованию'],
+        ['Точное время начала сбоя и его характер (полный обрыв, потери, деградация)', 'Корреляция с плановыми работами и авариями на транспорте'],
+        ['Результаты <code>ping</code> с <code>source</code> (малыми пакетами и размером 1500 с DF)', 'Подтверждение недоступности или ограничения <span class="term" data-term="MTU">MTU</span> на стыке'],
+        ['Выводы <code>traceroute</code> в прямом и обратном направлениях', 'Фиксация последнего доступного узла на границе сетей'],
+        ['Состояние стыкового порта и счётчики ошибок (<span class="term" data-term="CRC">CRC</span>, Giants, drops)', 'Подтверждение исправности физического и канального уровней с вашей стороны'],
+        ['Статус <span class="term" data-term="BGP">BGP</span>-сессии и транспортного <span class="term" data-term="LSP">LSP</span> на вашей стороне', 'Исключение проблем сигнализации на оборудовании вашей сети']
+      ])}
+      <h4>Что запросить по итогам проверки оператора</h4>
+      ${UL([
+        'Состояние физического интерфейса и счётчики ошибок на оборудовании оператора.',
+        'Результаты встречного <code>ping</code> и <code>traceroute</code> от точки присутствия оператора до границы вашей сети.',
+        'Статус транспортного канала, <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span> или <span class="term" data-term="LSP">LSP</span> на участке оператора.',
+        'Причину неисправности, время завершения восстановительных работ и подтверждение сквозной проверки.'
+      ])}
+      ${N('note', 'Требует подтверждения', '<p>Регламент взаимодействия со сторонними операторами, шаблоны тикетов и контактные каналы определяются внутренними инструкциями компании.</p>')}
+    `],
+    ['Проверка результата и закрытие заявки', `
+      <h4>Контрольный чек-лист верификации</h4>
+      ${K([
+        'Выполнен <code>ping</code> с указанием <code>source</code> и в нужной <span class="term" data-term="VRF">VRF</span> в обоих направлениях (потерь 0%)',
+        'Выполнен <code>ping</code> полноразмерными пакетами (1500 байт IP с флагом DF) в обе стороны без фрагментации',
+        'Сняты выводы <code>traceroute</code> в прямом и обратном направлениях — маршрут соответствует штатной схеме',
+        'Проверена реальная передача данных (загрузка/скачивание крупного файла или контрольный замер <code>iperf3</code>)',
+        'Счётчики ошибок (<span class="term" data-term="CRC">CRC</span>, Giants, Late collisions, <code>drops</code>, <code>discards</code>) на затронутых портах не растут',
+        'Сессии <span class="term" data-term="BGP">BGP</span>, <span class="term" data-term="LDP">LDP</span> и <span class="term" data-term="OSPF">OSPF</span> стабильны, в журналах нет перестроений',
+        'В заявке зафиксированы показатели «до» и «после», локализованный участок и выполненные действия'
+      ])}
+      ${N('crit', 'Критерий закрытия задачи', '<p>Инцидент считается устранённым только после сквозной проверки в обоих направлениях и подтверждения работоспособности прикладного сервиса (L7), а не по факту появления одиночного ICMP-ответа.</p>')}
+    `]
+  ],
+  src: [
+    rfc(1122, 'уровни коммуникационной модели интернет-хостов и обработка ошибок'),
+    rfc(792, 'диагностические сообщения ICMP Echo и Destination Unreachable'),
+    rfc(8029, 'локализация отказов в плоскости передачи данных MPLS (LSP ping/traceroute)'),
+    SRC.ciscoPmtud('комплексная локализация проблем MTU, MSS и PMTUD'),
+    SRC.huaweiVrp('последовательная диагностика интерфейсов, ARP, VRF и маршрутизации')
+  ]
+});
 
 
 D({
@@ -4712,7 +4833,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   }
 
   function topicRow(d) {
-    const tag = d.id === 'mpls-basics' ? '' : d.primary ? '<span class="k">Кейс</span>' : d.faq ? '<span class="k faq">FAQ</span>' : '';
+    const tag = ['mpls-basics', 'troubleshooting-method'].includes(d.id) ? '' : d.primary ? '<span class="k">Кейс</span>' : d.faq ? '<span class="k faq">FAQ</span>' : '';
     return `<button class="topic" type="button" data-open="${d.id}">
       <span class="n">${pad2(d.n)}</span>
       <span class="b"><span class="t">${escHtml(d.title)}${tag}</span><span class="d">${escHtml(d.sum)}</span></span>
