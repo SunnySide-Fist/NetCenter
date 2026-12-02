@@ -166,6 +166,12 @@ footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 .tool{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--card-2);color:var(--text-2);font-size:12.5px;cursor:pointer}
 .tool:hover{color:var(--text);border-color:#3A4C6E}
 .tool svg{width:15px;height:15px}
+   
+   /* Акцентная кнопка «Проверка результата» в панели статьи */
+.tool.tool-verify{margin-left:auto;color:#6FD9A6;background:var(--ok-bg);border-color:rgba(63,179,127,.35);font-weight:600}
+.tool.tool-verify:hover{background:rgba(63,179,127,.18);border-color:var(--ok);color:#fff}
+@media (max-width:760px){.tool.tool-verify{margin-left:0}}
+   
 .chapters{display:flex;flex-direction:column;gap:10px}
 .ch{background:var(--card-2);border:1px solid transparent;border-radius:12px}
 .ch.open{border-color:var(--line-2)}
@@ -5451,6 +5457,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" title="Справочник терминов MPLS" aria-label="Открыть справочник терминов MPLS">${icon('mpls')}</button>
           <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" title="Быстрые команды MPLS" aria-label="Открыть быстрые команды MPLS">${icon('scripts')}</button>
         ` : ''}
+        <button class="tool tool-verify" type="button" data-open-verify="${escHtml(d.id)}" title="Проверить результат и сформировать отчёт в заявку">
+          <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+          <span>Проверка результата</span>
+        </button>
       </div>
       <div class="chapters">
         ${d.ch.map((c, i) => chapterHtml(c[0], c[1], i, false)).join('')}
@@ -7301,6 +7311,297 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   /* --- Закрытие окна по клавише Escape --- */
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && overlay.classList.contains('open')) close();
+  });
+})();
+   
+</script>
+
+<script>
+(() => {
+  if (document.getElementById('ncVerifyOverlay')) return;
+
+  const STORAGE_KEY = 'nc.verify.draft.v1';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* --- Стили модального окна проверки результата --- */
+  const css = document.createElement('style');
+  css.textContent = `
+    #ncVerifyOverlay{position:fixed;inset:0;z-index:100002;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,6,18,.82);backdrop-filter:blur(4px)}
+    #ncVerifyOverlay.open{display:flex}
+    #ncVerifyOverlay .vf-dlg{width:min(920px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#e8edf7;border:1px solid #263552;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+    #ncVerifyOverlay .vf-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+    #ncVerifyOverlay .vf-kicker{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#3FB37F;margin-bottom:2px}
+    #ncVerifyOverlay h2{font-size:20px;margin:0;color:#f8fafc}
+    #ncVerifyOverlay .vf-x{border:0;background:transparent;color:#94a3b8;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px}
+    #ncVerifyOverlay .vf-x:hover{background:#1e293b;color:#fff}
+
+    #ncVerifyOverlay .vf-modes{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    #ncVerifyOverlay .vf-mbtn{flex:1 1 220px;padding:10px 14px;border:1px solid #334155;border-radius:9px;background:#162036;color:#cbd5e1;font:600 13px inherit;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between}
+    #ncVerifyOverlay .vf-mbtn[aria-selected="true"]{background:rgba(63,179,127,.14);border-color:#3FB37F;color:#fff}
+    #ncVerifyOverlay .vf-mbtn[data-vmode="clarify"][aria-selected="true"]{background:rgba(229,162,58,.14);border-color:#E5A23A;color:#fff}
+
+    #ncVerifyOverlay .vf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:780px){#ncVerifyOverlay .vf-grid{grid-template-columns:1fr}}
+    #ncVerifyOverlay .vf-box{background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:14px}
+    #ncVerifyOverlay .vf-box h3{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}
+    #ncVerifyOverlay .vf-list{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+    #ncVerifyOverlay .vf-list label{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:13px;line-height:1.4;color:#dbe4f3}
+    #ncVerifyOverlay .vf-list label:hover{background:#162036}
+    #ncVerifyOverlay .vf-list input{margin-top:3px;width:16px;height:16px;flex:none;accent-color:#3FB37F}
+
+    #ncVerifyOverlay .vf-ed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+    #ncVerifyOverlay .vf-draft-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(229,162,58,.15);color:#F3CD8E;border:1px solid rgba(229,162,58,.35)}
+    #ncVerifyOverlay .vf-draft-badge[hidden]{display:none}
+    #ncVerifyOverlay textarea{width:100%;min-height:190px;resize:vertical;padding:11px 12px;border-radius:9px;background:#060c1c;border:1px solid #334155;color:#f1f5f9;font:13.5px/1.55 var(--font,sans-serif);outline:none}
+    #ncVerifyOverlay textarea:focus{border-color:#4389F5}
+
+    #ncVerifyOverlay .vf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #ncVerifyOverlay .vf-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border:1px solid #334155;border-radius:8px;background:#162036;color:#e2e8f0;font:600 12.5px inherit;cursor:pointer}
+    #ncVerifyOverlay .vf-btn:hover{border-color:#60a5fa;color:#fff}
+    #ncVerifyOverlay .vf-btn-ok{background:#2868E8;border-color:#2868E8;color:#fff}
+    #ncVerifyOverlay .vf-btn-ok:hover{background:#3374F0}
+    #ncVerifyOverlay .vf-btn-warn{color:#F3CD8E;border-color:rgba(229,162,58,.4)}
+    #ncVerifyOverlay .vf-hint{margin-top:8px;font-size:12px;color:#8996AB}
+  `;
+  document.head.appendChild(css);
+
+  /* --- Пункты чек-листов для двух сценариев --- */
+  const CHECKLISTS = {
+    resolved: [
+      { id: 'link', text: 'Линк UP, скорость и duplex в норме (1000/Full)', phrase: 'линк UP, скорость и duplex в норме', tags: ['all'] },
+      { id: 'err', text: 'Счётчики ошибок (CRC, Giants, drops) не растут', phrase: 'ошибки (CRC/drops) на порту не растут', tags: ['all'] },
+      { id: 'arp', text: 'MAC и динамический ARP клиента (флаг D) получены', phrase: 'MAC и динамический ARP клиента (флаг D) получены', tags: ['mpls', 'l2'] },
+      { id: 'mtu', text: 'Контрольный ping 1500 байт (DF) и traceroute в обе стороны — ОК', phrase: 'контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь', tags: ['mpls-case', 'mpls-mtu', 'troubleshooting-method', 'verification'] },
+      { id: 'bgp', text: 'Сессии BGP / LDP / BFD и метки в FIB стабильны', phrase: 'сессии BGP/MPLS и метки в FIB проверены и стабильны', tags: ['mpls-bgp', 'huawei-vrp-advanced', 'cisco-asr-basics'] },
+      { id: 'gpon', text: 'ONT online (O5), уровни Rx/Tx в пределах нормы класса', phrase: 'ONT зарегистрирована (online), уровни оптического сигнала в норме', tags: ['gpon'] },
+      { id: 'lte', text: 'LTE-модем зарегистрирован, RSRP/SINR и маршрут в норме', phrase: 'LTE-канал активен, радиопоказатели и маршрут по умолчанию в норме', tags: ['mikrotik-basics'] },
+      { id: 'save', text: 'Конфигурация сохранена (save / write memory), дебаги сняты', phrase: 'конфигурация сохранена в память, временные настройки удалены', tags: ['all'] },
+      { id: 'mon', text: 'Мониторинг в статусе OK, работа сервиса подтверждена клиентом', phrase: 'мониторинг в норме, работа сервиса подтверждена клиентом', tags: ['all'] }
+    ],
+    clarify: [
+      { id: 'power', text: 'Уточнить наличие электропитания на оборудовании клиента (CE / ONT)', phrase: 'необходимо проверить наличие электропитания на оборудовании клиента (CE / ONT)' },
+      { id: 'cable', text: 'Проверить подключение патч-корда и индикацию портов у клиента', phrase: 'необходимо проверить физическое подключение кабеля и индикацию портов на оборудовании клиента' },
+      { id: 'access', text: 'Отсутствует доступ в помещение / серверную / кроссовую', phrase: 'отсутствует доступ в помещение/кроссовую для проведения диагностики на месте' },
+      { id: 'data', text: 'Запросить у клиента актуальный IP, маску, шлюз или MAC-адрес', phrase: 'требуется уточнить у клиента сетевые реквизиты (IP/маску/шлюз или MAC-адрес устройства)' },
+      { id: 'carrier', text: 'Проблема локализована на участке стороннего оператора (передано в смежную службу)', phrase: 'проблема локализована за границей нашей сети (участок стороннего оператора), сформирован запрос на проверку стыка' },
+      { id: 'window', text: 'Требуется согласование окна работ с клиентом для изменения конфигурации', phrase: 'для применения изменений требуется согласование технологического окна работ с клиентом' },
+      { id: 'field', text: 'Требуется выезд инженера на объект (замеры линии / замена оборудования)', phrase: 'требуется выезд специалиста на объект для инструментальной проверки линии и оборудования' }
+    ]
+  };
+
+  /* --- Разметка окна --- */
+  const overlay = document.createElement('div');
+  overlay.id = 'ncVerifyOverlay';
+  overlay.innerHTML = `
+    <div class="vf-dlg" role="dialog" aria-modal="true" aria-labelledby="vfTitle">
+      <div class="vf-top">
+        <div>
+          <div class="vf-kicker">Финальный этап диагностики</div>
+          <h2 id="vfTitle">Проверка результата и конструктор отчёта в заявку</h2>
+        </div>
+        <button type="button" class="vf-x" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="vf-modes" role="tablist">
+        <button type="button" class="vf-mbtn" role="tab" data-vmode="resolved" aria-selected="true">
+          <span>✅ Услуга восстановлена (закрытие)</span>
+        </button>
+        <button type="button" class="vf-mbtn" role="tab" data-vmode="clarify" aria-selected="false">
+          <span>⚠️ Требуется уточнение / возврат</span>
+        </button>
+      </div>
+      <div class="vf-grid">
+        <div class="vf-box">
+          <h3 data-vf-list-title>Контрольные пункты перед закрытием</h3>
+          <ul class="vf-list" data-vf-list></ul>
+        </div>
+        <div class="vf-box">
+          <div class="vf-ed-head">
+            <h3 style="margin:0">Текст отчёта (можно редактировать)</h3>
+            <span class="vf-draft-badge" data-vf-draft hidden>● Черновик</span>
+          </div>
+          <textarea data-vf-text placeholder="Отметьте пункты слева или введите свой комментарий для заявки..."></textarea>
+          <div class="vf-actions">
+            <button type="button" class="vf-btn vf-btn-ok" data-vf-copy>Скопировать в тикет</button>
+            <button type="button" class="vf-btn" data-vf-rebuild title="Пересобрать текст заново из отмеченных галочек">Собрать из галочек</button>
+            <button type="button" class="vf-btn vf-btn-warn" data-vf-clear title="Очистить поле и удалить сохранённый черновик">Очистить / сбросить</button>
+          </div>
+          <div class="vf-hint">Текст автоматически сохраняется как черновик в браузере и не пропадёт при перезагрузке страницы.</div>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const listEl = overlay.querySelector('[data-vf-list]');
+  const listTitleEl = overlay.querySelector('[data-vf-list-title]');
+  const textEl = overlay.querySelector('[data-vf-text]');
+  const draftBadge = overlay.querySelector('[data-vf-draft]');
+
+  let currentMode = 'resolved';
+  let currentDocId = '';
+  let manualEdited = false;
+
+     /* --- Работа с черновиком в localStorage --- */
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+
+  function saveDraft() {
+    try {
+      const checked = Array.from(listEl.querySelectorAll('input:checked')).map(i => i.value);
+      const val = textEl.value;
+      if (!val.trim() && !checked.length) {
+        localStorage.removeItem(STORAGE_KEY);
+        draftBadge.hidden = true;
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        mode: currentMode,
+        checked,
+        text: val,
+        manualEdited
+      }));
+      draftBadge.hidden = false;
+    } catch (_) {}
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    draftBadge.hidden = true;
+    manualEdited = false;
+  }
+
+  /* --- Сборка текста из отмеченных галочек --- */
+  function buildTextFromChecks() {
+    const selected = Array.from(listEl.querySelectorAll('input:checked')).map(i => i.dataset.phrase);
+    if (!selected.length) return '';
+    if (currentMode === 'resolved') {
+      return 'Диагностика завершена. Услуга восстановлена: ' + selected.join(', ') + '.';
+    }
+    return 'Диагностика приостановлена / требуется уточнение: ' + selected.join('; ') + '.';
+  }
+
+  /* --- Отрисовка списка галочек под выбранный режим и контекст статьи --- */
+  function renderChecklist(preselectedIds) {
+    const items = CHECKLISTS[currentMode];
+    listTitleEl.textContent = currentMode === 'resolved'
+      ? 'Контрольные пункты перед закрытием'
+      : 'Причины возврата / что уточнить';
+
+    listEl.innerHTML = items.map(item => {
+      let checked = false;
+      if (Array.isArray(preselectedIds)) {
+        checked = preselectedIds.includes(item.id);
+      } else if (currentMode === 'resolved') {
+        const isGpon = currentDocId.startsWith('gpon');
+        if (item.tags.includes(currentDocId)) checked = true;
+        else if (isGpon && item.tags.includes('gpon')) checked = true;
+        else if (!isGpon && item.tags.includes('all')) checked = true;
+        else if (isGpon && ['link', 'err', 'save', 'mon'].includes(item.id)) checked = true;
+      }
+      return `<li><label><input type="checkbox" value="${esc(item.id)}" data-phrase="${esc(item.phrase)}" ${checked ? 'checked' : ''}><span>${esc(item.text)}</span></label></li>`;
+    }).join('');
+  }
+
+  function switchMode(mode, preselectedIds) {
+    currentMode = mode;
+    overlay.querySelectorAll('[data-vmode]').forEach(b => {
+      b.setAttribute('aria-selected', String(b.dataset.vmode === mode));
+    });
+    renderChecklist(preselectedIds);
+    if (!manualEdited) {
+      textEl.value = buildTextFromChecks();
+    }
+    saveDraft();
+  }
+
+  /* --- Открытие окна по клику на зелёную кнопку «Проверка результата» --- */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-open-verify]');
+    if (!btn) return;
+    e.preventDefault();
+    currentDocId = btn.dataset.openVerify || '';
+
+    const draft = loadDraft();
+    if (draft && draft.text && draft.text.trim()) {
+      currentMode = draft.mode || 'resolved';
+      manualEdited = !!draft.manualEdited;
+      overlay.querySelectorAll('[data-vmode]').forEach(b => {
+        b.setAttribute('aria-selected', String(b.dataset.vmode === currentMode));
+      });
+      renderChecklist(draft.checked || []);
+      textEl.value = draft.text;
+      draftBadge.hidden = false;
+    } else {
+      manualEdited = false;
+      switchMode('resolved', null);
+      draftBadge.hidden = !textEl.value.trim();
+    }
+    overlay.classList.add('open');
+  });
+
+  /* --- События внутри окна --- */
+  listEl.addEventListener('change', () => {
+    if (!manualEdited) {
+      textEl.value = buildTextFromChecks();
+    }
+    saveDraft();
+  });
+
+  textEl.addEventListener('input', () => {
+    manualEdited = true;
+    saveDraft();
+  });
+
+  overlay.addEventListener('click', async e => {
+    const mbtn = e.target.closest('[data-vmode]');
+    if (mbtn) {
+      manualEdited = false;
+      switchMode(mbtn.dataset.vmode, null);
+      return;
+    }
+
+    if (e.target.closest('[data-vf-rebuild]')) {
+      manualEdited = false;
+      textEl.value = buildTextFromChecks();
+      saveDraft();
+      if (window.NCX && window.NCX.toast) window.NCX.toast('Текст пересобран из отмеченных пунктов');
+      return;
+    }
+
+    if (e.target.closest('[data-vf-clear]')) {
+      listEl.querySelectorAll('input:checked').forEach(i => { i.checked = false; });
+      textEl.value = '';
+      clearDraft();
+      if (window.NCX && window.NCX.toast) window.NCX.toast('Поле и черновик очищены');
+      return;
+    }
+
+    if (e.target.closest('[data-vf-copy]')) {
+      const val = textEl.value.trim();
+      if (!val) {
+        if (window.NCX && window.NCX.toast) window.NCX.toast('Поле пустое — отметьте пункты или введите текст');
+        return;
+      }
+      const ok = window.NCX && window.NCX.copyText ? await window.NCX.copyText(val) : false;
+      if (window.NCX && window.NCX.toast) {
+        window.NCX.toast(ok ? 'Отчёт скопирован в буфер обмена' : 'Не удалось скопировать текст');
+      }
+      return;
+    }
+
+    if (e.target.closest('.vf-x') || e.target === overlay) {
+      overlay.classList.remove('open');
+    }
+  });
+
+  /* --- Закрытие окна по клавише Escape --- */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) {
+      overlay.classList.remove('open');
+    }
   });
 })();
 </script>
