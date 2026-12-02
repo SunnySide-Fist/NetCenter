@@ -2855,7 +2855,7 @@ show logging file`)}
   }
 });
 
-   D({
+D({
   id: 'huawei-vrp-advanced',
   s: 'mpls',
   title: 'Huawei VRP: агрегация, ядро и BNG/PE',
@@ -2872,7 +2872,7 @@ show logging file`)}
       ])}
       <h4>Когда начинать здесь</h4>
       ${UL([
-        'Базовые проверки интерфейса, <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC</span> и <span class="term" data-term="ARP">ARP</span> уже выполнены по методикам ${L('l2-diagnostics', 'диагностики L2')} и ${L('troubleshooting-method', 'локализации проблемы')}.',
+        'Базовые проверки интерфейса, <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC</span> и <span class="term" data-term="ARP">ARP</span> уже выполнены по методикам ' + L('l2-diagnostics', 'диагностики L2') + ' и ' + L('troubleshooting-method', 'локализации проблемы') + '.',
         'Есть подозрение на деградацию агрегированного канала (<span class="term" data-term="Eth-Trunk">Eth-Trunk</span>) или срабатывание <span class="term" data-term="BFD">BFD</span>.',
         'Нарушена работа <span class="term" data-term="MPLS">MPLS</span>, <span class="term" data-term="LDP">LDP</span>, <span class="term" data-term="RSVP-TE">RSVP-TE</span> или импорт/экспорт в <span class="term" data-term="VRF">VRF</span>.',
         'Растёт загрузка CPU или отбрасывается управляющий трафик (<span class="term" data-term="CPCAR">CPCAR</span>).',
@@ -2939,9 +2939,9 @@ display mpls lsp verbose`)}
 display mpls te tunnel
 display mpls te tunnel-interface`)}
       ${N('info', 'Интерпретация', '<p>Для прохождения MPLS-трафика до удалённого <span class="term" data-term="PE">PE</span> необходимы активная сессия <span class="term" data-term="LDP">LDP</span> (или рабочий туннель <span class="term" data-term="RSVP-TE">RSVP-TE</span>) и валидный исходящий <span class="term" data-term="LSP">LSP</span> с назначенной меткой (Out Label) и исходящим интерфейсом.</p>')}
-      ${N('warn', 'Разграничение с проверкой MTU', '<p>Проверку размера кадра и стека меток смотрите в теме ${L('mpls-case', 'диагностики MTU в MPLS L3VPN')}. Здесь оценивается целостность сигнализации и наличие транспортных туннелей в ядре.</p>')}
+      ${N('warn', 'Разграничение с проверкой MTU', '<p>Проверку размера кадра и стека меток смотрите в теме ' + L('mpls-case', 'диагностики MTU в MPLS L3VPN') + '. Здесь оценивается целостность сигнализации и наличие транспортных туннелей в ядре.</p>')}
     `],
-         ['VRF и VPN (vpn-instance)', `
+    ['VRF и VPN (vpn-instance)', `
       <h4>Проверка параметров VRF</h4>
       ${C('Huawei VRP', `
 display ip vpn-instance
@@ -2955,7 +2955,7 @@ display ip vpn-instance CUSTOMER-A`)}
         'Корректность <span class="term" data-term="RD">Route Distinguisher (RD)</span>.',
         '<span class="term" data-term="Рекурсия next-hop">Рекурсия next-hop</span>: разрешается ли BGP next-hop (loopback удалённого PE) через активный <span class="term" data-term="LSP">LSP</span> в таблицу пересылки (<span class="term" data-term="FIB">FIB</span>).'
       ])}
-      ${N('warn', 'Разграничение с диагностикой BGP', '<p>Поиск проблем с соседями MP-BGP и фильтрацией префиксов разобран в теме ${L('mpls-bgp', 'Диагностика BGP в MPLS L3VPN')}. Здесь фокус на настройках самой <code>vpn-instance</code> и рекурсивном разрешении маршрута.</p>')}
+      ${N('warn', 'Разграничение с диагностикой BGP', '<p>Поиск проблем с соседями MP-BGP и фильтрацией префиксов разобран в теме ' + L('mpls-bgp', 'Диагностика BGP в MPLS L3VPN') + '. Здесь фокус на настройках самой <code>vpn-instance</code> и рекурсивном разрешении маршрута.</p>')}
     `],
     ['QoS, политики трафика и очереди', `
       <h4>Статистика Traffic Policy</h4>
@@ -2990,7 +2990,7 @@ display qos queue statistics interface GigabitEthernet0/0/1`)}
         'Проверьте статус туннелей <span class="term" data-term="RSVP-TE">RSVP-TE</span>, если транспорт построен на TE.',
         'Проверьте параметры <span class="term" data-term="VRF">VRF</span>, привязку интерфейса и <span class="term" data-term="route-target">route-target</span> (<code>display ip vpn-instance verbose</code>).',
         'Проверьте <span class="term" data-term="Рекурсия next-hop">рекурсию next-hop</span> и наличие метки в таблице пересылки (<span class="term" data-term="FIB">FIB</span>).',
-        'При отсутствии префикса перейдите к проверке ${L('mpls-bgp', 'MP-BGP VPNv4')}.'
+        'При отсутствии префикса перейдите к проверке ' + L('mpls-bgp', 'MP-BGP VPNv4') + '.'
       ])}
     `]
   ],
@@ -3001,7 +3001,7 @@ display qos queue statistics interface GigabitEthernet0/0/1`)}
     SRC.huaweiVrp('NE40E / CE / AR Configuration Guide & Command Reference: System Management, Eth-Trunk, BFD, MPLS, VPN, QoS')
   ]
 });
-
+   
 D({
   id: 'l2-diagnostics',
   s: 'mpls',
