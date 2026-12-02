@@ -2687,9 +2687,9 @@ show ip cef vrf CUSTOMER-A 198.51.100.0 255.255.255.0 detail`)}
 D({
   id: 'access-equipment',
   s: 'mpls',
-  title: 'Доступ и абонентское оборудование: Eltex, SNR, Raisecom, Huawei',
-  sum: 'Кросс-вендорная диагностика OLT/ONT (Eltex LTP-4X), коммутаторов доступа (SNR, Raisecom, Huawei), оптических трансиверов DDM, VLAN и MAC-таблиц.',
-  kw: ['Eltex', 'LTP', 'LTP-4X', 'ONT', 'OLT', 'SNR', 'Raisecom', 'Huawei', 'GPON', 'оптика', 'оптический модуль', 'DDM', 'transceiver', 'front-port', 'VLAN', 'MAC', 'нет линка', 'нет интернета', 'абонент', 'доступ'],
+  title: 'Доступ и абонентское оборудование: Eltex, SNR, Raisecom',
+  sum: 'Кросс-вендорная диагностика OLT/ONT (Eltex LTP-4X) и коммутаторов доступа (SNR, Raisecom), оптических трансиверов, VLAN и MAC-таблиц.',
+  kw: ['Eltex', 'LTP', 'LTP-4X', 'ONT', 'OLT', 'SNR', 'Raisecom', 'GPON', 'оптика', 'оптический модуль', 'DDM', 'transceiver', 'front-port', 'VLAN', 'MAC', 'нет линка', 'нет интернета', 'абонент', 'доступ'],
   ch: [
     ['Теория и общий порядок диагностики', `
       <h4>Трёхуровневая модель проверки участка доступа</h4>
@@ -2756,31 +2756,6 @@ show mac-address-table l2-address vlan 2502
 show logging file`)}
       ${N('info', 'На что смотреть', '<p>Сопоставляйте наличие MAC-адреса клиента на порту <span class="term" data-term="UNI">UNI</span> и MAC-адреса шлюза на порту <span class="term" data-term="NNI">NNI</span> внутри одного <span class="term" data-term="VLAN">VLAN</span>, а также проверяйте журнал на предмет <span class="term" data-term="флапы">флапов</span> линка.</p>')}
     `],
-         ['Huawei: интерфейсы, оптика (DDM) и MAC', `
-      <h4>Проверка интерфейсов и конфигурации порта</h4>
-      <p>На коммутаторах и маршрутизаторах Huawei (VRP) перед проверкой оптики оценивают сводный статус портов, счётчики ошибок и текущую привязку порта к <span class="term" data-term="VLAN">VLAN</span> / <span class="term" data-term="VRF">VRF</span>.</p>
-      ${C('Huawei VRP', `
-// Сводка состояния и загрузки всех интерфейсов
-display interface brief
-// Детальная статистика и счётчики ошибок 10G-аплинка
-display interface XGigabitEthernet 2/0/16
-// Просмотр текущей конфигурации клиентского порта (VLAN, QinQ, описания)
-display current-configuration interface GigabitEthernet 5/0/9`)}
-      <h4>Диагностика оптического модуля (DDM)</h4>
-      <p>Команды цифровой диагностики (<span class="term" data-term="DDM">DDM</span>) позволяют проверить температуру трансивера, ток лазера и реальные уровни принимаемой (Rx) и передаваемой (Tx) оптической мощности на порту.</p>
-      ${C('Huawei VRP', `
-// Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги)
-display transceiver diagnosis interface XGigabitEthernet 0/0/12
-// Расширенная информация о модуле (тип, длина волны, дальность, серийный номер)
-display optical-module extend information interface GigabitEthernet 4/1/4`)}
-      <h4>Проверка MAC-таблицы в VLAN</h4>
-      ${C('Huawei VRP', `
-// Все MAC-адреса в заданном VLAN
-display mac-address vlan 3457
-// Поиск конкретного MAC-адреса внутри VLAN
-display mac-address vlan 3457 include 00:11:22:33:44:55`)}
-      ${N('warn', 'Оценка оптических уровней', '<p>Допустимые пороги Rx/Tx зависят от типа трансивера (1G/10G, SFP/SFP+, длина волны 1310/1550 нм, дальность 10/40/80 км). Всегда сравнивайте измеренное значение с рабочим диапазоном (High/Low Threshold) из вывода <code>display transceiver diagnosis</code>. Диагностика станций GPON Huawei MA5600T/MA5800 подробно разобрана в разделе <b>GPON</b>.</p>')}
-    `],
     ['Типовые сценарии неисправностей', `
       <h4>Сценарий 1: Нет физического линка у абонента</h4>
       ${OL([
@@ -2809,7 +2784,6 @@ display mac-address vlan 3457 include 00:11:22:33:44:55`)}
   ],
   src: [
     SRC.ieee8021('стандарты коммутации L2, VLAN 802.1Q и QinQ'),
-    SRC.huaweiVrp('команды display interface, display transceiver diagnosis, display optical-module, display mac-address'),
     ['Eltex Documentation — LTP-4X / LTP-8X CLI Command Reference', 'Eltex', 'https://eltex-co.ru', 'синтаксис команд show interface ont, show interfaces mac-address, show interfaces vlans'],
     ['SNR Documentation — S2985 / S2995 Series CLI Reference', 'NAG / SNR', 'https://nag.ru', 'синтаксис команд show interface ethernet status, show mac-address-table']
   ]
@@ -2841,6 +2815,191 @@ display mac-address vlan 3457 include 00:11:22:33:44:55`)}
     simple: 'Протокол предотвращения петель в топологии коммутаторов.',
     detail: 'Блокирует избыточные пути в кольцевой или ячеистой L2-сети. Перестроения топологии (Topology Change) вызывают кратковременную очистку MAC-таблиц и задержки трафика.'
   }
+});
+
+   Object.assign(window.NC_TERMS, {
+  'NE40E': {
+    title: 'Huawei NetEngine 40E (NE40E)',
+    simple: 'Операторский маршрутизатор уровня агрегации и ядра сети.',
+    detail: 'Универсальная сервисная платформа Huawei под управлением VRP. Используется в роли магистральных P-маршрутизаторов, граничных PE и шлюзов BNG/BRAS.'
+  },
+  'BNG': {
+    title: 'BNG / BRAS — Broadband Network Gateway',
+    simple: 'Шлюз широкополосного доступа для терминации абонентских сессий.',
+    detail: 'Узел, на котором завершаются абонентские сессии PPPoE и IPoE, выполняется авторизация (RADIUS), назначение IP-адресов и применение тарифных политик QoS.'
+  },
+  'CPCAR': {
+    title: 'CPCAR — Control Plane Committed Access Rate',
+    simple: 'Механизм защиты процессора (CPU) маршрутизатора Huawei от перегрузки трафиком.',
+    detail: 'Ограничивает скорость передачи пакетов протоколов управления (ARP, BGP, OSPF, ICMP, LDP) из плоскости пересылки в CPU. Рост отбросов CPCAR может приводить к флапам сессий или потере ответов ping от самого маршрутизатора.'
+  },
+  'BFD': {
+    title: 'BFD — Bidirectional Forwarding Detection',
+    simple: 'Протокол сверхбыстрого обнаружения обрыва канала между двумя узлами.',
+    detail: 'Обменивается контрольными пакетами с интервалами в десятки миллисекунд и мгновенно уведомляет протоколы маршрутизации (OSPF, IS-IS, BGP, статические маршруты) или MPLS об отказе канала.'
+  },
+  'RSVP-TE': {
+    title: 'RSVP-TE — Resource Reservation Protocol - Traffic Engineering',
+    simple: 'Протокол сигнализации для построения MPLS-туннелей с заданным маршрутом и резервированием полосы.',
+    detail: 'Используется в MPLS Traffic Engineering для управления путями трафика в ядре и обеспечения быстрого переключения при авариях (FRR). Добавляет дополнительную метку в стек MPLS.'
+  },
+  'QoS': {
+    title: 'QoS — Quality of Service',
+    simple: 'Механизмы классификации, маркировки, ограничения скорости и приоритизации трафика.',
+    detail: 'Включает полисеры/шейперы (CAR, traffic policy) и очереди планировщика на интерфейсах. При превышении заданной полосы избыточный трафик отбрасывается (drops).'
+  },
+  'Рекурсия next-hop': {
+    title: 'Рекурсивное разрешение Next-Hop',
+    simple: 'Поиск исходящего интерфейса и метки до узла следующего перехода через таблицу маршрутизации.',
+    detail: 'Для маршрутов BGP/VPNv4 next-hop обычно является loopback-адресом удалённого PE. Маршрутизатор должен разрешить этот адрес через IGP и таблицу меток (LSP/Tunnel), чтобы установить маршрут в FIB.'
+  }
+});
+
+   D({
+  id: 'huawei-vrp-advanced',
+  s: 'mpls',
+  title: 'Huawei VRP: агрегация, ядро и BNG/PE',
+  sum: 'Глубокая диагностика NE40E, AR и CE: состояние системы, защита CPU (CPCAR), Eth-Trunk, BFD, MPLS/LDP/TE, VRF, QoS и сценарии локализации.',
+  kw: ['Huawei VRP', 'NE40E', 'AR', 'CE', 'BNG', 'BRAS', 'PE', 'агрегация', 'ядро', 'CPU', 'CPCAR', 'Eth-Trunk', 'LAG', 'BFD', 'MPLS', 'LDP', 'RSVP-TE', 'VRF', 'vpn-instance', 'QoS', 'traffic policy', 'queue statistics'],
+  ch: [
+    ['Когда применять тему', `
+      <h4>Для каких устройств</h4>
+      ${UL([
+        '<span class="term" data-term="NE40E">Huawei NE40E</span> — маршрутизаторы агрегации и транспортного ядра (<span class="term" data-term="PE">PE</span> / <span class="term" data-term="P">P</span>).',
+        '<b>Huawei AR</b> — маршрутизаторы доступа и региональной агрегации (<span class="term" data-term="CE">CE</span> / PE).',
+        '<b>Huawei CE (CloudEngine)</b> — коммутаторы дата-центров и крупной агрегации.',
+        '<span class="term" data-term="BNG">BNG/PE</span> — узлы терминации абонентских сессий и граничные маршрутизаторы L3VPN.'
+      ])}
+      <h4>Когда начинать здесь</h4>
+      ${UL([
+        'Базовые проверки интерфейса, <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC</span> и <span class="term" data-term="ARP">ARP</span> уже выполнены по методикам ${L('l2-diagnostics', 'диагностики L2')} и ${L('troubleshooting-method', 'локализации проблемы')}.',
+        'Есть подозрение на деградацию агрегированного канала (<span class="term" data-term="Eth-Trunk">Eth-Trunk</span>) или срабатывание <span class="term" data-term="BFD">BFD</span>.',
+        'Нарушена работа <span class="term" data-term="MPLS">MPLS</span>, <span class="term" data-term="LDP">LDP</span>, <span class="term" data-term="RSVP-TE">RSVP-TE</span> или импорт/экспорт в <span class="term" data-term="VRF">VRF</span>.',
+        'Растёт загрузка CPU или отбрасывается управляющий трафик (<span class="term" data-term="CPCAR">CPCAR</span>).',
+        'Нужно проверить счётчики <span class="term" data-term="QoS">QoS</span>, очереди на интерфейсе или <code>traffic-policy</code>.'
+      ])}
+      ${N('warn', 'Не дублируйте базовые проверки', '<p>Базовые проверки интерфейсов, <span class="term" data-term="VLAN">VLAN</span>, <span class="term" data-term="MAC-таблица">MAC</span>, <span class="term" data-term="ARP">ARP</span> и маршрутов уже раскрыты в других темах. Эта статья предназначена для глубокой диагностики узлов агрегации, ядра и BNG/PE.</p>')}
+    `],
+    ['Состояние системы и защита CPU (CPCAR)', `
+      <h4>Загрузка CPU и память</h4>
+      ${C('Huawei VRP', `
+display cpu-usage
+display cpu-usage summary
+display memory-usage`)}
+      <h4>Защита плоскости управления (CPCAR)</h4>
+      <p>Механизм <span class="term" data-term="CPCAR">CPCAR</span> ограничивает поток служебных пакетов в процессор маршрутизатора. Рост счётчика <code>Drop</code> по протоколам (ARP, BGP, OSPF, ICMP, LDP) объясняет флапы соседств или потери ответов при пинге самого узла при нормальном транзитном трафике.</p>
+      ${C('Huawei VRP', `
+display cpu-defend statistics
+display cpu-defend configuration`)}
+      <h4>Аппаратное состояние плат и активные аварии</h4>
+      ${C('Huawei VRP', `
+display device
+display alarm active`)}
+      ${N('info', 'Интерпретация', '<p>Высокая загрузка CPU, рост отбросов <span class="term" data-term="CPCAR">CPCAR</span>, активные аварии или сбой линейной платы напрямую влияют на <span class="term" data-term="Management Plane">Management Plane</span> и сигнализацию. Всегда сопоставляйте эти показатели со временем начала инцидента и системным журналом (<code>display logbuffer</code>).</p>')}
+      ${N('warn', 'Зависимость от версии VRP', '<p>Синтаксис просмотра статистики по слотам (например, <code>slot</code> в <code>display cpu-defend statistics</code>) зависит от модели (NE40E / CE / AR) и версии VRP. Сверяйте параметры с Command Reference вашей платформы.</p>')}
+    `],
+    ['Eth-Trunk и резервирование', `
+      <h4>Проверка агрегированного интерфейса</h4>
+      ${C('Huawei VRP', `
+display eth-trunk
+display eth-trunk 1
+display eth-trunk 1 verbose`)}
+      <h4>Контрольные точки</h4>
+      ${UL([
+        'Общий статус <span class="term" data-term="Eth-Trunk">Eth-Trunk</span> (Up/Down) и режим работы (Manual / LACP).',
+        'Список физических портов-участников (<span class="term" data-term="LAG">LAG</span> members) и их индивидуальный статус (Selected / Unselected).',
+        'Согласование LACP (System ID, Key, партнёрские флаги) при динамической агрегации.',
+        'Равномерность балансировки трафика и отсутствие ошибок <span class="term" data-term="CRC">CRC</span> / отбросов на каждом физическом порту.'
+      ])}
+      ${N('info', 'Интерпретация', '<p>Если один из членов <span class="term" data-term="Eth-Trunk">Eth-Trunk</span> перешёл в <code>Unselected</code> или имеет ошибки на физическом уровне (<span class="term" data-term="L1">L1</span>), общая связность сохраняется, но теряется резервирование и у части абонентов/потоков возникают потери из-за перегрузки или битого члена LAG.</p>')}
+    `],
+    ['BFD (быстрое обнаружение отказов)', `
+      <h4>Проверка BFD-сессий</h4>
+      ${C('Huawei VRP', `
+display bfd session all
+display bfd session all verbose`)}
+      <h4>Что проверить</h4>
+      ${UL([
+        'Текущее состояние сессии <span class="term" data-term="BFD">BFD</span> (<code>Up</code> / <code>Down</code> / <code>Init</code>).',
+        'Локальный и удалённый дискриминаторы (Local / Remote Discriminator).',
+        'Согласованные интервалы передачи/приёма и множитель обнаружения (Detect Multiplier).',
+        'Счётчики отправленных и принятых контрольных пакетов и причину последнего падения (Diagnostic).',
+        'Привязку BFD к клиентскому протоколу (OSPF, IS-IS, BGP, статический маршрут или LSP).'
+      ])}
+      ${N('note', 'Зачем проверять BFD', '<p>При срабатывании <span class="term" data-term="BFD">BFD</span> маршрутизатор мгновенно выводит связанный маршрут или соседство из работы, даже если физический линк на порту остаётся в состоянии <code>Up</code> (например, при обрыве на промежуточном транспорте).</p>')}
+    `],
+    ['MPLS, LDP и RSVP-TE', `
+      <h4>Проверка LDP и таблицы меток LSP</h4>
+      ${C('Huawei VRP', `
+display mpls ldp session
+display mpls ldp lsp
+display mpls lsp verbose`)}
+      <h4>Проверка туннелей Traffic Engineering (RSVP-TE)</h4>
+      ${C('Huawei VRP', `
+display mpls te tunnel
+display mpls te tunnel-interface`)}
+      ${N('info', 'Интерпретация', '<p>Для прохождения MPLS-трафика до удалённого <span class="term" data-term="PE">PE</span> необходимы активная сессия <span class="term" data-term="LDP">LDP</span> (или рабочий туннель <span class="term" data-term="RSVP-TE">RSVP-TE</span>) и валидный исходящий <span class="term" data-term="LSP">LSP</span> с назначенной меткой (Out Label) и исходящим интерфейсом.</p>')}
+      ${N('warn', 'Разграничение с проверкой MTU', '<p>Проверку размера кадра и стека меток смотрите в теме ${L('mpls-case', 'диагностики MTU в MPLS L3VPN')}. Здесь оценивается целостность сигнализации и наличие транспортных туннелей в ядре.</p>')}
+    `],
+         ['VRF и VPN (vpn-instance)', `
+      <h4>Проверка параметров VRF</h4>
+      ${C('Huawei VRP', `
+display ip vpn-instance
+display ip vpn-instance verbose
+display ip vpn-instance CUSTOMER-A`)}
+      <h4>Контрольные точки</h4>
+      ${UL([
+        'Существование клиентской <span class="term" data-term="VRF">VRF</span> (<code>vpn-instance</code>) на узле.',
+        'Список физических и логических интерфейсов (подынтерфейсов VLAN), привязанных к данной VRF.',
+        'Совпадение <span class="term" data-term="route-target">Route Target (RT)</span> import и export между площадками клиента.',
+        'Корректность <span class="term" data-term="RD">Route Distinguisher (RD)</span>.',
+        '<span class="term" data-term="Рекурсия next-hop">Рекурсия next-hop</span>: разрешается ли BGP next-hop (loopback удалённого PE) через активный <span class="term" data-term="LSP">LSP</span> в таблицу пересылки (<span class="term" data-term="FIB">FIB</span>).'
+      ])}
+      ${N('warn', 'Разграничение с диагностикой BGP', '<p>Поиск проблем с соседями MP-BGP и фильтрацией префиксов разобран в теме ${L('mpls-bgp', 'Диагностика BGP в MPLS L3VPN')}. Здесь фокус на настройках самой <code>vpn-instance</code> и рекурсивном разрешении маршрута.</p>')}
+    `],
+    ['QoS, политики трафика и очереди', `
+      <h4>Статистика Traffic Policy</h4>
+      ${C('Huawei VRP', `
+display traffic policy statistics
+display traffic policy statistics interface GigabitEthernet0/0/1`)}
+      <h4>Статистика очередей на интерфейсе</h4>
+      ${C('Huawei VRP', `
+display qos queue statistics interface GigabitEthernet0/0/1`)}
+      ${N('info', 'Интерпретация', '<p>Рост счётчиков <code>Discard</code> в очередях <span class="term" data-term="QoS">QoS</span> или срабатывание ограничивающих правил в <code>traffic-policy</code> указывает на превышение выделенной полосы (шейпинг/полисинг) или перегрузку буферов. Сопоставляйте рост отбросов с текущей загрузкой порта и тарифным профилем клиента.</p>')}
+    `],
+    ['Типовые сценарии диагностики', `
+      <h4>Сценарий 1: Высокая загрузка CPU или потери при пинге самого узла</h4>
+      ${OL([
+        'Проверьте общую загрузку процессора (<code>display cpu-usage</code>).',
+        'Проверьте отбросы защиты процессора (<code>display cpu-defend statistics</code>).',
+        'Определите протокол или тип трафика, превышающий порог <span class="term" data-term="CPCAR">CPCAR</span> (например, всплеск ARP, ICMP или BGP).',
+        'Проверьте активные аварии (<code>display alarm active</code>) и системный журнал (<code>display logbuffer</code>).',
+        'Сопоставьте время начала роста нагрузки с изменениями топологии или сетевыми событиями.'
+      ])}
+      <h4>Сценарий 2: Деградация или частичные потери на Eth-Trunk</h4>
+      ${OL([
+        'Проверьте сводное состояние агрегата (<code>display eth-trunk</code>).',
+        'Проверьте статус каждого физического порта-участника и флаги LACP.',
+        'Проверьте счётчики ошибок (<span class="term" data-term="CRC">CRC</span>, drops) на каждом физическом интерфейсе в составе <span class="term" data-term="Eth-Trunk">Eth-Trunk</span>.',
+        'Проверьте состояние <span class="term" data-term="BFD">BFD</span> поверх агрегированного канала, если он настроен.',
+        'Оцените равномерность распределения нагрузки между участниками.'
+      ])}
+      <h4>Сценарий 3: Не работает связность внутри клиентской VRF</h4>
+      ${OL([
+        'Проверьте сессии <span class="term" data-term="LDP">LDP</span> и наличие транспортного <span class="term" data-term="LSP">LSP</span> до удалённого <span class="term" data-term="PE">PE</span>.',
+        'Проверьте статус туннелей <span class="term" data-term="RSVP-TE">RSVP-TE</span>, если транспорт построен на TE.',
+        'Проверьте параметры <span class="term" data-term="VRF">VRF</span>, привязку интерфейса и <span class="term" data-term="route-target">route-target</span> (<code>display ip vpn-instance verbose</code>).',
+        'Проверьте <span class="term" data-term="Рекурсия next-hop">рекурсию next-hop</span> и наличие метки в таблице пересылки (<span class="term" data-term="FIB">FIB</span>).',
+        'При отсутствии префикса перейдите к проверке ${L('mpls-bgp', 'MP-BGP VPNv4')}.'
+      ])}
+    `]
+  ],
+  src: [
+    ['RFC 5880 — Bidirectional Forwarding Detection (BFD)', 'IETF (RFC Editor)', 'https://rfc-editor.org', 'протокол быстрого обнаружения отказов BFD'],
+    ['RFC 3209 — RSVP-TE: Extensions to RSVP for LSP Tunnels', 'IETF (RFC Editor)', 'https://rfc-editor.org', 'сигнализация туннелей MPLS Traffic Engineering'],
+    rfc(4364, 'BGP/MPLS IP Virtual Private Networks (VPNs)'),
+    SRC.huaweiVrp('NE40E / CE / AR Configuration Guide & Command Reference: System Management, Eth-Trunk, BFD, MPLS, VPN, QoS')
+  ]
 });
 
 D({
