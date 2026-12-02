@@ -5720,6 +5720,56 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (hit.length) hit.slice(0, 3).forEach(i => setChapter(chs[i], true));
     else if (chs[0]) setChapter(chs[0], true);
     scroller.scrollTop = 0;
+
+    /* --- Вкладки-фильтры и быстрый поиск для режима «Антипаника» в FAQ --- */
+    if (d.id === 'mpls-faq') {
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;background:#0B1324;border:1px solid var(--line-2);border-radius:10px';
+      bar.innerHTML = `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;flex:1 1 auto" role="tablist">
+          <button type="button" class="vt on" data-faq-tab="all">Все (${chs.length})</button>
+          <button type="button" class="vt" data-faq-tab="urgent">🚨 Срочные сценарии</button>
+          <button type="button" class="vt" data-faq-tab="l2l3">🔍 L2 / L3 / ARP / Оборудование</button>
+          <button type="button" class="vt" data-faq-tab="theory">🧠 Теория MPLS и MTU</button>
+        </div>
+        <input type="search" data-faq-q placeholder="Фильтр вопросов (ARP, флаг D, LTE, PHP, BGP…)" autocomplete="off"
+               style="flex:1 1 220px;min-height:34px;padding:0 10px;background:#060C1C;border:1px solid var(--line-2);border-radius:7px;font-size:13px">
+      `;
+      const chWrap = $('.chapters', scroller);
+      chWrap.parentNode.insertBefore(bar, chWrap);
+
+      let activeTab = 'all';
+      const qInp = $('[data-faq-q]', bar);
+
+      // Функция фильтрации карточек вопросов по выбранной вкладке и поисковой фразе
+      const filterFaq = () => {
+        const q = norm(qInp.value.trim());
+        chs.forEach((ch, idx) => {
+          const title = ch.querySelector('.ch-h').textContent;
+          const bodyText = norm(ch.textContent);
+          let tabOk = true;
+          if (activeTab === 'urgent') tabOk = idx === 0;
+          else if (activeTab === 'l2l3') tabOk = /^\[(Регламент|L2\/L3|MPLS\/BGP)\]/i.test(title);
+          else if (activeTab === 'theory') tabOk = /^\[MTU\/PMTUD\]/i.test(title) || idx === chs.length - 1;
+
+          const qOk = !q || bodyText.includes(q);
+          ch.style.display = (tabOk && qOk) ? '' : 'none';
+          if (q && tabOk && qOk) setChapter(ch, true);
+        });
+      };
+
+      // Переключение вкладок внутри FAQ
+      bar.addEventListener('click', e => {
+        const b = e.target.closest('[data-faq-tab]');
+        if (!b) return;
+        activeTab = b.dataset.faqTab;
+        $$('[data-faq-tab]', bar).forEach(x => x.classList.toggle('on', x === b));
+        filterFaq();
+      });
+
+      // Мгновенный поиск при вводе текста
+      qInp.addEventListener('input', filterFaq);
+    }
   }
 
   function openDoc(id, from, query) {
