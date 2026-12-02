@@ -3133,6 +3133,152 @@ show interface port 10`)}
     SRC.huaweiVrp('команды display vlan, display mac-address, display interface')
   ]
 });
+
+   D({
+  id: 'verification',
+  s: 'mpls',
+  title: 'Проверка результата после устранения неисправности',
+  sum: 'Как подтвердить восстановление услуги: сквозной ping и traceroute в обе стороны, полноразмерные пакеты (1500 байт DF), BGP/MPLS, счётчики ошибок, контроль у клиента и итоговый чек-лист.',
+  kw: ['проверка результата', 'устранение неисправности', 'проблема устранена', 'проверка после работ', 'верификация', 'ping', 'traceroute', 'большие пакеты', 'BGP', 'MPLS', 'CRC', 'drops', 'discards', 'клиент подтвердил', 'закрытие заявки'],
+  ch: [
+    ['Когда проблема считается устранённой', `
+      <h4>Главное правило</h4>
+      <p>Проблема считается устранённой не после одиночного успешного <span class="term" data-term="Ping">ping</span>, а только после подтверждения работы услуги в <b>обоих направлениях</b>, отсутствия роста ошибок и стабильности сигнализации.</p>
+      ${T(['Что проверить', 'Зачем это нужно', 'Критерий успешного результата'], [
+        ['<span class="term" data-term="Ping">Ping</span> в обоих направлениях', 'Базовая IP-связность между площадками', 'Ответы стабильны (серия 50–100 пакетов), потерь 0%'],
+        ['<span class="term" data-term="Traceroute">Traceroute</span> в обоих направлениях', 'Контроль прямого и обратного маршрутов', 'Путь соответствует штатной схеме, нет петель и обрывов'],
+        ['Полноразмерные пакеты и передача файла', 'Проверка <span class="term" data-term="MTU">MTU</span>, <span class="term" data-term="TCP MSS">MSS</span> и <span class="term" data-term="PMTUD">PMTUD</span>', 'Пакеты 1500 байт с DF проходят без потерь; скачивание и загрузка не зависают'],
+        ['<span class="term" data-term="BGP">BGP</span> и <span class="term" data-term="MPLS">MPLS</span>', 'Целостность сигнализации и <span class="term" data-term="Data Plane">Data Plane</span>', 'Сессии <span class="term" data-term="Established">Established</span>, префиксы в <span class="term" data-term="VRF">VRF</span>, <span class="term" data-term="VPN-метка">VPN-метки</span> и <span class="term" data-term="LSP">LSP</span> активны'],
+        ['Счётчики ошибок на портах', 'Физический уровень (<span class="term" data-term="L1">L1</span>) и очереди <span class="term" data-term="QoS">QoS</span>', 'Счётчики <span class="term" data-term="CRC">CRC</span>, <span class="term" data-term="Giants">Giants</span>, <code>drops</code> и <code>discards</code> не растут под нагрузкой'],
+        ['Работа сервиса у клиента (<span class="term" data-term="L7">L7</span>)', 'Итоговое подтверждение работоспособности', 'Клиент подтверждает работу целевого приложения или сервиса']
+      ])}
+      ${N('crit', 'Важно', '<p>Успешный ICMP-ответ малого размера не доказывает, что услуга восстановлена. Обязательно проверяйте полноразмерные пакеты, TCP-передачу, сигнализацию <span class="term" data-term="BGP">BGP</span>/<span class="term" data-term="MPLS">MPLS</span> и работу прикладного сервиса.</p>')}
+    `],
+    ['Базовая проверка (Ping и Traceroute)', `
+      <h4>Сквозная проверка связности в VRF</h4>
+      ${C('Huawei VRP', `
+ping -vpn-instance CUSTOMER-A -a 192.0.2.1 -c 50 198.51.100.10
+tracert -vpn-instance CUSTOMER-A -a 192.0.2.1 198.51.100.10`)}
+      ${C('Cisco IOS XE', `
+ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 repeat 50
+traceroute vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1`)}
+      ${C('Cisco IOS XR', `
+ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 count 50
+traceroute vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1`)}
+      ${C('MikroTik RouterOS', `
+/ping 198.51.100.10 src-address=192.0.2.1 count=50
+/tool traceroute 198.51.100.10 src-address=192.0.2.1`)}
+      ${N('info', 'Порядок проверки', '<p>Выполняйте проверку от начального узла к конечному и в <b>обратном направлении</b>. Сравнивайте вывод трассировки с результатами, снятыми до устранения неисправности.</p>')}
+    `],
+    ['Проверка больших пакетов и MTU', `
+      <h4>Зачем нужна проверка с флагом DF</h4>
+      <p>Если проблема была связана с <span class="term" data-term="MTU">MTU</span>, <span class="term" data-term="TCP MSS">MSS</span> или <span class="term" data-term="PMTUD">PMTUD</span>, успешный ping стандартного размера (64 байта) не подтверждает восстановление. Необходимо проверить прохождение IP-пакета размером <b>1500 байт</b> с запретом фрагментации и реальную передачу данных.</p>
+      ${C('Windows', `
+ping -f -l 1472 -n 20 198.51.100.10`)}
+      ${C('Linux', `
+ping -M do -s 1472 -c 20 198.51.100.10`)}
+      ${C('Huawei VRP', `
+ping -vpn-instance CUSTOMER-A -f -s 1472 -c 20 198.51.100.10`)}
+      ${C('Cisco IOS XE', `
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 20`)}
+      ${C('Cisco IOS XR', `
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 donnotfrag count 20`)}
+      ${C('MikroTik RouterOS', `
+/ping 198.51.100.10 src-address=192.0.2.1 size=1500 do-not-fragment count=20`)}
+      ${N('warn', 'Не путайте единицы измерения размера', '<p>Отказ ping размером более 1500 байт с DF при клиентском IP MTU 1500 не является неисправностью. Для проверки используйте IP-пакет 1500 байт: <b>1472 байта</b> данных ICMP + 20 байт IP + 8 байт ICMP (в Windows, Linux и Huawei VRP задаётся <code>1472</code>, в Cisco и MikroTik — <code>1500</code>).</p>')}
+    `],
+    ['Проверка BGP, VRF и MPLS', `
+      <h4>Когда выполнять эту проверку</h4>
+      ${UL([
+        'Если сбой был связан с падением или перестроением сессий <span class="term" data-term="BGP">BGP</span>.',
+        'Если префикс отсутствовал в таблице маршрутизации <span class="term" data-term="VRF">VRF</span> или в <span class="term" data-term="FIB">FIB</span>.',
+        'Если отсутствовала <span class="term" data-term="VPN-метка">VPN-метка</span> или транспортный <span class="term" data-term="LSP">LSP</span>.',
+        'Если вносились изменения в <span class="term" data-term="route-target">route-target</span>, <span class="term" data-term="route-policy">route-policy</span> или <span class="term" data-term="BFD">BFD</span>.'
+      ])}
+      ${C('Huawei VRP', `
+display bgp vpnv4 vpn-instance CUSTOMER-A routing-table
+display bgp vpnv4 all routing-table label
+display mpls ldp session
+display mpls lsp verbose`)}
+      ${C('Cisco IOS XE', `
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show bgp vpnv4 unicast vrf CUSTOMER-A labels
+show mpls ldp neighbor
+show mpls forwarding-table`)}
+      ${C('Cisco IOS XR', `
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show mpls ldp neighbor brief
+show mpls forwarding`)}
+      ${N('info', 'Критерий корректной работы', '<p>Сессия <span class="term" data-term="MP-BGP">MP-BGP</span> в состоянии <span class="term" data-term="Established">Established</span>, клиентский маршрут присутствует в VRF и <span class="term" data-term="FIB">FIB</span>, назначена актуальная <span class="term" data-term="VPN-метка">VPN-метка</span>, транспортный <span class="term" data-term="LSP">LSP</span> активен, а трафик проходит в обе стороны.</p>')}
+    `],
+    ['Проверка счётчиков ошибок на интерфейсах', `
+      <h4>Когда выполнять эту проверку</h4>
+      ${UL([
+        'Если проблема была связана с физическим уровнем (<span class="term" data-term="L1">L1</span>) или согласованием скорости/<span class="term" data-term="Duplex">duplex</span>.',
+        'Если выполнялась замена патч-корда, оптического модуля <span class="term" data-term="SFP">SFP</span> или переключение порта.',
+        'Если фиксировались ошибки <span class="term" data-term="CRC">CRC</span>, <span class="term" data-term="Giants">Giants</span>, <code>drops</code> или <code>discards</code>.',
+        'Если изменялся <span class="term" data-term="MTU">MTU</span> или настройки <span class="term" data-term="Eth-Trunk">Eth-Trunk</span> / <span class="term" data-term="LAG">LAG</span>.'
+      ])}
+      ${C('Huawei VRP', `
+display interface GigabitEthernet0/0/1
+display interface GigabitEthernet0/0/1 | include error|CRC|Giants|drop|discard`)}
+      ${C('Cisco IOS XE', `
+show interfaces GigabitEthernet0/0/1
+show interfaces counters errors`)}
+      ${C('Cisco IOS XR', `
+show interfaces TenGigE0/0/0/1`)}
+      ${C('Raisecom', `
+show interface port 10`)}
+      ${N('warn', 'Интерпретация счётчиков', '<p>Отсутствие роста ошибок в течение 10–15 минут под рабочей нагрузкой подтверждает исправность канала, но не заменяет проверку прикладного сервиса. Всегда сравнивайте счётчики в динамике (до и после нагрузочного теста).</p>')}
+    `],
+    ['Проверка на стороне клиента и наблюдение', `
+      <h4>Что запросить у клиента или смежного подразделения</h4>
+      ${UL([
+        'Подтверждение восстановления доступа к целевому сервису (веб-ресурсы, CRM, корпоративный VPN, телефония, обмен файлами).',
+        'Результат скачивания и загрузки файла в обоих направлениях (если исходная жалоба касалась скорости или обрывов при передаче).',
+        'Наблюдение за стабильностью канала в течение контрольного времени (особенно при плавающих или вечерних проблемах).'
+      ])}
+      ${N('note', 'Практика закрытия плавающих инцидентов', '<p>Если неисправность носила периодический характер (кратковременные обрывы, <span class="term" data-term="флапы">флапы</span> порта или деградация в часы пик), поставьте тикет на контроль и сверьте графики мониторинга и счётчики ошибок через несколько часов или сутки.</p>')}
+    `],
+        ['Чек-лист «Точка невозврата» (перед закрытием заявки)', `
+      <h4>Обязательный контроль перед завершением работ</h4>
+      ${K([
+        '<b>Конфигурация сохранена в энергонезависимую память:</b> выполнена команда <code>save</code> (Huawei VRP), <code>write memory</code> / <code>copy running-config startup-config</code> (Cisco IOS XE) или <code>commit</code> (Cisco IOS XR) — чтобы сервис не упал после первой перезагрузки по питанию.',
+        '<b>Временные диагностические правки удалены:</b> отключены <code>debug</code>/<code>terminal monitor</code>, убраны временные тестовые ACL, статические маршруты или заниженные значения MTU.',
+        '<b>Мониторинг в норме:</b> система мониторинга (Zabbix / Grafana / система аварий) видит узел и интерфейс в статусе <code>OK / UP</code>, активных аварий нет.',
+        '<b>Сквозная проверка выполнена:</b> ping 1500 байт (DF) и трассировка в обе стороны успешны, счётчики ошибок (CRC, Giants, drops) не растут.',
+        '<b>Подтверждение получено:</b> клиент подтвердил работу целевого сервиса (<span class="term" data-term="L7">L7</span>), а не только наличие ICMP.'
+      ])}
+      ${N('ok', 'Готовность к закрытию', '<p>Когда все пункты «Точки невозврата» выполнены, сформируйте структурированный итог для заявки с помощью конструктора ниже.</p>')}
+    `],
+    ['Генератор финального отчёта в тикет', `
+      <h4>Конструктор итогового комментария</h4>
+      <p>Отметьте выполненные при закрытии проверки и нажмите кнопку, чтобы скопировать готовый отчёт в буфер обмена:</p>
+      <div class="ticket-gen" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:14px;margin:10px 0">
+        <ul class="chk" style="margin-bottom:12px">
+          <li><label><input type="checkbox" data-tg="линк UP (1000/Full), ошибок на порту нет" checked><span>Линк UP (скорость/дуплекс в норме), счётчики ошибок (CRC/drops) не растут</span></label></li>
+          <li><label><input type="checkbox" data-tg="MAC и ARP клиента (флаг D) получены в целевом VLAN/VRF" checked><span>MAC-адрес и динамический ARP клиента (флаг D) получены в целевом VLAN/VRF</span></label></li>
+          <li><label><input type="checkbox" data-tg="контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь" checked><span>Контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь</span></label></li>
+          <li><label><input type="checkbox" data-tg="сессии BGP/MPLS и метки в FIB проверены"><span>Сессии BGP/MPLS и стек меток в FIB проверены и стабильны</span></label></li>
+          <li><label><input type="checkbox" data-tg="конфигурация сохранена (save/wr), временные настройки удалены" checked><span>Конфигурация сохранена (save / write memory), временные настройки удалены</span></label></li>
+          <li><label><input type="checkbox" data-tg="мониторинг в норме, работа сервиса подтверждена клиентом" checked><span>Мониторинг в статусе OK/UP, работа сервиса подтверждена клиентом</span></label></li>
+        </ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn-primary" data-tg-copy style="min-height:38px;padding:0 16px;font-size:13px">Скопировать итог для заявки</button>
+          <span class="muted" data-tg-preview style="font-size:12.5px"></span>
+        </div>
+      </div>
+    `]
+  ],
+  src: [
+    rfc(792, 'проверка IP-доступности с помощью ICMP Echo Request / Echo Reply'),
+    rfc(1191, 'проверка прохождения пакетов максимального размера с флагом DF (PMTUD)'),
+    rfc(6349, 'методика контрольного замера пропускной способности TCP после работ'),
+    rfc(8029, 'проверка плоскости передачи данных MPLS (LSP ping/traceroute)'),
+    SRC.huaweiVrp('команды верификации интерфейсов, VRF, BGP VPNv4, MPLS LSP и сохранения конфигурации (save)'),
+    SRC.ciscoPmtud('контроль прохождения пакетов 1500 байт и работы TCP после устранения проблем MTU')
+  ]
+});
    
 D({
   id: 'mpls-faq', s: 'mpls', faq: true,
@@ -5392,6 +5538,31 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   // API для инструментов
   window.NCX = { $, $$, icon, escHtml, copyText, toast, store, renderCmdCards, enhance, openDoc, openTool, docById, secById, examples: EXAMPLES, cmdBlock };
   window.NC = { search, openDoc, openTool, closeDoc: closeModal, closeModal };
+
+  /* --- Обработчик «Генератора финального отчёта в тикет» (тема verification) --- */
+  document.addEventListener('click', async e => {
+    // Проверяем, что клик был именно по кнопке «Скопировать итог для заявки»
+    const btn = e.target.closest('[data-tg-copy]');
+    if (!btn) return;
+
+    // Находим родительский контейнер генератора и собираем текст из всех отмеченных галочек
+    const box = btn.closest('.ticket-gen');
+    const items = $$('input[data-tg]:checked', box).map(i => i.dataset.tg);
+
+    // Формируем единую строку итогового комментария для закрытия заявки
+    const report = items.length
+      ? 'Диагностика завершена. Услуга восстановлена: ' + items.join(', ') + '.'
+      : 'Диагностика завершена. Услуга восстановлена, мониторинг в норме.';
+
+    // Копируем сформированный отчёт в буфер обмена и выводим превью рядом с кнопкой
+    const ok = await copyText(report);
+    const prev = $('[data-tg-preview]', box);
+    if (prev) prev.textContent = report;
+
+    // Показываем всплывающее уведомление о результате копирования
+    toast(ok ? 'Отчёт для заявки скопирован в буфер обмена' : 'Не удалось скопировать текст');
+  });
+   
   route();
 })();
 
