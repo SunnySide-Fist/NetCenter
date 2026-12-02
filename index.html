@@ -3288,29 +3288,273 @@ show interface port 10`)}
    
 D({
   id: 'mpls-faq', s: 'mpls', faq: true,
-  title: 'Возможные вопросы инженера: MPLS L3VPN и MTU',
-  sum: 'Ответы на распространённые технические вопросы по MPLS, MTU, PMTUD и MSS — для инженеров всех уровней.',
-  kw: ['вопросы', 'FAQ', 'частые вопросы', 'почему ping проходит', 'эффективный MTU', 'сколько байт метка', 'оба направления'],
+  title: 'Возможные вопросы инженера: MPLS L3VPN, L2/L3 и диагностика (FAQ)',
+  sum: 'Режим «Антипаника»: быстрый старт по симптомам, практические вопросы по L2/L3, ARP (флаги I/D), авто-телнету, MikroTik LTE, BGP и глубокая теория MPLS/MTU.',
+  kw: ['вопросы', 'FAQ', 'частые вопросы', 'антипаника', 'симптомы', 'авто-телнет', 'asr_ppp', 'ARP', 'флаг I', 'флаг D', 'сторонний оператор', 'Bridge', 'MikroTik', 'LTE', 'RSRP', 'SINR', 'Raisecom', 'Eltex', 'SNR', 'почему ping проходит', 'эффективный MTU', 'сколько байт метка', 'оба направления', 'PHP', 'PMTUD', 'MSS'],
   ch: [
-    ['Почему пакет размером 1500 байт может не проходить через MPLS?', '<p>Потому что в ядре к нему добавляется стек меток: в L3VPN — две метки по 4 байта, итого 1508 байт. Если хотя бы один канал или промежуточное L2-устройство ограничено полезной нагрузкой 1500 байт, такой пакет отбрасывается. IP-пакеты до 1492 байт при этом проходят.</p>'],
-    ['Сколько байт занимает одна MPLS-метка?', '<p>4 байта (32 бита): 20 бит — значение метки, 3 бита — Traffic Class, 1 бит — признак дна стека, 8 бит — TTL (RFC 3032).</p>'],
-    ['Чем отличается IP MTU от MPLS MTU?', '<p>IP MTU ограничивает размер IP-пакета без меток и определяет фрагментацию/ICMP. MPLS MTU ограничивает размер помеченного пакета (IP + стек меток). Для L3VPN MPLS MTU ядра должен быть не меньше IP MTU клиента + 4 × число меток.</p>'],
-    ['Как определить эффективный MTU пути?', '<p>Ping с установленным DF и перебором размера между конечными точками в обе стороны; для ядра — MPLS LSP ping с параметром sweep и <code>traceroute mpls</code> (MRU по узлам на Cisco). Эффективный MTU — максимальный размер, проходящий без потерь в обоих направлениях по всем путям ECMP/LAG.</p>'],
-    ['Почему ping проходит, а загрузка файлов нет?', '<p>Стандартный ping использует маленькие пакеты (обычно 64–100 байт). Загрузка файла использует полноразмерные TCP-сегменты (IP 1500). Если путь не пропускает полноразмерные пакеты и PMTUD не срабатывает, передача останавливается.</p>'],
-    ['Что такое PMTUD Black Hole?', '<p>Ситуация, когда большие пакеты с DF отбрасываются, а отправитель не получает ICMP Fragmentation Needed (отброс на L2, фильтрация ICMP, ограничение скорости ICMP). Соединение устанавливается, но передача данных зависает (RFC 2923).</p>'],
-    ['В каких случаях применяется TCP MSS Clamping?', '<p>Когда вместимость пути меньше 1500 и устранить это быстро нельзя, а также при туннелях (GRE, IPsec, PPPoE) и при ненадёжной доставке ICMP. Метод действует только для TCP и не устраняет причину.</p>'],
-    ['Почему увеличение MTU только на PE1 может не решить проблему?', '<p>Пакет отбрасывается на устройстве с наименьшей вместимостью: на P-маршрутизаторе, на соседнем конце канала или на L2-транзите. Кроме того, обратное направление начинается на PE2. MTU выравнивается на обоих концах каждого канала и на транзите.</p>'],
-    ['Как обнаружить потери пакетов на промежуточном маршрутизаторе?', '<p>Сбросить счётчики на интерфейсах пути, отправить известное число больших пакетов и сравнить прирост giants/drops/CRC. Использовать LSP ping/traceroute к loopback промежуточных узлов. На Cisco — MRU в <code>traceroute mpls</code> и в <code>show mpls forwarding-table … detail</code>.</p>'],
-    ['Почему важно проверять оба направления передачи?', '<p>LSP однонаправленны: путь PE1→PE2 и PE2→PE1 может проходить через разные узлы и каналы, а MTU интерфейсов может различаться. При скачивании большие пакеты идут от сервера к клиенту — именно это направление нужно проверить в первую очередь.</p>'],
-    ['Почему ping с DF размером 1600 байт не проходит — это неисправность?', '<p>Нет. Клиентский IP MTU сервиса — 1500 байт; пакет 1600 с DF не может даже покинуть интерфейс хоста или CE. Корректный тест — 1500 байт IP с DF.</p>'],
-    ['Что такое PHP и как он влияет на MTU?', '<p>Penultimate Hop Popping: предпоследний LSR снимает транспортную метку, если egress PE объявил Implicit NULL. На последнем участке в L3VPN остаётся одна метка (1504 байта). Если используется Explicit NULL, меток две (1508).</p>'],
-    ['Почему проблема появилась после аварии на основном канале?', '<p>Резервный путь может проходить через каналы с меньшим MTU или через обходной туннель FRR, добавляющий ещё одну метку. Проверяйте MTU на всех возможных путях, а не только на основном.</p>'],
-    ['Можно ли решить проблему фрагментацией в ядре?', '<p>P-маршрутизаторы не фрагментируют пакеты VPN надёжно и не являются местом для этого; пакеты клиентов часто имеют DF. Фрагментация увеличивает нагрузку и задержки. Правильное решение — достаточный MTU ядра.</p>'],
-    ['Какое значение MTU ядра рекомендуется?', '<p>Не меньше 1500 + 4 × максимальное число меток + запас под теги и L2VPN. Распространённая практика — jumbo-кадры (9000–9216), если они поддерживаются всем оборудованием пути, включая транзит.</p>'],
-    ['Почему у части пользователей всё работает, а у части нет?', '<p>Вероятны ECMP или LAG: потоки распределяются по хешу, и только часть из них попадает на путь или член агрегата с недостаточным MTU или ошибками. Проверьте каждый путь и каждый член LAG.</p>'],
-    ['Влияет ли MTU на LDP и BGP?', '<p>Сессии LDP и BGP работают по TCP и адаптируются по MSS, поэтому обычно устанавливаются. Однако при недостаточном MTU могут не проходить крупные обновления BGP, если PMTUD нарушен. Первыми при изменении MTU обычно страдают OSPF и IS-IS.</p>']
+    ['🚨 Срочные сценарии: Быстрый старт за 10 секунд', `
+      <p>Выберите симптом из заявки, чтобы сразу получить первичные шаги и перейти в нужную тему или инструмент диагностики:</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin:12px 0">
+        <div style="background:#0B1324;border:1px solid rgba(229,96,79,.45);border-left:4px solid #E5604F;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Услуга полностью лежит / не пингуется</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> 1) Зайдите на узел по авто-телнету → 2) Проверьте ARP (есть ли динамический флаг <code>D</code>?) → 3) Если <code>D</code> нет, ищите MAC на порту доступа или стыке оператора.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="mpls-channel">→ Диагностика канала</a>
+            <a class="tool" href="#" data-doc="troubleshooting-method">→ Методология L1–L7</a>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(229,162,58,.45);border-left:4px solid #E5A23A;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🟡 Пинг идёт, сайты открываются, а 1С / файлы висят</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Классический <span class="term" data-term="PMTUD Black Hole">PMTUD Black Hole</span> или ограничение <span class="term" data-term="MTU">MTU</span> на метках MPLS. Проверьте <code>ping</code> с DF-битом (1500 байт) в обе стороны.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="mpls-case">→ Кейс MTU</a>
+            <button class="tool" type="button" data-tool="console" data-arg="mpls:l3vpn">Пульт MPLS</button>
+            <button class="tool" type="button" data-tool="calc" data-arg="mtu">Калькулятор</button>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(229,96,79,.45);border-left:4px solid #E5604F;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Не заходит на узел по авто-телнету / asr_ppp</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Не пускает на узел агрегации — проблема на транспорте. Не заходит на клиентский MikroTik через <code>telnet /vrf</code> — проверьте ARP (<code>D</code>) на шлюзе PE.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="mpls-channel">→ Подключение и VRF</a>
+            <button class="tool" type="button" data-open-verify="mpls-faq">Конструктор возврата</button>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(229,162,58,.45);border-left:4px solid #E5A23A;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🟠 У клиента MikroTik на LTE — тормозит / обрывы</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Снимите радиометрики <code>/interface lte monitor lte1 once</code> (норма: RSRP &gt; −95 дБм, SINR &gt; +10 дБ) и проверьте активный маршрут по умолчанию.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="mikrotik-basics">→ MikroTik RouterOS</a>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(67,137,245,.45);border-left:4px solid #4389F5;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Канал L2 (код S) — нет связности между точками</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Маршрутизации и ARP на PE нет. Ищите MAC-адреса клиента на портах <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span> (Raisecom / Eltex / SNR) и проверяйте теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="l2-diagnostics">→ Диагностика L2</a>
+            <a class="tool" href="#" data-doc="raisecom-basics">→ Raisecom</a>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(139,124,246,.45);border-left:4px solid #8B7CF6;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🟣 В заявке сторонний оператор — что делать?</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Проверьте линк и флаг <code>D</code> в ARP на нашем стыке. Если <code>D</code> нет — зафиксируйте MAC, VLAN, время проверки и передайте тикет оператору.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <a class="tool" href="#" data-doc="troubleshooting-method">→ Стык с оператором</a>
+            <button class="tool" type="button" data-open-verify="mpls-faq">Шаблон запроса</button>
+          </div>
+        </div>
+      </div>
+      ${N('info', 'Разбор непонятных счётчиков интерфейса', '<p>Если вы сняли вывод <code>display interface</code> или <code>show interfaces</code> и видите ненулевые счётчики (<code>CRC</code>, <code>Giants</code>, <code>drops</code>, <code>Half-duplex</code>) — вставьте текст в <button class="tool inline-tool" type="button" data-tool="analyzer">Log &amp; Metric Analyzer</button>, он автоматически подсветит аномалии и подскажет причину.</p>')}
+    `],
+
+    /* --- Группа 1: Регламент, услуги и первичная проверка --- */
+    ['[Регламент] Оборудование не открывается по авто-телнету или через asr_ppp — в чём причина?', `
+      <p><b>Суть:</b> Недоступность узла оператора указывает на проблему в сети управления или на транспорте, а недоступность клиентского CE через VRF — на обрыв «последней мили» до клиента.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Cisco ASR', `
+// Проверьте, изучен ли динамический ARP (флаг D) клиента на шлюзе PE:
+display arp vpn-instance CUSTOMER-A
+// или на Cisco IOS XE / XR:
+show ip arp vrf CUSTOMER-A`)}
+      <p>Если на PE в выводе ARP виден только собственный IP шлюза (флаг <code>I</code>), а динамической записи клиента (<code>D</code>) нет — сессия <code>telnet &lt;IP&gt; /vrf</code> до MikroTik клиента не установится, пока не будет восстановлен физический и канальный уровень до CE.</p>
+      <p><a class="tool" href="#" data-doc="mpls-channel">→ Открыть тему: Диагностика канала и доступности</a> <button class="tool" type="button" data-open-verify="mpls-faq">→ Оформить возврат / уточнение</button></p>
+    `],
+    ['[Регламент] Когда заявку нужно сразу передавать на проверку стороннему оператору?', `
+      <p><b>Суть:</b> Если «последняя миля» организована через арендованный канал, наш стыковой порт в состоянии UP, но за ним отсутствует MAC и динамический ARP клиента (<code>D</code>), первичная проверка запрашивается у стороннего оператора.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Raisecom', `
+// Убедитесь, что наш стыковой порт UP и без ошибок CRC, а MAC клиента отсутствует:
+display interface GigabitEthernet0/0/1
+display mac-address vlan 2502
+display arp vpn-instance CUSTOMER-A`)}
+      <p>Зафиксируйте идентификатор канала/договора, VLAN стыка, MAC-адрес оборудования клиента (если известен), время проверки и результаты <code>ping</code> — после этого формируйте обращение оператору.</p>
+      <p><a class="tool" href="#" data-doc="troubleshooting-method">→ Открыть тему: Методология локализации проблемы</a> <button class="tool" type="button" data-open-verify="mpls-faq">→ Сформировать текст для тикета</button></p>
+    `],
+     /* --- Группа 2: Диагностика L2 / L3 и доступ --- */
+    ['[L2/L3] В ARP-таблице есть флаг I, но нет флага D — что это значит?', `
+      <p><b>Суть:</b> Флаг <code>I</code> (Interface) — это собственный IP-адрес шлюза компании на PE, а отсутствие <code>D</code> (Dynamic) означает, что маршрутизатор не получает ARP-ответов от оборудования клиента.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP', `
+display arp vpn-instance CUSTOMER-A
+display mac-address vlan 2502`)}
+      <p>Наличие <code>I</code> подтверждает только то, что L3-подынтерфейс на PE поднят. Причину отсутствия <code>D</code> ищите на уровне L1/L2: выключено питание <span class="term" data-term="CE">CE</span>, отсоединён патч-корд или неверно прописан <span class="term" data-term="VLAN">VLAN</span> на коммутаторе доступа (<span class="term" data-term="Eltex">Eltex</span> / <span class="term" data-term="SNR">SNR</span> / <span class="term" data-term="Raisecom">Raisecom</span>).</p>
+      <p><a class="tool" href="#" data-doc="mpls-channel">→ Открыть тему: Диагностика канала</a> <a class="tool" href="#" data-doc="access-equipment">→ Оборудование доступа (Eltex/SNR/Raisecom)</a></p>
+    `],
+    ['[L2/L3] Как понять по выводам CLI, что за маршрутизатором Cisco стоит коммутатор Huawei или демаркатор Raisecom (стык L3 → L2)?', `
+      <p><b>Суть:</b> На L3-маршрутизаторе (Cisco ASR) виден IP/ARP в VRF на VLAN-подынтерфейсе, а на транзитном L2-коммутаторе (Huawei / Raisecom) клиентский MAC-адрес светится между магистральным (NNI) и абонентским (UNI) портами.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Cisco IOS XE / Raisecom', `
+// 1. На Cisco ASR смотрим сабинтерфейс и MAC-адрес в VRF:
+show ip arp vrf CUSTOMER-A
+// 2. На демаркаторе Raisecom проверяем порт UNI и VLAN:
+show mac-address-table l2-address vlan 2502`)}
+      <p>Если на Cisco ASR в <code>show ip arp vrf</code> запись висит в статусе <code>Incomplete</code>, идите по цепочке вниз на агрегацию Huawei (<code>display mac-address vlan ...</code>) и демаркатор Raisecom / Eltex / SNR — там вы увидите, на каком порту обрывается изучение MAC.</p>
+      <p><a class="tool" href="#" data-doc="troubleshooting-method">→ Открыть тему: Методология локализации</a> <a class="tool" href="#" data-doc="raisecom-basics">→ Raisecom: базовая диагностика</a></p>
+    `],
+    ['[L2/L3] Как быстро найти нужный Bridge и порт клиента на MikroTik RouterOS?', `
+      <p><b>Суть:</b> В RouterOS таблица коммутации привязана к конкретному интерфейсу Bridge, поэтому нужно сопоставить список портов моста и таблицу изученных хостов (<code>host</code>).</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('MikroTik RouterOS', `
+/interface bridge port print
+/interface bridge host print
+/interface bridge vlan print detail`)}
+      <p>В выводе <code>/interface bridge host print</code> найдите MAC-адрес устройства клиента и посмотрите столбец <code>ON-INTERFACE</code> — он покажет точный физический порт (например, <code>ether2</code>), через который подключён абонент.</p>
+      <p><a class="tool" href="#" data-doc="l2-diagnostics">→ Открыть тему: Диагностика L2 и Bridge</a> <a class="tool" href="#" data-doc="mikrotik-basics">→ MikroTik RouterOS</a></p>
+    `],
+    ['[L2/L3] Какие значения сигнала LTE на MikroTik считать нормой, а при каких услуга будет деградировать?', `
+      <p><b>Суть:</b> Для стабильной работы LTE уровень полезного сигнала <span class="term" data-term="RSRP">RSRP</span> должен быть лучше −100 дБм, а отношение сигнал/шум <span class="term" data-term="SINR">SINR</span> — выше 0 дБ (оптимально &gt; +10 дБ).</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('MikroTik RouterOS', `
+/interface lte monitor lte1 once
+/ip route print detail where dst-address=0.0.0.0/0`)}
+      <p>Ориентиры: <b>RSRP</b> выше −80 дБм — отлично, −80…−100 дБм — норма, ниже −110 дБм — слабый сигнал; <b>SINR</b> выше +13 дБ — чистый эфир, ниже 0 дБ — сильные помехи и потери. Также проверьте, что <span class="term" data-term="MTU">MTU</span> LTE-интерфейса согласован через <span class="term" data-term="MSS Clamping">MSS Clamping</span>.</p>
+      <p><a class="tool" href="#" data-doc="mikrotik-basics">→ Открыть тему: MikroTik RouterOS (раздел LTE)</a></p>
+    `],
+
+    /* --- Группа 3: MPLS L3VPN и маршрутизация --- */
+    ['[MPLS/BGP] BGP-соседство в статусе Established, но маршрута в клиентской VRF нет — где искать?', `
+      <p><b>Суть:</b> Статус <span class="term" data-term="Established">Established</span> подтверждает только работу TCP/179; отсутствие префикса в VRF связано с несовпадением <span class="term" data-term="route-target">Route Target (RT)</span>, фильтрами или недостижимым next-hop.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Cisco IOS XE', `
+// Huawei VRP: проверка RT в VRF и маршрутов VPNv4
+display ip vpn-instance verbose CUSTOMER-A
+display bgp vpnv4 vpn-instance CUSTOMER-A routing-table
+// Cisco IOS XE: проверка импорта и FIB (CEF)
+show bgp vpnv4 unicast vrf CUSTOMER-A
+show ip cef vrf CUSTOMER-A 10.20.0.0 255.255.255.0 detail`)}
+      <p>Сверьте <code>RT export</code> на передающем PE и <code>RT import</code> на принимающем PE, проверьте политики (<code>route-policy</code> / <code>route-map</code>), а также наличие активного транспортного <span class="term" data-term="LSP">LSP</span> до next-hop удалённого PE.</p>
+      <p><a class="tool" href="#" data-doc="mpls-bgp">→ Открыть тему: Диагностика BGP в MPLS L3VPN</a> <a class="tool" href="#" data-doc="huawei-vrp-advanced">→ Huawei VRP: ядро и BNG/PE</a></p>
+    `],
+    ['[MPLS/BGP] Влияет ли MTU на сессии LDP и BGP?', `
+      <p><b>Суть:</b> Сессии LDP и BGP работают поверх TCP и обычно поднимаются, но при нарушенном PMTUD крупные обновления BGP могут зависать, а соседства OSPF/IS-IS разрываются сразу.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Cisco IOS XE', `
+display ospf peer brief
+display mpls ldp session
+// Cisco:
+show ip ospf neighbor
+show mpls ldp neighbor`)}
+      <p>Первыми при несовпадении MTU страдают IGP-протоколы: OSPF зависает в состоянии <code>EXSTART/EXCHANGE</code> (RFC 2328), а IS-IS не поднимает соседство из-за дополнения Hello-пакетов до полного размера MTU.</p>
+      <p><a class="tool" href="#" data-doc="mpls-bgp">→ Диагностика BGP</a> <a class="tool" href="#" data-doc="mpls-mtu">→ MTU, MSS и PMTUD</a></p>
+    `],
+
+    /* --- Группа 4: MTU, MSS и PMTUD --- */
+    ['[MTU/PMTUD] Почему пакет размером 1500 байт может не проходить через MPLS?', `
+      <p><b>Суть:</b> В MPLS L3VPN к IP-пакету 1500 байт добавляются две метки по 4 байта (итого 1508 байт), и любой участок с ограничением 1500 байт отбрасывает такой кадр.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Cisco IOS XE', `
+// Проверка порога: 1500 не пройдёт, 1492 пройдёт
+ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10
+ping -vpn-instance CUSTOMER-A -f -s 1464 -c 5 198.51.100.10`)}
+      <p><a class="tool" href="#" data-doc="mpls-case">→ Открыть Кейс MTU</a> <button class="tool" type="button" data-tool="calc" data-arg="mtu">→ Рассчитать стек в калькуляторе</button></p>
+    `],
+    ['[MTU/PMTUD] Сколько байт занимает одна MPLS-метка?', `
+      <p><b>Суть:</b> Одна запись стека MPLS занимает ровно <b>4 байта</b> (32 бита) согласно RFC 3032.</p>
+      <p>Структура метки: 20 бит — Label (номер метки), 3 бита — Traffic Class (QoS), 1 бит — S (признак дна стека), 8 бит — TTL. Каждая дополнительная метка в стеке требует +4 байта к транспортному MTU.</p>
+      <p><a class="tool" href="#" data-doc="mpls-basics">→ Базовые понятия MPLS</a> <button class="tool" type="button" data-tool="calc" data-arg="mtu">→ Калькулятор MPLS MTU</button></p>
+    `],
+    ['[MTU/PMTUD] Чем отличается IP MTU от MPLS MTU?', `
+      <p><b>Суть:</b> <code>IP MTU</code> ограничивает размер чистого IP-пакета до наложения меток, а <code>MPLS MTU</code> — максимальный размер пакета вместе со всем стеком меток.</p>
+      <p>Для клиентского IP MTU 1500 байт в L3VPN (2 метки) значение MPLS MTU на интерфейсах ядра должно быть не меньше <b>1508 байт</b> (а с запасом под TE/FRR — 1600 или 9000 байт).</p>
+      <p><a class="tool" href="#" data-doc="mpls-mtu">→ Открыть тему: MTU, MSS и PMTUD</a></p>
+    `],
+    ['[MTU/PMTUD] Как определить эффективный MTU пути?', `
+      <p><b>Суть:</b> Эффективный MTU определяется перебором размеров <code>ping</code> с запретом фрагментации (DF) в обе стороны, а в ядре MPLS — через <code>LSP ping sweep</code> и <code>traceroute mpls</code>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Cisco IOS XE / Huawei VRP', `
+// Cisco: перебор размера в ядре и просмотр MRU каждого узла
+ping mpls ipv4 10.255.0.2/32 sweep 1480 1520 4
+traceroute mpls ipv4 10.255.0.2/32
+// Huawei VRP:
+ping lsp -c 3 -s 1500 ip 10.255.0.2 32`)}
+      <p><button class="tool" type="button" data-tool="scripts" data-arg="nc_pmtud">→ Скрипт nc_pmtud.py (автопоиск MTU)</button> <a class="tool" href="#" data-doc="mpls-mtu">→ Подробнее в теме MTU</a></p>
+    `],
+    ['[MTU/PMTUD] Почему ping проходит, а загрузка файлов или 1С нет?', `
+      <p><b>Суть:</b> Обычный ping отправляет маленькие пакеты (64–100 байт), которые свободно проходят через узкое место, а загрузка файлов формирует полноразмерные сегменты 1500 байт.</p>
+      <p>Если путь ограничен 1500 байтами с учётом меток MPLS, а механизм PMTUD не срабатывает, TCP-сессия устанавливается, но передача данных намертво зависает.</p>
+      <p><a class="tool" href="#" data-doc="mpls-case">→ Пошаговое решение в Кейсе MTU</a> <button class="tool" type="button" data-tool="console" data-arg="mpls:l3vpn">→ Проверить в Engineering Console</button></p>
+    `],
+     ['[MTU/PMTUD] Что такое PMTUD Black Hole?', `
+      <p><b>Суть:</b> Ситуация, когда крупные пакеты с флагом DF отбрасываются на пути, но отправитель не получает сообщение <code>ICMP Fragmentation Needed</code> (Type 3, Code 4).</p>
+      <p>Чаще всего это происходит при отбросе кадров на L2-коммутаторе (который не умеет генерировать ICMP) или при блокировке ICMP на межсетевом экране. Отправитель продолжает слать пакеты 1500 байт, и соединение зависает.</p>
+      <p><a class="tool" href="#" data-doc="mpls-mtu">→ Открыть тему: MTU, MSS и PMTUD</a></p>
+    `],
+    ['[MTU/PMTUD] В каких случаях применяется TCP MSS Clamping?', `
+      <p><b>Суть:</b> Когда вместимость транспортного участка меньше 1508 байт и быстро увеличить MTU на оборудовании невозможно (например, на арендованном канале).</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Cisco IOS XE / Huawei AR', `
+// Cisco (на клиентском интерфейсе CE или PE):
+ip tcp adjust-mss 1452
+// Huawei AR:
+tcp adjust-mss 1452`)}
+      <p>MSS Clamping уменьшает размер данных в TCP SYN до 1452 байт (IP-пакет 1492 байта). Это временная мера: она работает только для TCP и не помогает для UDP или шифрованных туннелей клиента.</p>
+      <p><button class="tool" type="button" data-tool="calc" data-arg="mss">→ Рассчитать MSS в калькуляторе</button> <a class="tool" href="#" data-doc="mpls-mtu">→ Подробнее про MSS</a></p>
+    `],
+    ['[MTU/PMTUD] Почему увеличение MTU только на PE1 может не решить проблему?', `
+      <p><b>Суть:</b> Пакет отбрасывается на устройстве с наименьшей вместимостью (на соседнем P-маршрутизаторе или транзитном L2-коммутаторе), а обратный трафик вообще начинается с PE2.</p>
+      <p>Чтобы пакеты 1508 байт проходили, MTU должен быть увеличен на <b>обоих концах каждого канала</b> по всему прямому и обратному маршруту, включая промежуточные L2-коммутаторы и транспордеры.</p>
+      <p><a class="tool" href="#" data-doc="mpls-case">→ Открыть Кейс MTU (Стадия 3 и 4)</a></p>
+    `],
+    ['[MTU/PMTUD] Как обнаружить потери пакетов на промежуточном маршрутизаторе?', `
+      <p><b>Суть:</b> Сбросить счётчики интерфейсов по пути, отправить серию крупных пакетов (1500 байт DF) и проверить, на каком порту выросли счётчики <code>Giants</code> / <code>oversize</code> или <code>drops</code>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei VRP / Cisco IOS XE', `
+// Huawei VRP:
+display interface GigabitEthernet0/0/1 | include CRC|Giants|Discard|drop
+// Cisco IOS XE:
+show interfaces GigabitEthernet0/0/1 | include giants|errors|drops`)}
+      <p><button class="tool" type="button" data-tool="analyzer" data-arg="mpls-problem">→ Разобрать вывод в Анализаторе логов</button></p>
+    `],
+    ['[MTU/PMTUD] Почему важно проверять оба направления передачи?', `
+      <p><b>Суть:</b> Туннели MPLS LSP однонаправленны: трафик от филиала в центр и обратно может идти через разные узлы и каналы с разным MTU.</p>
+      <p>При скачивании файла полноразмерные пакеты идут от сервера к клиенту (PE2 → PE1). Поэтому контрольный <code>ping 1500 DF</code> и <code>traceroute</code> всегда выполняются в обе стороны.</p>
+      <p><a class="tool" href="#" data-doc="verification">→ Открыть тему: Проверка результата</a> <button class="tool" type="button" data-open-verify="mpls-faq">→ Конструктор отчёта</button></p>
+    `],
+    ['[MTU/PMTUD] Почему ping с DF размером 1600 байт не проходит — это неисправность?', `
+      <p><b>Суть:</b> Нет, это штатная работа сети: клиентский IP MTU равен 1500 байт, поэтому пакет 1600 байт с запретом фрагментации отбрасывается ещё на сетевой карте ПК или интерфейсе CE.</p>
+      <p>Для проверки клиентского канала в L3VPN нужно использовать ровно <b>1500 байт IP</b> (<code>ping -f -l 1472</code> в Windows/Huawei или <code>size 1500 df-bit</code> в Cisco).</p>
+      <p><a class="tool" href="#" data-doc="mpls-case">→ Подробнее (Глава 2 Кейса MTU)</a></p>
+    `],
+    ['[MTU/PMTUD] Что такое PHP и как он влияет на MTU?', `
+      <p><b>Суть:</b> Penultimate Hop Popping (PHP) — снятие внешней транспортной метки предпоследним маршрутизатором P перед передачей пакета на выходной PE.</p>
+      <p>Благодаря PHP на участке PE1 → P в пакете идут две метки (1508 байт), а на последнем участке P → PE2 остаётся только одна VPN-метка (1504 байта). Если настроен Explicit NULL, меток остаётся две (1508 байт).</p>
+      <p><a class="tool" href="#" data-doc="mpls-basics">→ Базовые понятия MPLS</a></p>
+    `],
+    ['[MTU/PMTUD] Почему проблема появилась после аварии на основном канале?', `
+      <p><b>Суть:</b> Резервный маршрут может проходить через линки с меньшим MTU или использовать обходной туннель MPLS TE / FRR, который добавляет в стек ещё 1–2 метки.</p>
+      <p>При срабатывании Fast Reroute (FRR) стек меток увеличивается до 3–4 меток (1512–1516 байт). Если MTU на резервном пути настроен впритык (1508 байт), при переключении крупные пакеты начнут теряться.</p>
+      <p><button class="tool" type="button" data-tool="console" data-arg="mpls:frr">→ Смоделировать L3VPN + FRR в Пульте</button></p>
+    `],
+    ['[MTU/PMTUD] Можно ли решить проблему фрагментацией в ядре?', `
+      <p><b>Суть:</b> Нет — транзитные P-маршрутизаторы не фрагментируют MPLS-трафик, а современные ОС отправляют TCP-пакеты с установленным битом запрета фрагментации (DF=1).</p>
+      <p>Единственное правильное решение — обеспечить достаточный MTU (≥ 1508 байт, а лучше jumbo 9000) на всём протяжении транспортного ядра.</p>
+      <p><a class="tool" href="#" data-doc="mpls-case">→ Открыть Кейс MTU</a></p>
+    `],
+    ['[MTU/PMTUD] Какое значение MTU ядра рекомендуется?', `
+      <p><b>Суть:</b> Рекомендуется настраивать jumbo-кадры (<b>9000–9100 байт</b>) на всех стыках ядра и агрегации, если это поддерживается оборудованием.</p>
+      <p>Запас в 9000 байт избавляет от необходимости пересчитывать MTU при внедрении L2VPN, QinQ, RSVP-TE или FRR. Помните, что на Cisco IOS XR и Juniper в значении MTU учитываются 14 байт заголовка Ethernet (например, <code>mtu 9014</code>).</p>
+      <p><button class="tool" type="button" data-tool="calc" data-arg="mtu">→ Калькулятор MPLS MTU</button></p>
+    `],
+    ['[MTU/PMTUD] Почему у части пользователей всё работает, а у части нет?', `
+      <p><b>Суть:</b> При балансировке трафика по нескольким путям (ECMP или Eth-Trunk/LAG) хеш-функция отправляет часть сессий через исправный канал, а часть — через проблемный линк.</p>
+      <p>Проверьте каждый физический порт-участник в составе <code>Eth-Trunk</code> / <code>Port-Channel</code> на предмет несовпадения MTU или роста ошибок <span class="term" data-term="CRC">CRC</span>.</p>
+      <p><a class="tool" href="#" data-doc="huawei-vrp-advanced">→ Проверка Eth-Trunk на Huawei VRP</a></p>
+    `]
   ],
-  src: [rfc(3032, 'метки и MTU'), rfc(4364, 'L3VPN'), rfc(1191, 'PMTUD'), rfc(2923, 'black hole'), rfc(8029, 'LSP ping'), SRC.ciscoPmtud('MSS и PMTUD')]
+  src: [
+    rfc(3032, 'метки MPLS (4 байта) и обработка превышения MTU'),
+    rfc(4364, 'архитектура BGP/MPLS IP L3VPN, RD, RT и VRF'),
+    rfc(1191, 'механизм Path MTU Discovery (PMTUD)'),
+    rfc(2923, 'проблемы TCP при нарушении PMTUD (black hole)'),
+    rfc(8029, 'MPLS LSP ping и traceroute'),
+    SRC.ciscoPmtud('MTU, MSS Clamping и PMTUD'),
+    SRC.huaweiVrp('диагностика интерфейсов, ARP, VRF, BGP VPNv4 и Eth-Trunk')
+  ]
 });
 
 /* =================== РАЗДЕЛ 02. GPON =================== */
