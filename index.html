@@ -6692,6 +6692,29 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['Bridge / Slave-порт', 'Программный L2-коммутатор / подчинённый порт (флаг S).', 'IP-адрес и маршруты нельзя назначать на slave-порт — только на сам интерфейс Bridge.'],
         ['RSRP / RSRQ / SINR', 'Радиометрики LTE-модема (мощность, качество, сигнал/шум).', 'RSRP выше −100 дБм, RSRQ выше −15 дБ, SINR выше 0 дБ — ориентиры нормального канала.']
       ]
+    }    ,
+    {
+      title: 'Методология локализации проблемы (OSI L1–L7)',
+      rows: [
+        ['Модель OSI (L1–L7)', 'Семь уровней: от физики (L1) и L2/L3 до транспорта (L4) и приложений (L7).', 'Диагностика всегда ведётся снизу вверх: L1 → L2 → L3 → L4 → L7, без правки конфигурации до локализации.'],
+        ['Management / Data Plane', 'Плоскость управления (SSH/SNMP) / плоскость пересылки трафика (FIB).', 'Недоступность управления устройством не доказывает сбой клиентского канала — они используют разные VRF/VLAN.'],
+        ['Порядок сверки L2 → L3', 'Порт → VLAN/Bridge → MAC-таблица → ARP → IP → маршрут и обратный маршрут.', 'Позволяет за 2 минуты локализовать обрыв на стыке между CE и PE.'],
+        ['TDR (Кабельный тестер)', 'Встроенная проверка витой пары (OK, Open, Short) и расстояния до обрыва.', 'Применяется на L1 для медных портов; на ряде моделей кратковременно прерывает линк.'],
+        ['Runts / Giants', 'Укороченные (<64 Б) / слишком длинные (>MTU) Ethernet-кадры.', 'Runts указывают на коллизии/Duplex mismatch; Giants — на MPLS-метки или QinQ поверх порта с MTU 1500.'],
+        ['Эскалация оператору', 'Передача тикета во внешнюю службу после исключения своей сети.', 'Прикладываются: ID канала, время сбоя, ping 1500 DF, traceroute в обе стороны и счётчики стыкового порта.']
+      ]
+    },
+    {
+      title: 'Huawei VRP: агрегация, ядро и BNG/PE',
+      rows: [
+        ['NE40E / AR / CE / BNG', 'Маршрутизаторы ядра (NE40E), доступа (AR), коммутаторы ЦОД (CE) и шлюзы BNG.', 'BNG/BRAS терминирует абонентские сессии PPPoE/IPoE; NE40E выполняет роль P/PE в магистральном ядре.'],
+        ['CPCAR (Защита CPU)', 'Control Plane Committed Access Rate — ограничение трафика в процессор.', 'Рост Drop в display cpu-defend statistics объясняет флапы BGP/OSPF или потери при пинге самого узла.'],
+        ['Eth-Trunk (Huawei LAG)', 'Агрегированный Ethernet-интерфейс из нескольких физических портов.', 'Если один член перешёл в Unselected или имеет CRC, связность сохраняется, но возникают потери в пик.'],
+        ['BFD', 'Bidirectional Forwarding Detection — сверхбыстрое обнаружение обрыва (десятки мс).', 'Мгновенно отключает маршрут или соседство BGP/OSPF/LSP при обрыве на промежуточном транспорте.'],
+        ['RSVP-TE', 'Протокол сигнализации туннелей MPLS Traffic Engineering.', 'Позволяет задавать явный путь и быстрое резервирование FRR; добавляет дополнительную метку в стек.'],
+        ['Рекурсия next-hop', 'Разрешение BGP next-hop (loopback удалённого PE) через IGP и LSP.', 'Если в FIB нет активного LSP до next-hop, маршрут из MP-BGP не будет пересылать трафик.'],
+        ['QoS / Traffic Policy', 'Ограничение скорости (CAR/шейпер) и очереди планировщика на порту.', 'Рост Discard в display qos queue statistics указывает на превышение полосы или перегрузку буферов.']
+      ]
     }
   ];
 
@@ -6767,7 +6790,21 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Cisco IOS XE / XR', 'show version', 'Модель шасси, версия ОС (IOS XE / IOS XR) и аптайм маршрутизатора.', 'Оптика (DDM), логи и система', 'cisco'],
     ['MikroTik RouterOS', '/system resource print', 'Модель устройства, версия RouterOS (v6/v7), аптайм и нагрузка CPU.', 'Оптика (DDM), логи и система', 'mikrotik'],
     ['MikroTik RouterOS', '/interface lte monitor lte1 once', 'Радиопоказатели LTE-модема: RSRP, RSRQ, SINR, диапазон и статус.', 'Оптика (DDM), логи и система', 'mikrotik'],
-    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Оптика (DDM), логи и система', 'mikrotik']
+    ['MikroTik RouterOS', '/interface lte apn print', 'Проверка настроек точки доступа (APN) мобильного оператора.', 'Оптика (DDM), логи и система', 'mikrotik'],
+     
+    // Huawei VRP: ядро, агрегация и BNG/PE
+    ['Huawei VRP', 'display cpu-usage', 'Общая и попроцессная загрузка процессора маршрутизатора (NE40E / AR / CE).', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display cpu-defend statistics', 'Счётчики защиты CPU (CPCAR): отбросы пакетов ARP, BGP, OSPF, ICMP и LDP.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display device', 'Состояние шасси, линейных плат, блоков питания и вентиляторов.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display alarm active', 'Список текущих активных аппаратных и программных аварий на узле.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display eth-trunk {PORT}', 'Статус агрегированного канала Eth-Trunk, список портов-участников и балансировка.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display bfd session all', 'Список всех BFD-сессий, их состояние (Up/Down) и привязка к протоколам.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display mpls ldp session', 'Состояние соседств LDP для распределения транспортных меток.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display mpls lsp verbose', 'Детальная таблица транспортных LSP (входящие/исходящие метки и интерфейсы).', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display mpls te tunnel', 'Состояние туннелей MPLS Traffic Engineering (RSVP-TE).', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display ip vpn-instance verbose', 'Параметры VRF: Route Distinguisher (RD), Route Target (import/export) и интерфейсы.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display traffic policy statistics interface {IF}', 'Счётчики срабатывания правил и отбросов в политике трафика на порту.', 'Ядро и система (Huawei VRP)', 'huawei'],
+    ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei']
   ];
 
   // Преобразование массивов в объекты
@@ -6784,7 +6821,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   overlay.innerHTML =
     '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
       '<div class="mpls-ref-top">' +
-        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, доступа (Eltex/SNR/Raisecom) и L2</h2></div>' +
+        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco), доступа и методологии L1–L7</h2></div>' +
         '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
       '</div>' +
       '<div class="mpls-ref-tabs" role="tablist">' +
@@ -6911,6 +6948,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     'VRF, ACL и маршрутизация',
     'Связь и проверка MTU',
     'BGP и MPLS L3VPN',
+    'Ядро и система (Huawei VRP)',
     'Оптика (DDM), логи и система'
   ];
 
