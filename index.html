@@ -7320,7 +7320,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
 (() => {
   if (document.getElementById('ncVerifyOverlay')) return;
 
-  const STORAGE_KEY = 'nc.verify.draft.v1';
+  const STORAGE_KEY = 'nc.verify.draft.v2';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* --- Стили модального окна проверки результата --- */
@@ -7368,16 +7368,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   /* --- Пункты чек-листов для двух сценариев --- */
   const CHECKLISTS = {
     resolved: [
-      { id: 'link', text: 'Линк UP, скорость и duplex в норме (1000/Full)', phrase: 'линк UP, скорость и duplex в норме', contexts: ['common'] },
-      { id: 'err', text: 'Счётчики ошибок (CRC, Giants, drops) не растут', phrase: 'ошибки (CRC/drops) на порту не растут', contexts: ['common'] },
-      { id: 'ip', text: 'IP-адрес шлюза компании (флаг I) и передаваемый клиенту IP-адрес проверены и соответствуют карточке услуги', phrase: 'IP-адрес шлюза компании (флаг I) и передаваемый клиенту IP-адрес проверены и соответствуют карточке услуги', contexts: ['mpls', 'fttb'] },
-      { id: 'arp', text: 'MAC и динамический ARP клиента (флаг D) получены', phrase: 'MAC и динамический ARP клиента (флаг D) получены', contexts: ['mpls', 'fttb'] },
-      { id: 'mtu', text: 'Контрольный ping 1500 байт (DF) и traceroute в обе стороны — ОК', phrase: 'контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь', contexts: ['mpls-case', 'mpls-mtu', 'mpls-basics', 'mpls-channel', 'troubleshooting-method', 'verification'] },
-      { id: 'bgp', text: 'Сессии BGP / LDP / BFD и метки в FIB стабильны', phrase: 'сессии BGP/MPLS и метки в FIB проверены и стабильны', contexts: ['mpls-bgp', 'huawei-vrp-advanced', 'cisco-asr-basics'] },
-      { id: 'gpon', text: 'ONT online (O5), уровни Rx/Tx в пределах нормы класса', phrase: 'ONT зарегистрирована (online, O5), уровни оптического сигнала Rx/Tx в норме', contexts: ['gpon'] },
-      { id: 'lte', text: 'LTE-модем зарегистрирован, RSRP/SINR и маршрут в норме', phrase: 'LTE-канал активен, радиопоказатели RSRP/SINR и маршрут по умолчанию в норме', contexts: ['mikrotik-basics'] },
-      { id: 'save', text: 'Конфигурация сохранена (save / write memory), дебаги сняты', phrase: 'конфигурация сохранена в память, временные настройки удалены', contexts: ['common'] },
-      { id: 'mon', text: 'Мониторинг в статусе OK, работа сервиса подтверждена клиентом', phrase: 'мониторинг в норме, работа сервиса подтверждена клиентом', contexts: ['common'] }
+      { id: 'link', text: 'Линк UP, скорость и duplex в норме (1000/Full)', phrase: 'линк UP, скорость и duplex в норме' },
+      { id: 'err', text: 'Счётчики ошибок (CRC, Giants, drops) не растут', phrase: 'ошибки (CRC/drops) на порту не растут' },
+      { id: 'ip', text: 'IP-адрес шлюза компании (флаг I) и передаваемый клиенту IP-адрес проверены и соответствуют карточке услуги', phrase: 'IP-адрес шлюза компании (флаг I) и передаваемый клиенту IP-адрес проверены и соответствуют карточке услуги' },
+      { id: 'arp', text: 'MAC и динамический ARP клиента (флаг D) получены', phrase: 'MAC и динамический ARP клиента (флаг D) получены' },
+      { id: 'mtu', text: 'Контрольный ping 1500 байт (DF) и traceroute в обе стороны — ОК', phrase: 'контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь' },
+      { id: 'bgp', text: 'Сессии BGP / LDP / BFD и метки в FIB стабильны', phrase: 'сессии BGP/MPLS и метки в FIB проверены и стабильны' },
+      { id: 'gpon', text: 'ONT online (O5), уровни Rx/Tx в пределах нормы класса', phrase: 'ONT зарегистрирована (online, O5), уровни оптического сигнала Rx/Tx в норме' },
+      { id: 'lte', text: 'LTE-модем зарегистрирован, RSRP/SINR и маршрут в норме', phrase: 'LTE-канал активен, радиопоказатели RSRP/SINR и маршрут по умолчанию в норме' },
+      { id: 'save', text: 'Конфигурация сохранена (save / write memory), дебаги сняты', phrase: 'конфигурация сохранена в память, временные настройки удалены' },
+      { id: 'mon', text: 'Мониторинг в статусе OK, работа сервиса подтверждена клиентом', phrase: 'мониторинг в норме, работа сервиса подтверждена клиентом' }
     ],
     clarify: [
       { id: 'autotelnet', text: 'Оборудование недоступно по авто-телнету / управлению (проверка транспорта / узла агрегации)', phrase: 'оборудование недоступно по авто-телнету / управлению (требуется проверка транспорта / узла агрегации)' },
@@ -7392,7 +7392,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ]
   };
 
-  /* --- Разметка окна --- */
+     /* --- Разметка окна --- */
   const overlay = document.createElement('div');
   overlay.id = 'ncVerifyOverlay';
   overlay.innerHTML = `
@@ -7422,13 +7422,13 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
             <h3 style="margin:0">Текст отчёта (можно редактировать)</h3>
             <span class="vf-draft-badge" data-vf-draft hidden>● Черновик</span>
           </div>
-          <textarea data-vf-text placeholder="Отметьте пункты слева или введите свой комментарий для заявки..."></textarea>
+          <textarea data-vf-text placeholder="Отметьте нужные пункты слева или введите свой комментарий для заявки..."></textarea>
           <div class="vf-actions">
             <button type="button" class="vf-btn vf-btn-ok" data-vf-copy>Скопировать в тикет</button>
             <button type="button" class="vf-btn" data-vf-rebuild title="Пересобрать текст заново из отмеченных галочек">Собрать из галочек</button>
-            <button type="button" class="vf-btn vf-btn-warn" data-vf-clear title="Очистить поле и удалить сохранённый черновик">Очистить / сбросить</button>
+            <button type="button" class="vf-btn vf-btn-warn" data-vf-clear title="Очистить текущую вкладку и удалить черновик">Очистить / сбросить</button>
           </div>
-          <div class="vf-hint">Текст автоматически сохраняется как черновик в браузере и не пропадёт при перезагрузке страницы.</div>
+          <div class="vf-hint">Галочки и текст каждой вкладки сохраняются раздельно как черновик и не пропадают при перезагрузке страницы.</div>
         </div>
       </div>
     </div>`;
@@ -7439,93 +7439,85 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   const textEl = overlay.querySelector('[data-vf-text]');
   const draftBadge = overlay.querySelector('[data-vf-draft]');
 
-  let currentMode = 'resolved';
-  let currentDocId = '';
-  let manualEdited = false;
+  /* --- Независимое состояние для каждой из двух вкладок --- */
+  const defaultState = () => ({
+    activeMode: 'resolved',
+    tabs: {
+      resolved: { checked: [], text: '', manualEdited: false },
+      clarify: { checked: [], text: '', manualEdited: false }
+    }
+  });
 
-  /* --- Работа с черновиком в localStorage --- */
-  function loadDraft() {
+  let state = defaultState();
+
+  /* --- Загрузка и сохранение черновика в localStorage --- */
+  function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) { return null; }
-  }
-
-  function saveDraft() {
-    try {
-      const checked = Array.from(listEl.querySelectorAll('input:checked')).map(i => i.value);
-      const val = textEl.value;
-      if (!val.trim() && !checked.length) {
-        localStorage.removeItem(STORAGE_KEY);
-        draftBadge.hidden = true;
-        return;
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      if (parsed && parsed.tabs) {
+        base.activeMode = parsed.activeMode === 'clarify' ? 'clarify' : 'resolved';
+        if (parsed.tabs.resolved) Object.assign(base.tabs.resolved, parsed.tabs.resolved);
+        if (parsed.tabs.clarify) Object.assign(base.tabs.clarify, parsed.tabs.clarify);
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        mode: currentMode,
-        checked,
-        text: val,
-        manualEdited
-      }));
-      draftBadge.hidden = false;
+      return base;
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  function updateDraftBadge() {
+    const tab = state.tabs[state.activeMode];
+    const hasData = Boolean((tab.text && tab.text.trim()) || (tab.checked && tab.checked.length));
+    draftBadge.hidden = !hasData;
+  }
+
+  function persistState() {
+    try {
+      const r = state.tabs.resolved;
+      const c = state.tabs.clarify;
+      const isEmpty = !r.text.trim() && !r.checked.length && !c.text.trim() && !c.checked.length;
+      if (isEmpty) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
     } catch (_) {}
+    updateDraftBadge();
   }
 
-  function clearDraft() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-    draftBadge.hidden = true;
-    manualEdited = false;
-  }
-
-  /* --- Сборка текста из отмеченных галочек --- */
-  function buildTextFromChecks() {
+  /* --- Сборка текста из отмеченных галочек текущей вкладки --- */
+  function buildTextFromChecks(mode) {
     const selected = Array.from(listEl.querySelectorAll('input:checked')).map(i => i.dataset.phrase);
     if (!selected.length) return '';
-    if (currentMode === 'resolved') {
+    if (mode === 'resolved') {
       return 'Диагностика завершена. Услуга восстановлена: ' + selected.join(', ') + '.';
     }
     return 'Диагностика приостановлена / требуется уточнение: ' + selected.join('; ') + '.';
   }
 
-  /* --- Определение контекста открытой статьи для авто-отметки галочек --- */
-  function isCheckedByContext(item) {
-    if (currentMode !== 'resolved') return false;
-    const ctx = item.contexts || [];
-    const doc = (window.NCX && window.NCX.docById) ? window.NCX.docById[currentDocId] : null;
-    const sec = doc ? doc.s : (currentDocId.startsWith('gpon') ? 'gpon' : currentDocId.startsWith('fttb') ? 'fttb' : 'mpls');
+  /* --- Отрисовка активной вкладки (восстанавливает её галочки и текст) --- */
+  function renderTab(mode) {
+    state.activeMode = mode;
+    const tab = state.tabs[mode];
 
-    if (ctx.includes('common')) return true;
-    if (ctx.includes(currentDocId)) return true;
-    if (sec === 'gpon' && ctx.includes('gpon')) return true;
-    if (sec === 'fttb' && ctx.includes('fttb')) return true;
-    if (sec === 'mpls' && !['gpon', 'mikrotik-basics'].includes(currentDocId) && ctx.includes('mpls')) return true;
-    return false;
-  }
-
-  /* --- Отрисовка списка галочек под выбранный режим и контекст статьи --- */
-  function renderChecklist(preselectedIds) {
-    const items = CHECKLISTS[currentMode];
-    listTitleEl.textContent = currentMode === 'resolved'
-      ? 'Контрольные пункты перед закрытием'
-      : 'Причины возврата / что уточнить';
-
-    listEl.innerHTML = items.map(item => {
-      const checked = Array.isArray(preselectedIds)
-        ? preselectedIds.includes(item.id)
-        : isCheckedByContext(item);
-      return `<li><label><input type="checkbox" value="${esc(item.id)}" data-phrase="${esc(item.phrase)}" ${checked ? 'checked' : ''}><span>${esc(item.text)}</span></label></li>`;
-    }).join('');
-  }
-
-  function switchMode(mode, preselectedIds) {
-    currentMode = mode;
     overlay.querySelectorAll('[data-vmode]').forEach(b => {
       b.setAttribute('aria-selected', String(b.dataset.vmode === mode));
     });
-    renderChecklist(preselectedIds);
-    if (!manualEdited) {
-      textEl.value = buildTextFromChecks();
-    }
-    saveDraft();
+
+    listTitleEl.textContent = mode === 'resolved'
+      ? 'Контрольные пункты перед закрытием'
+      : 'Причины возврата / что уточнить';
+
+    listEl.innerHTML = CHECKLISTS[mode].map(item => {
+      const checked = tab.checked.includes(item.id);
+      return `<li><label><input type="checkbox" value="${esc(item.id)}" data-phrase="${esc(item.phrase)}" ${checked ? 'checked' : ''}><span>${esc(item.text)}</span></label></li>`;
+    }).join('');
+
+    textEl.value = tab.text || '';
+    persistState();
   }
 
   /* --- Открытие окна по клику на зелёную кнопку «Проверка результата» --- */
@@ -7533,62 +7525,52 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const btn = e.target.closest('[data-open-verify]');
     if (!btn) return;
     e.preventDefault();
-    currentDocId = btn.dataset.openVerify || '';
-
-    const draft = loadDraft();
-    if (draft && draft.text && draft.text.trim()) {
-      currentMode = draft.mode || 'resolved';
-      manualEdited = !!draft.manualEdited;
-      overlay.querySelectorAll('[data-vmode]').forEach(b => {
-        b.setAttribute('aria-selected', String(b.dataset.vmode === currentMode));
-      });
-      renderChecklist(draft.checked || []);
-      textEl.value = draft.text;
-      draftBadge.hidden = false;
-    } else {
-      manualEdited = false;
-      switchMode('resolved', null);
-      draftBadge.hidden = !textEl.value.trim();
-    }
+    state = loadState();
+    renderTab(state.activeMode);
     overlay.classList.add('open');
   });
 
-  /* --- Мгновенная пересборка текста при клике на галочку (пока текст не правился вручную) --- */
+  /* --- Клик по чекбоксам: сохраняем галочки и обновляем текст (если не правился вручную) --- */
   listEl.addEventListener('change', () => {
-    if (!manualEdited) {
-      textEl.value = buildTextFromChecks();
+    const tab = state.tabs[state.activeMode];
+    tab.checked = Array.from(listEl.querySelectorAll('input:checked')).map(i => i.value);
+    if (!tab.manualEdited) {
+      tab.text = buildTextFromChecks(state.activeMode);
+      textEl.value = tab.text;
     }
-    saveDraft();
+    persistState();
   });
 
-  /* --- Фиксация ручного редактирования и сохранение черновика --- */
+  /* --- Ручное редактирование текста в поле --- */
   textEl.addEventListener('input', () => {
-    manualEdited = true;
-    saveDraft();
+    const tab = state.tabs[state.activeMode];
+    tab.text = textEl.value;
+    tab.manualEdited = Boolean(textEl.value.trim());
+    persistState();
   });
 
-  /* --- Обработка переключения режимов и кнопок управления --- */
+  /* --- Обработка переключения вкладок и кнопок управления --- */
   overlay.addEventListener('click', async e => {
     const mbtn = e.target.closest('[data-vmode]');
     if (mbtn) {
-      manualEdited = false;
-      switchMode(mbtn.dataset.vmode, null);
+      renderTab(mbtn.dataset.vmode);
       return;
     }
 
     if (e.target.closest('[data-vf-rebuild]')) {
-      manualEdited = false;
-      textEl.value = buildTextFromChecks();
-      saveDraft();
+      const tab = state.tabs[state.activeMode];
+      tab.manualEdited = false;
+      tab.text = buildTextFromChecks(state.activeMode);
+      textEl.value = tab.text;
+      persistState();
       if (window.NCX && window.NCX.toast) window.NCX.toast('Текст пересобран из отмеченных пунктов');
       return;
     }
 
     if (e.target.closest('[data-vf-clear]')) {
-      listEl.querySelectorAll('input:checked').forEach(i => { i.checked = false; });
-      textEl.value = '';
-      clearDraft();
-      if (window.NCX && window.NCX.toast) window.NCX.toast('Поле и черновик очищены');
+      state.tabs[state.activeMode] = { checked: [], text: '', manualEdited: false };
+      renderTab(state.activeMode);
+      if (window.NCX && window.NCX.toast) window.NCX.toast('Вкладка и черновик очищены');
       return;
     }
 
