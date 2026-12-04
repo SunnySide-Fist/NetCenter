@@ -166,6 +166,36 @@ footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 .tool{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--card-2);color:var(--text-2);font-size:12.5px;cursor:pointer}
 .tool:hover{color:var(--text);border-color:#3A4C6E}
 .tool svg{width:15px;height:15px}
+
+/* =========================================================================
+   ЭТАП 2: НАВИГАЦИЯ ПО УРОВНЯМ В РАЗДЕЛЕ MPLS, КНОПКА ШПАРГАЛКИ И РЕЖИМ «КРАТКО»
+   ========================================================================= */
+.sec-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-cheat{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border:1px solid rgba(67,137,245,.45);border-radius:8px;background:rgba(40,104,232,.18);color:#A8CBFF;font-size:12.5px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+.btn-cheat:hover{background:rgba(40,104,232,.30);border-color:var(--blue-2);color:#fff}
+.btn-cheat svg{width:15px;height:15px}
+
+/* Панель выбора уровня подготовки под строкой поиска в разделе MPLS */
+.lvl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 4px;padding:8px 10px;background:#080E1E;border:1px solid var(--line-2);border-radius:10px}
+.lvl-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.lvl-btn{min-height:32px;padding:0 12px;border:1px solid transparent;border-radius:7px;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
+.lvl-btn:hover{color:var(--text);background:var(--card-2)}
+.lvl-btn.on{background:var(--blue);color:#fff}
+.lvl-hint{font-size:12px;color:var(--muted)}
+
+/* Бейджи сложности «База» и «Углублённо» на карточке темы */
+.topic .lvl-tag{display:inline-block;margin-left:6px;vertical-align:2px;font-size:9.5px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.topic .lvl-tag.l1{background:rgba(63,179,127,.15);color:#6FD9A6}
+.topic .lvl-tag.l2{background:rgba(67,137,245,.16);color:#8BB8FF}
+
+/* Переключатель «Подробно / Кратко (только практика)» внутри статьи */
+.mode-switch{display:inline-flex;padding:2px;background:#080E1E;border:1px solid var(--line-2);border-radius:8px}
+.mode-switch button{min-height:30px;padding:0 11px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
+.mode-switch button:hover{color:var(--text)}
+.mode-switch button.on{background:var(--blue);color:#fff}
+
+/* Скрытие вводных теоретических глав в режиме «Кратко (только практика)» */
+.ch.theory-ch.hidden-brief{display:none}
    
    /* Акцентная кнопка «Проверка результата» в панели статьи */
 .tool.tool-verify{margin-left:auto;color:#6FD9A6;background:var(--ok-bg);border-color:rgba(63,179,127,.35);font-weight:600}
@@ -5593,11 +5623,31 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       <div class="res-list">${results.map(r => resultItem(r, true)).join('')}</div>`;
   }
 
+  /* =========================================================================
+     РАЗДЕЛЕНИЕ ТЕМ MPLS ПО УРОВНЯМ ПОДГОТОВКИ (БАЗА / УГЛУБЛЁННО)
+     Задаёт порядок маршрута для новичка и фильтр для опытного инженера
+     ========================================================================= */
+  const L1_ROUTE = [
+    'mpls-basics',
+    'troubleshooting-method',
+    'mpls-channel',
+    'access-equipment',
+    'mikrotik-basics',
+    'raisecom-basics',
+    'verification',
+    'mpls-faq'
+  ];
+  const L1_SET = new Set(L1_ROUTE);
+  const docLevel = d => (d.s !== 'mpls' ? 'all' : (L1_SET.has(d.id) ? 'l1' : 'l2'));
+
   function topicRow(d) {
     const tag = ['mpls-basics', 'troubleshooting-method'].includes(d.id) ? '' : d.primary ? '<span class="k">Кейс</span>' : d.faq ? '<span class="k faq">FAQ</span>' : '';
-    return `<button class="topic" type="button" data-open="${d.id}">
+    const lvl = d.s === 'mpls'
+      ? (docLevel(d) === 'l1' ? '<span class="lvl-tag l1">База</span>' : '<span class="lvl-tag l2">Углублённо</span>')
+      : '';
+    return `<button class="topic" type="button" data-open="${d.id}" data-lvl="${docLevel(d)}">
       <span class="n">${pad2(d.n)}</span>
-      <span class="b"><span class="t">${escHtml(d.title)}${tag}</span><span class="d">${escHtml(d.sum)}</span></span>
+      <span class="b"><span class="t">${escHtml(d.title)}${tag}${lvl}</span><span class="d">${escHtml(d.sum)}</span></span>
       <span class="chev">${icon('chevR')}</span>
     </button>`;
   }
@@ -5612,11 +5662,31 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ['Теория и диагностические темы', docs.filter(d => !d.primary && !d.faq)],
       ['Возможные вопросы инженера', docs.filter(d => d.faq)]
     ];
+
+    /* Панель фильтрации по уровню подготовки (располагается прямо под строкой поиска) */
+    const levelBarHtml = id === 'mpls' ? `
+      <div class="lvl-bar" id="lvlBar">
+        <div class="lvl-tabs" role="tablist" aria-label="Уровень подготовки">
+          <button type="button" class="lvl-btn on" data-lvl-filter="all">Все темы (${docs.length})</button>
+          <button type="button" class="lvl-btn" data-lvl-filter="l1">🟢 Новичок / 1-я линия</button>
+          <button type="button" class="lvl-btn" data-lvl-filter="l2">🔵 Опытный / 2-я линия</button>
+        </div>
+        <span class="lvl-hint" id="lvlHint">Полный список материалов раздела</span>
+      </div>` : '';
+
+    /* Заметная кнопка вызова шпаргалки команд и терминов в шапке раздела */
+    const cheatBtnHtml = id === 'mpls'
+      ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands">${icon('scripts')}<span>Шпаргалка команд (VRF / IP / VLAN)</span></button>`
+      : '';
+
     app.innerHTML = `
     <div class="wrap"><div class="section-page">
       <div class="sec-top">
         <button class="back" type="button" id="backHome">${icon('back')}На главную</button>
-        <button class="tool" type="button" data-tool="console" data-arg="${id}">${icon('console')}Сценарии в инженерном пульте</button>
+        <div class="sec-actions">
+          ${cheatBtnHtml}
+          <button class="tool" type="button" data-tool="console" data-arg="${id}">${icon('console')}Сценарии в инженерном пульте</button>
+        </div>
       </div>
       <div class="panel">
         <div class="panel-head">
@@ -5627,26 +5697,68 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <label class="sec-search">${icon('search')}<span class="sr-only">Поиск по разделу</span>
           <input id="secQ" type="search" placeholder="Поиск по разделу: термин, симптом, команда…" autocomplete="off" enterkeyhint="search">
         </label>
+        ${levelBarHtml}
         <div id="topicList">
           ${groups.map(([g, list]) => list.length ? `<div class="topic-group">${g}</div><div class="topics">${list.map(topicRow).join('')}</div>` : '').join('')}
         </div>
         <p class="hint">Тема открывается в отдельном окне с собственной прокруткой. Закрытие — кнопкой ✕, клавишей Esc или нажатием вне окна.</p>
       </div>
     </div></div>`;
+
     $('#backHome').addEventListener('click', () => { location.hash = '#/'; });
-    const listHtml = $('#topicList').innerHTML;
+    const defaultListHtml = $('#topicList').innerHTML;
     const inp = $('#secQ');
+    let activeLvl = 'all';
+
+    /* Отрисовка списка тем в зависимости от выбранного уровня (Новичок / Опытный / Все) */
+    const renderFilteredList = () => {
+      const box = $('#topicList');
+      const hintEl = $('#lvlHint');
+      if (id !== 'mpls' || activeLvl === 'all') {
+        box.innerHTML = defaultListHtml;
+        if (hintEl) hintEl.textContent = 'Полный список материалов раздела';
+        return;
+      }
+      if (activeLvl === 'l1') {
+        // Для новичка выстраиваем темы по шагам базового маршрута
+        const ordered = L1_ROUTE.map(docId => docById[docId]).filter(Boolean);
+        box.innerHTML = `<div class="topic-group">Пошаговый маршрут первой линии (${ordered.length})</div><div class="topics">${ordered.map(topicRow).join('')}</div>`;
+        if (hintEl) hintEl.textContent = 'Маршрут: Основы MPLS → Методология L1–L7 → Канал и ARP → Доступ → Проверка';
+        return;
+      }
+      if (activeLvl === 'l2') {
+        const l2Docs = docs.filter(d => docLevel(d) === 'l2');
+        box.innerHTML = `<div class="topic-group">Углублённая диагностика и ядро (${l2Docs.length})</div><div class="topics">${l2Docs.map(topicRow).join('')}</div>`;
+        if (hintEl) hintEl.textContent = 'Сложные кейсы: MTU/PMTUD, BGP VPNv4, ядро Huawei NE40E, Cisco ASR и L2-защиты';
+      }
+    };
+
+    const lvlBar = $('#lvlBar');
+    if (lvlBar) {
+      lvlBar.addEventListener('click', e => {
+        const b = e.target.closest('[data-lvl-filter]');
+        if (!b) return;
+        activeLvl = b.dataset.lvlFilter;
+        $$('.lvl-btn', lvlBar).forEach(x => x.classList.toggle('on', x === b));
+        if (inp.value.trim().length >= 2) inp.dispatchEvent(new Event('input'));
+        else renderFilteredList();
+      });
+    }
+
     let t;
     inp.addEventListener('input', () => {
       clearTimeout(t);
       t = setTimeout(() => {
         const q = inp.value.trim();
         const box = $('#topicList');
-        if (q.length < 2) { box.innerHTML = listHtml; return; }
-        const { results } = search(q, id);
+        if (q.length < 2) { renderFilteredList(); return; }
+        let { results } = search(q, id);
+        if (id === 'mpls' && activeLvl !== 'all') {
+          results = results.filter(r => docLevel(r.d) === activeLvl);
+        }
         box.innerHTML = results.length
           ? `<div class="topic-group">Результаты поиска: ${results.length}</div><div class="res-list">${results.map(r => resultItem(r, false)).join('')}</div>`
-          : `<div class="empty" style="margin-top:14px">В разделе «${escHtml(s.title)}» по запросу <b>«${escHtml(q)}»</b> ничего не найдено. Попробуйте общий поиск на главной странице.</div>`;
+          : `<div class="empty" style="margin-top:14px">В разделе «${escHtml(s.title)}» по запросу <b>«${escHtml(q)}»</b> ничего не найдено. Попробуйте сбросить фильтр уровня или воспользоваться поиском на главной странице.</div>`;
       }, 140);
     });
   }
@@ -5839,13 +5951,17 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       <div class="doc-sec">Раздел ${s.num} · ${d.faq ? 'Вопросы инженера' : 'Тема ' + pad2(d.n)}</div>
       <h2 class="doc-title" id="docTitle">${escHtml(d.title)}</h2>
       <p class="doc-sum">${escHtml(d.sum)}</p>
-      <div class="doc-tools">
+            <div class="doc-tools">
+        <div class="mode-switch" role="group" aria-label="Режим чтения статьи">
+          <button type="button" class="on" data-read-mode="full" title="Показать всю статью с теоретическими главами">Подробно</button>
+          <button type="button" data-read-mode="brief" title="Скрыть вводные теоретические главы и оставить только практику и команды">Кратко (только практика)</button>
+        </div>
         <button class="tool" type="button" data-act="expand">${icon('expand')}Развернуть все</button>
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
-        <button class="tool" type="button" data-act="list">${icon('list')}К списку тем раздела</button>
+        <button class="tool" type="button" data-act="list">${icon('list')}К списку тем</button>
         ${d.s === 'mpls' ? `
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" title="Справочник терминов MPLS" aria-label="Открыть справочник терминов MPLS">${icon('mpls')}</button>
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" title="Быстрые команды MPLS" aria-label="Открыть быстрые команды MPLS">${icon('scripts')}</button>
+          <button class="tool" type="button" data-open-mpls-reference="commands" title="Открыть шпаргалку команд с подстановкой VRF/IP/VLAN">${icon('scripts')}<span>Шпаргалка команд</span></button>
+          <button class="tool" type="button" data-open-mpls-reference="terms" title="Открыть словарь терминов MPLS и L2/L3">${icon('mpls')}<span>Словарь терминов</span></button>
         ` : ''}
         <button class="tool tool-verify" type="button" data-open-verify="${escHtml(d.id)}" title="Проверить результат и сформировать отчёт в заявку">
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
@@ -5866,6 +5982,38 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (hit.length) hit.slice(0, 3).forEach(i => setChapter(chs[i], true));
     else if (chs[0]) setChapter(chs[0], true);
     scroller.scrollTop = 0;
+
+         /* =========================================================================
+       ЛОГИКА РЕЖИМА «КРАТКО (ТОЛЬКО ПРАКТИКА)» ВНУТРИ СТАТЬИ
+       Скрывает вводные теоретические главы и автоматически разворачивает практику
+       ========================================================================= */
+    const THEORY_RE = /^(Теоретическая часть|Теория|Базовые понятия|Основы технологии|Когда применять тему|Общий принцип и правило)/i;
+    chs.forEach(ch => {
+      const titleText = ch.querySelector('.ch-h span')?.textContent.trim() || '';
+      if (THEORY_RE.test(titleText)) ch.classList.add('theory-ch');
+    });
+
+    const applyReadMode = mode => {
+      const isBrief = mode === 'brief';
+      $$('[data-read-mode]', scroller).forEach(b => b.classList.toggle('on', b.dataset.readMode === mode));
+      chs.forEach(ch => {
+        if (ch.classList.contains('theory-ch')) {
+          ch.classList.toggle('hidden-brief', isBrief);
+        } else if (isBrief) {
+          setChapter(ch, true);
+        }
+      });
+      // Если в режиме «Кратко» все главы оказались скрыты — оставляем видимыми все, чтобы экран не пустовал
+      if (isBrief && chs.every(ch => ch.classList.contains('hidden-brief'))) {
+        chs.forEach(ch => { ch.classList.remove('hidden-brief'); setChapter(ch, true); });
+      }
+      store.set('readMode', mode);
+    };
+
+    applyReadMode(store.get('readMode', 'full'));
+    $$('[data-read-mode]', scroller).forEach(btn => {
+      btn.addEventListener('click', () => applyReadMode(btn.dataset.readMode));
+    });
 
     /* --- Вкладки-фильтры и быстрый поиск для режима «Антипаника» в FAQ --- */
     if (d.id === 'mpls-faq') {
@@ -5919,7 +6067,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   }
 
   function openDoc(id, from, query) {
-    const d = docById[id];
+    const aliases = { 'mpls-calc': 'mpls-mtu', 'mpls-mss': 'mpls-mtu', 'mpls-pmtud': 'mpls-mtu', 'mpls-bigpkt': 'mpls-mtu' };
+    const d = docById[aliases[id] || id];
     if (!d) return;
     showModal(overlay, from);
     renderDoc(d, query);
@@ -5970,8 +6119,25 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       }
       return;
     }
+        /* =========================================================================
+       ПЕРЕНАПРАВЛЕНИЕ УСТАРЕВШИХ ВНУТРЕННИХ ССЫЛОК НА АКТУАЛЬНУЮ СТАТЬЮ MPLS-MTU
+       ========================================================================= */
+    const DOC_ALIASES = {
+      'mpls-calc': 'mpls-mtu',
+      'mpls-mss': 'mpls-mtu',
+      'mpls-pmtud': 'mpls-mtu',
+      'mpls-bigpkt': 'mpls-mtu',
+      'mpls-transport': 'mpls-mtu',
+      'mpls-config': 'mpls-mtu',
+      'mpls-verify': 'verification'
+    };
     const link = e.target.closest('[data-doc]');
-    if (link) { e.preventDefault(); renderDoc(docById[link.dataset.doc] || current, ''); scroller.scrollTop = 0; }
+    if (link) {
+      e.preventDefault();
+      const targetId = DOC_ALIASES[link.dataset.doc] || link.dataset.doc;
+      renderDoc(docById[targetId] || current, '');
+      scroller.scrollTop = 0;
+    }
   });
 
   /* ---------- 6. Роутинг ---------- */
