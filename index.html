@@ -229,6 +229,23 @@ footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 
 /* Скрытие вводных теоретических глав в режиме «Кратко (только практика)» */
 .ch.theory-ch.hidden-brief{display:none}
+
+   /* =========================================================================
+   СКВОЗНОЙ МАРШРУТ ОБУЧЕНИЯ (STEPPER) И КНОПКА СЛЕДУЮЩЕГО ШАГА В СТАТЬЯХ 1-Й ЛИНИИ
+   ========================================================================= */
+.track-bar{margin:12px 0 14px;padding:10px 14px;border-radius:10px;background:rgba(40,104,232,.10);border:1px solid rgba(67,137,245,.30)}
+.track-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#9CC2FF;margin-bottom:7px}
+.track-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.track-dots span{height:5px;border-radius:999px;background:#1E2A40;transition:background .2s}
+.track-dots span.done{background:#3FB37F}
+.track-dots span.cur{background:#4389F5;box-shadow:0 0 8px rgba(67,137,245,.7)}
+
+.next-step-box{margin-top:20px;padding:14px 16px;border-radius:12px;background:linear-gradient(90deg,rgba(40,104,232,.16),rgba(63,179,127,.10));border:1px solid rgba(67,137,245,.4);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.next-step-meta{min-width:0;flex:1 1 260px}
+.next-step-kicker{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6FD9A6;margin-bottom:3px}
+.next-step-title{font-size:14.5px;font-weight:700;color:#fff}
+.next-step-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s}
+.next-step-btn:hover{background:#3374F0}
    
    /* Акцентная кнопка «Проверка результата» в панели статьи */
 .tool.tool-verify{margin-left:auto;color:#6FD9A6;background:var(--ok-bg);border-color:rgba(63,179,127,.35);font-weight:600}
@@ -5813,13 +5830,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ['Возможные вопросы инженера', docs.filter(d => d.faq)]
     ];
 
-    /* Панель фильтрации по уровню подготовки (располагается прямо под строкой поиска) */
+       /* Панель фильтрации по уровню подготовки со счётчиками тем на кнопках */
+    const l1Count = id === 'mpls' ? docs.filter(d => docLevel(d) === 'l1').length : 0;
+    const l2Count = id === 'mpls' ? docs.filter(d => docLevel(d) === 'l2').length : 0;
     const levelBarHtml = id === 'mpls' ? `
       <div class="lvl-bar" id="lvlBar">
         <div class="lvl-tabs" role="tablist" aria-label="Уровень подготовки">
           <button type="button" class="lvl-btn on" data-lvl-filter="all">Все темы (${docs.length})</button>
-          <button type="button" class="lvl-btn" data-lvl-filter="l1">🟢 Новичок / 1-я линия</button>
-          <button type="button" class="lvl-btn" data-lvl-filter="l2">🔵 Опытный / 2-я линия</button>
+          <button type="button" class="lvl-btn" data-lvl-filter="l1">🟢 Новичок / 1-я линия (${l1Count})</button>
+          <button type="button" class="lvl-btn" data-lvl-filter="l2">🔵 Опытный / 2-я линия (${l2Count})</button>
         </div>
         <span class="lvl-hint" id="lvlHint">Полный список материалов раздела</span>
       </div>` : '';
@@ -6097,14 +6116,55 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     current = d;
     crumb.textContent = `NetCenter / ${s.title}`;
     const srcHtml = sourcesHtml(d.src);
+
+    /* =========================================================================
+       РАСЧЁТ ШАГА В БАЗОВОМ МАРШРУТЕ 1-Й ЛИНИИ (STEPPER + СЛЕДУЮЩАЯ ТЕМА)
+       ========================================================================= */
+    const stepIdx = L1_ROUTE.indexOf(d.id);
+    const stepperHtml = stepIdx !== -1 ? `
+      <div class="track-bar">
+        <div class="track-top">
+          <span>🟢 Базовый маршрут 1-й линии · Шаг ${stepIdx + 1} из ${L1_ROUTE.length}</span>
+          <span>${Math.round(((stepIdx + 1) / L1_ROUTE.length) * 100)}% маршрута</span>
+        </div>
+        <div class="track-dots" aria-hidden="true">
+          ${L1_ROUTE.map((_, idx) => `<span class="${idx < stepIdx ? 'done' : idx === stepIdx ? 'cur' : ''}"></span>`).join('')}
+        </div>
+      </div>` : '';
+
+    const nextDocId = (stepIdx !== -1 && stepIdx + 1 < L1_ROUTE.length) ? L1_ROUTE[stepIdx + 1] : null;
+    const nextDoc = nextDocId ? docById[nextDocId] : null;
+    const nextStepHtml = nextDoc ? `
+      <div class="next-step-box">
+        <div class="next-step-meta">
+          <div class="next-step-kicker">Следующий шаг обучения (${stepIdx + 2} из ${L1_ROUTE.length})</div>
+          <div class="next-step-title">${escHtml(nextDoc.title)}</div>
+        </div>
+        <button type="button" class="next-step-btn" data-doc="${escHtml(nextDoc.id)}">
+          <span>Перейти к теме</span>
+          ${icon('arrow')}
+        </button>
+      </div>` : (stepIdx === L1_ROUTE.length - 1 ? `
+      <div class="next-step-box">
+        <div class="next-step-meta">
+          <div class="next-step-kicker">Базовый маршрут 1-й линии пройден (8 из 8)</div>
+          <div class="next-step-title">Вы изучили все базовые темы. Можно переходить к углублённым кейсам 2-й линии.</div>
+        </div>
+        <button type="button" class="next-step-btn" data-doc="mpls-case">
+          <span>Открыть кейс MTU</span>
+          ${icon('arrow')}
+        </button>
+      </div>` : '');
+
     scroller.innerHTML = `
       <div class="doc-sec">Раздел ${s.num} · ${d.faq ? 'Вопросы инженера' : 'Тема ' + pad2(d.n)}</div>
       <h2 class="doc-title" id="docTitle">${escHtml(d.title)}</h2>
       <p class="doc-sum">${escHtml(d.sum)}</p>
-            <div class="doc-tools">
+      ${stepperHtml}
+      <div class="doc-tools">
         <div class="mode-switch" role="group" aria-label="Режим чтения статьи">
           <button type="button" class="on" data-read-mode="full" title="Показать всю статью с теоретическими главами">Подробно</button>
-          <button type="button" data-read-mode="brief" title="Скрыть вводные теоретические главы и оставить только практику и команды">Кратко (только практика)</button>
+          <button type="button" class="mode-switch-btn" data-read-mode="brief" title="Скрыть вводные теоретические главы и оставить только практику и команды">Кратко (только практика)</button>
         </div>
         <button class="tool" type="button" data-act="expand">${icon('expand')}Развернуть все</button>
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
@@ -6122,7 +6182,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ${d.ch.map((c, i) => chapterHtml(c[0], c[1], i, false)).join('')}
         ${srcHtml ? chapterHtml(d.faq ? 'Источники для самостоятельной проверки ответов' : 'Источники и документация', srcHtml, d.ch.length, false) : ''}
       </div>
+      ${nextStepHtml}
       <div class="doc-foot">Команды приведены для указанных платформ; синтаксис и формат вывода зависят от модели и версии ПО. Команды изменения конфигурации выполняются только по согласованию в окно работ.</div>`;
+`;
     activateTermLinks(scroller);
     enhance(scroller);
     const chs = $$('.ch', scroller);
