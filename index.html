@@ -898,6 +898,21 @@ ${T(['ОС / платформа', 'Команда для IP-пакета 1500 б
   ['Huawei VRP', '<code>ping -vpn-instance &lt;VRF&gt; -f -s 1472 &lt;адрес&gt;</code>', '-s — размер данных без заголовков IP и ICMP; проверьте для своей версии VRP']
 ])}
 ${N('info', 'Интерпретация', '<p>1500 с DF не проходит, 1492 с DF проходит, а 1493–1499 не проходят — сильный признак того, что где-то на пути вместимость ограничена 1500 байтами при наличии двух меток. Это аргумент в пользу гипотезы MTU mismatch, но участок ещё не локализован.</p>')}
+      <h4>Интерактивный разбор /interface print (флаги R, S, X)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">CE-MIKROTIK-RB4011 — RouterOS CLI</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">[admin@CE-Branch] &gt;</span> /interface print
+<span class="term-dim">Flags: R - RUNNING; S - SLAVE; X - DISABLED</span>
+<span class="term-dim">#    NAME      TYPE       ACTUAL-MTU  L2MTU</span>
+0  <span class="arp-tok t-ok" tabindex="0" data-tip="mt-flag-r">R</span>   ether1    ether            1500   1592
+1  <span class="arp-tok t-info" tabindex="0" data-tip="mt-flag-rs">RS</span>  ether2    ether            1500   1592
+2  <span class="arp-tok t-crit" tabindex="0" data-tip="mt-flag-x">X</span>   ether3    ether            1500   1592
+3  <span class="arp-tok t-ok" tabindex="0" data-tip="mt-bridge">R</span>   bridge1   bridge           1500   1592</pre>
+      </div>
 `],
     ['Глава 3: Стадия 1 — Локализация', `
 ${S('Цель', '<p>Определить, проблема в клиентской сети, на доступе или в MPLS-ядре, в каком направлении и для каких потоков.</p>')}
@@ -2617,6 +2632,24 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 /interface lte monitor lte1 once
 // Проверка профилей APN
 /interface lte apn print`)}
+
+      <h4>Интерактивный разбор /interface lte monitor lte1 once</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">CE-MIKROTIK-LTE — Radio Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">[admin@CE-LTE] &gt;</span> /interface lte monitor lte1 once
+            status: connected
+             model: "R11e-LTE6"
+  primary-band: <span class="arp-tok t-info" tabindex="0" data-tip="mt-lte-band">B7@20Mhz earfcn: 3350 phy-cellid: 142</span>
+              rssi: -61dBm
+              rsrp: <span class="arp-tok t-ok" tabindex="0" data-tip="mt-lte-rsrp">-88dBm</span>
+              rsrq: <span class="arp-tok t-ok" tabindex="0" data-tip="mt-lte-rsrq">-9dB</span>
+              sinr: <span class="arp-tok t-warn" tabindex="0" data-tip="mt-lte-sinr">2dB</span></pre>
+      </div>
+
       ${N('warn', 'Учёт условий радиоэфира', '<p>Приведённые границы <span class="term" data-term="RSRP">RSRP</span>/<span class="term" data-term="RSRQ">RSRQ</span>/<span class="term" data-term="SINR">SINR</span> являются ориентировочными. Реальная скорость зависит от ширины полосы частот (Band), агрегации несущих и текущей абонентской нагрузки на базовую станцию оператора.</p>')}
       <h4>Локализация неисправности на LTE</h4>
       ${UL([
@@ -2701,6 +2734,26 @@ show interface port 10`)}
 show mac-address-table l2-address port 10
 // Поиск всех MAC-адресов в клиентском VLAN
 show mac-address-table l2-address vlan 2502`)}
+
+      <h4>Интерактивный разбор портов UNI/NNI и MAC-таблицы Raisecom</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">SW-ACCESS-RAISECOM — ISCOM CLI</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">Raisecom#</span> show interface port 10
+Port 10: Admin status is <span class="arp-tok t-ok" tabindex="0" data-tip="rc-admin">Enable</span>, Link status is <span class="arp-tok t-ok" tabindex="0" data-tip="rc-link">Up</span>
+  Speed/Duplex: <span class="arp-tok t-ok" tabindex="0" data-tip="rc-speed">1000M/Full</span>, PVID: <span class="arp-tok t-info" tabindex="0" data-tip="rc-pvid">2502</span>
+  Input CRC errors: <span class="arp-tok t-ok" tabindex="0" data-tip="rc-crc">0</span>, Output drops: 0
+
+<span class="term-prompt">Raisecom#</span> show mac-address-table l2-address vlan 2502
+MAC Address       VLAN   Port        Type
+---------------------------------------------
+<span class="arp-tok t-ok" tabindex="0" data-tip="rc-mac-uni">5489-98ab-cdef</span>    2502   <span class="arp-tok t-ok" tabindex="0" data-tip="rc-port-uni">port 10</span>     Dynamic
+<span class="arp-tok t-info" tabindex="0" data-tip="rc-mac-nni">00e0-fc12-3456</span>    2502   <span class="arp-tok t-info" tabindex="0" data-tip="rc-port-nni">port 25</span>     Dynamic</pre>
+      </div>
+
       <h4>Интерпретация результатов</h4>
       ${T(['Наблюдение', 'Возможный вывод', 'Следующее действие'], [
         ['MAC клиента есть на порту UNI и в нужном VLAN', 'L2-уровень от клиента до коммутатора работает', 'Проверить наличие MAC-адреса PE на аплинке в том же VLAN и перейти к L3-диагностике'],
@@ -2804,6 +2857,20 @@ show ip access-lists serviceok`)}
       ${C('Cisco IOS XR', `
 // Просмотр IPv4 ACL и счётчиков срабатываний на IOS XR
 show access-lists ipv4 serviceok | include 198.51.100.10`)}
+
+      <h4>Интерактивный разбор ACL (serviceok) на Cisco ASR</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">BRAS-CISCO-ASR1006 — IOS XE CLI</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">ASR1006#</span> show ip access-lists serviceok | include 198.51.100.10
+    1420 <span class="arp-tok t-ok" tabindex="0" data-tip="asr-acl-permit">permit ip host 198.51.100.10 any</span> (<span class="arp-tok t-ok" tabindex="0" data-tip="asr-acl-match">184920 matches</span>)
+<span class="term-dim">// Если трафик клиента блокируется правилом или неявным deny:</span>
+    9999 <span class="arp-tok t-crit" tabindex="0" data-tip="asr-acl-deny">deny ip any any</span> (<span class="arp-tok t-crit" tabindex="0" data-tip="asr-acl-deny-cnt">412 matches</span>)</pre>
+      </div>
+
       ${N('info', 'Как читать счётчики ACL', '<p>Обращайте внимание на тип действия (<code>permit</code> или <code>deny</code>), направление применения списка на интерфейсе (<code>in</code> или <code>out</code>) и рост счётчика <code>matches</code> при отправке тестового трафика. Если IP отсутствует в разрешающем списке, трафик попадает под неявный <code>deny any</code> в конце списка.</p>')}
       <h4>Проверка интерфейсов и счётчиков</h4>
       ${C('Cisco IOS XR', `
@@ -2847,6 +2914,20 @@ show cef vrf CUSTOMER-A 198.51.100.0/24 detail`)}
 show bgp vpnv4 unicast all summary
 show bgp vpnv4 unicast vrf CUSTOMER-A
 show ip cef vrf CUSTOMER-A 198.51.100.0 255.255.255.0 detail`)}
+
+      <h4>Интерактивный разбор стека меток MPLS в таблице CEF</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">PE2-CISCO-ASR1000 — MPLS FIB (CEF)</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">PE2-ASR#</span> show ip cef vrf CUSTOMER-A 198.51.100.0 255.255.255.0 detail
+198.51.100.0/24, epoch 2, flags [rib defined all labels]
+  recursive via <span class="arp-tok t-info" tabindex="0" data-tip="asr-cef-nh">10.255.0.1</span> label <span class="arp-tok t-ok" tabindex="0" data-tip="asr-cef-vpn">24018</span>
+    nexthop 10.0.12.2 TenGigabitEthernet0/0/0 label <span class="arp-tok t-ok" tabindex="0" data-tip="asr-cef-ldp">16042</span></pre>
+      </div>
+
       ${N('warn', 'Если соседство Established, но маршрута нет', '<p>Проверьте активацию семейства адресов <span class="term" data-term="VPNv4">VPNv4</span>, совпадение <span class="term" data-term="route-target">Route Target (RT)</span> import/export, входные/выходные политики (<span class="term" data-term="route-policy">route-policy / route-map</span>) и наличие <span class="term" data-term="VPN-метка">VPN-метки</span> и транспортного <span class="term" data-term="LSP">LSP</span> в таблице <span class="term" data-term="FIB">FIB</span> (CEF).</p>')}
     `],
     ['Сводный сценарий диагностики', `
@@ -3106,6 +3187,22 @@ display memory-usage`)}
       ${C('Huawei VRP', `
 display cpu-defend statistics
 display cpu-defend configuration`)}
+
+      <h4>Интерактивный разбор защиты CPU (CPCAR) на Huawei NE40E</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">CORE-HUAWEI-NE40E — CPCAR Statistics</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">&lt;NE40E-CORE&gt;</span> display cpu-defend statistics
+Protocol            Pass Packets        Drop Packets
+----------------------------------------------------
+arp-miss            142890              <span class="arp-tok t-crit" tabindex="0" data-tip="hw-cpcar-drop">48910</span>
+bgp                 984120              <span class="arp-tok t-ok" tabindex="0" data-tip="hw-cpcar-ok">0</span>
+icmp                312040              <span class="arp-tok t-warn" tabindex="0" data-tip="hw-cpcar-icmp">1205</span></pre>
+      </div>
+
       <h4>Аппаратное состояние плат и активные аварии</h4>
       ${C('Huawei VRP', `
 display device
@@ -3119,6 +3216,24 @@ display alarm active`)}
 display eth-trunk
 display eth-trunk 1
 display eth-trunk 1 verbose`)}
+
+      <h4>Интерактивный разбор участников агрегата Eth-Trunk</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">CORE-HUAWEI-NE40E — Eth-Trunk Status</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">&lt;NE40E-CORE&gt;</span> display eth-trunk 1
+Eth-Trunk1's state information is:
+WorkingMode: LACP         Operate status: <span class="arp-tok t-ok" tabindex="0" data-tip="hw-trunk-up">up</span>
+Least Active-linknumber: 1  Max Bandwidth-affected-linknumber: 8
+-----------------------------------------------------------------------
+PortName                      Status      Weight
+TenGigabitEthernet1/0/0       <span class="arp-tok t-ok" tabindex="0" data-tip="hw-trunk-sel">Selected</span>    1
+TenGigabitEthernet1/0/1       <span class="arp-tok t-crit" tabindex="0" data-tip="hw-trunk-unsel">Unselected</span>  1</pre>
+      </div>
+
       <h4>Контрольные точки</h4>
       ${UL([
         'Общий статус <span class="term" data-term="Eth-Trunk">Eth-Trunk</span> (Up/Down) и режим работы (Manual / LACP).',
@@ -3503,13 +3618,13 @@ D({
   ch: [
     ['🚨 Срочные сценарии: Быстрый старт за 10 секунд', `
       <p>Выберите симптом из заявки, чтобы сразу получить первичные шаги и перейти в нужную тему или инструмент диагностики:</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin:12px 0">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin:12px 0">
         <div style="background:#0B1324;border:1px solid rgba(229,96,79,.45);border-left:4px solid #E5604F;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Услуга полностью лежит / не пингуется</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> 1) Зайдите на узел по авто-телнету → 2) Проверьте ARP (есть ли динамический флаг <code>D</code>?) → 3) Если <code>D</code> нет, ищите MAC на порту доступа или стыке оператора.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="флаг d">↓ Ответы в FAQ</button>
             <a class="tool" href="#" data-doc="mpls-channel">→ Диагностика канала</a>
-            <a class="tool" href="#" data-doc="troubleshooting-method">→ Методология L1–L7</a>
           </div>
         </div>
 
@@ -3517,8 +3632,8 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟡 Пинг идёт, сайты открываются, а 1С / файлы висят</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Классический <span class="term" data-term="PMTUD Black Hole">PMTUD Black Hole</span> или ограничение <span class="term" data-term="MTU">MTU</span> на метках MPLS. Проверьте <code>ping</code> с DF-битом (1500 байт) в обе стороны.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="1500">↓ Ответы про MTU</button>
             <a class="tool" href="#" data-doc="mpls-case">→ Кейс MTU</a>
-            <button class="tool" type="button" data-tool="console" data-arg="mpls:l3vpn">Пульт MPLS</button>
             <button class="tool" type="button" data-tool="calc" data-arg="mtu">Калькулятор</button>
           </div>
         </div>
@@ -3527,8 +3642,8 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Не заходит на узел по авто-телнету / asr_ppp</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Не пускает на узел агрегации — проблема на транспорте. Не заходит на клиентский MikroTik через <code>telnet /vrf</code> — проверьте ARP (<code>D</code>) на шлюзе PE.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="авто-телнет">↓ Ответ в FAQ</button>
             <a class="tool" href="#" data-doc="mpls-channel">→ Подключение и VRF</a>
-            <button class="tool" type="button" data-open-verify="mpls-faq">Конструктор возврата</button>
           </div>
         </div>
 
@@ -3536,6 +3651,7 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟠 У клиента MikroTik на LTE — тормозит / обрывы</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Снимите радиометрики <code>/interface lte monitor lte1 once</code> (норма: RSRP &gt; −95 дБм, SINR &gt; +10 дБ) и проверьте активный маршрут по умолчанию.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="lte">↓ Ответ про LTE</button>
             <a class="tool" href="#" data-doc="mikrotik-basics">→ MikroTik RouterOS</a>
           </div>
         </div>
@@ -3544,8 +3660,8 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Канал L2 (код S) — нет связности между точками</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Маршрутизации и ARP на PE нет. Ищите MAC-адреса клиента на портах <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span> (Raisecom / Eltex / SNR) и проверяйте теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="raisecom">↓ Ответ по стыку L2</button>
             <a class="tool" href="#" data-doc="l2-diagnostics">→ Диагностика L2</a>
-            <a class="tool" href="#" data-doc="raisecom-basics">→ Raisecom</a>
           </div>
         </div>
 
@@ -3553,11 +3669,12 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟣 В заявке сторонний оператор — что делать?</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Проверьте линк и флаг <code>D</code> в ARP на нашем стыке. Если <code>D</code> нет — зафиксируйте MAC, VLAN, время проверки и передайте тикет оператору.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <a class="tool" href="#" data-doc="troubleshooting-method">→ Стык с оператором</a>
+            <button class="tool" type="button" data-faq-symptom="сторонн">↓ Ответ про оператора</button>
             <button class="tool" type="button" data-open-verify="mpls-faq">Шаблон запроса</button>
           </div>
         </div>
       </div>
+
       ${N('info', 'Разбор непонятных счётчиков интерфейса', '<p>Если вы сняли вывод <code>display interface</code> или <code>show interfaces</code> и видите ненулевые счётчики (<code>CRC</code>, <code>Giants</code>, <code>drops</code>, <code>Half-duplex</code>) — вставьте текст в <button class="tool inline-tool" type="button" data-tool="analyzer">Log &amp; Metric Analyzer</button>, он автоматически подсветит аномалии и подскажет причину.</p>')}
     `],
 
@@ -6094,8 +6211,20 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         filterFaq();
       });
 
-      // Мгновенный поиск при вводе текста
+           // Мгновенный поиск при вводе текста
       qInp.addEventListener('input', filterFaq);
+
+      // Клик по кнопке внутри карточки «Быстрого старта» фильтрует и раскрывает ответы
+      scroller.addEventListener('click', e => {
+        const symBtn = e.target.closest('[data-faq-symptom]');
+        if (!symBtn) return;
+        activeTab = 'all';
+        $$('[data-faq-tab]', bar).forEach(x => x.classList.toggle('on', x.dataset.faqTab === 'all'));
+        qInp.value = symBtn.dataset.faqSymptom;
+        filterFaq();
+        const firstHit = chs.find((ch, idx) => idx > 0 && ch.style.display !== 'none');
+        if (firstHit) firstHit.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     }
   }
 
@@ -8327,11 +8456,199 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       desc: 'Запись создана в момент попытки отправить пакет клиенту и удерживается в кэше на время ожидания ARP-ответа.',
       bad: '<b>Последствие:</b> ping и любая передача данных до клиента завершаются по таймауту (100% потерь).'
     },
-    'inc-mac': {
+        'inc-mac': {
       title: 'Cisco IOS XE: статус Incomplete',
       badge: 'Критично · MAC не получен', cls: 'b-crit',
       desc: 'Фирменный вывод Cisco IOS / IOS XE для неразрешённого ARP: запрос ушёл в VLAN, но MAC-адрес клиента не получен.',
       bad: '<b>Что делать:</b> проверить MAC-таблицу на нижестоящей агрегации Huawei и порту UNI демаркатора Raisecom.'
+    },
+
+    /* --- Подсказки для MikroTik RouterOS --- */
+    'mt-flag-r': {
+      title: 'Флаг R (Running) — порт активен',
+      badge: 'Благоприятно · Линк UP', cls: 'b-ok',
+      desc: 'Физический линк на порту поднят, есть электрическое или оптическое соединение с соседним устройством.',
+      bad: '<b>Если флага R нет:</b> порт в состоянии Down — проверьте кабель, питание роутера/коммутатора или автосогласование.'
+    },
+    'mt-flag-rs': {
+      title: 'Флаги RS (Running + Slave) — подчинённый порт',
+      badge: 'Инфо · В составе Bridge', cls: 'b-info',
+      desc: 'Порт работает (R), но включён в программный коммутатор Bridge или Bonding (S). Весь трафик с него передаётся в родительский Bridge.',
+      bad: '<b>Типичная ошибка:</b> назначать IP-адрес, DHCP или маршруты напрямую на slave-порт (ether2) вместо bridge1.'
+    },
+    'mt-flag-x': {
+      title: 'Флаг X (Disabled) — порт выключен административно',
+      badge: 'Критично · Отключён', cls: 'b-crit',
+      desc: 'Интерфейс принудительно выключен в конфигурации RouterOS (/interface disable). Трафик через него не проходит.',
+      bad: '<b>Решение:</b> если порт должен работать, включите его командой /interface enable ether3 по согласованию.'
+    },
+    'mt-bridge': {
+      title: 'Интерфейс Bridge (L2-коммутатор)',
+      badge: 'Благоприятно · Основной L3-интерфейс', cls: 'b-ok',
+      desc: 'Логический интерфейс моста. Именно на нём должны быть настроены IP-адрес локальной сети, DHCP-сервер/клиент и правила маршрутизации.',
+      bad: '<b>Если vlan-filtering=yes:</b> убедитесь, что порт и PVID прописаны в /interface bridge vlan.'
+    },
+    'mt-lte-band': {
+      title: 'Частотный диапазон (Band 7 · 2600 МГц)',
+      badge: 'Инфо · Радиоканал', cls: 'b-info',
+      desc: 'Показывает текущую несущую частоту и ширину полосы (20 МГц), на которой модем зарегистрирован на базовой станции.',
+      bad: '<b>При деградации скорости:</b> модем мог переключиться на перегруженный низкочастотный диапазон (например, B20 · 800 МГц).'
+    },
+    'mt-lte-rsrp': {
+      title: 'RSRP: −88 dBm (мощность сигнала)',
+      badge: 'Благоприятно · Норма', cls: 'b-ok',
+      desc: 'Уровень полезного опорного сигнала от базовой станции. Значения выше −80 dBm — отлично, −80…−100 dBm — стабильная норма.',
+      bad: '<b>Если ниже −110 dBm:</b> слабый сигнал — проверьте пигтейлы, кабель и направление внешней антенны.'
+    },
+    'mt-lte-rsrq': {
+      title: 'RSRQ: −9 dB (качество сигнала)',
+      badge: 'Благоприятно · Норма', cls: 'b-ok',
+      desc: 'Оценивает качество сигнала с учётом загрузки соты и интерференции. Значения выше −10 dB — отлично, −10…−15 dB — норма.',
+      bad: '<b>Если ниже −18 dB:</b> сота перегружена абонентами или в эфире сильные помехи.'
+    },
+    'mt-lte-sinr': {
+      title: 'SINR: +2 dB (соотношение сигнал/шум)',
+      badge: 'Предупреждение · Есть помехи', cls: 'b-warn',
+      desc: 'Разница между полезным сигналом и уровнем шума. Оптимально выше +10…+13 dB; диапазон 0…+10 dB допустим, но скорость ниже максимальной.',
+      bad: '<b>Если ниже 0 dB:</b> шум превышает полезный сигнал — возможны потери пакетов и обрывы сессий.'
+    },
+
+    /* --- Подсказки для Raisecom --- */
+    'rc-admin': {
+      title: 'Admin status: Enable',
+      badge: 'Благоприятно · Порт включён', cls: 'b-ok',
+      desc: 'Порт административно разрешён в конфигурации демаркатора Raisecom.',
+      bad: '<b>Если Disable:</b> порт выключен администратором (shutdown) или заблокирован защитой.'
+    },
+    'rc-link': {
+      title: 'Link status: Up',
+      badge: 'Благоприятно · Есть линк', cls: 'b-ok',
+      desc: 'Физическое соединение с оборудованием клиента (CE) установлено.',
+      bad: '<b>Если Down:</b> проверьте патч-корд, питание роутера клиента и оптический модуль SFP.'
+    },
+    'rc-speed': {
+      title: 'Speed/Duplex: 1000M/Full',
+      badge: 'Благоприятно · Автосогласование ОК', cls: 'b-ok',
+      desc: 'Порт согласован на 1 Гбит/с в полнодуплексном режиме.',
+      bad: '<b>Если 100M/Full или Half:</b> повреждена пара кабеля или несовпадение настроек дуплекса.'
+    },
+    'rc-pvid': {
+      title: 'PVID: 2502 (Port VLAN ID)',
+      badge: 'Инфо · Тег по умолчанию', cls: 'b-info',
+      desc: 'Номер клиентского VLAN, который присваивается нетегированным кадрам на входе порта UNI.',
+      bad: '<b>При ошибке VLAN:</b> трафик клиента попадёт в чужой сегмент и не дойдёт до шлюза PE.'
+    },
+    'rc-crc': {
+      title: 'Input CRC errors: 0',
+      badge: 'Благоприятно · Линия чистая', cls: 'b-ok',
+      desc: 'Ошибок целостности кадров при приёме от клиента нет.',
+      bad: '<b>Если счётчик растёт:</b> плохой обжим, повреждённый кабель или загрязнённый оптический коннектор.'
+    },
+    'rc-mac-uni': {
+      title: 'MAC клиента на порту UNI (port 10)',
+      badge: 'Благоприятно · Клиент виден на L2', cls: 'b-ok',
+      desc: 'Демаркатор видит кадры от роутера клиента (CE) на абонентском порту port 10 в VLAN 2502.',
+      bad: '<b>Если записи нет:</b> роутер клиента выключен, не шлёт трафик или отправляет неверный VLAN.'
+    },
+    'rc-port-uni': {
+      title: 'Port 10 — абонентский стык (UNI)',
+      badge: 'Норма · Граница клиента', cls: 'b-info',
+      desc: 'User Network Interface — порт, в который включено оборудование клиента.',
+      bad: '<b>Если MAC клиента виден на другом порту:</b> ошибка кроссировки или петля L2.'
+    },
+    'rc-mac-nni': {
+      title: 'MAC шлюза PE на аплинке NNI (port 25)',
+      badge: 'Благоприятно · Транспорт до PE ОК', cls: 'b-ok',
+      desc: 'MAC-адрес маршрутизатора оператора (Cisco ASR / Huawei NE40E) виден со стороны магистрального порта.',
+      bad: '<b>Если MAC шлюза отсутствует:</b> VLAN 2502 не пропущен на промежуточной агрегации.'
+    },
+    'rc-port-nni': {
+      title: 'Port 25 — магистральный аплинк (NNI)',
+      badge: 'Норма · Стык в сеть оператора', cls: 'b-info',
+      desc: 'Network Network Interface — порт в сторону коммутатора агрегации и ядра.',
+      bad: '<b>При сбое:</b> проверьте разрешённые VLAN на транке и счётчики ошибок на аплинке.'
+    },
+
+    /* --- Подсказки для Cisco ASR --- */
+    'asr-acl-permit': {
+      title: 'Разрешающее правило ACL (permit)',
+      badge: 'Благоприятно · Доступ разрешён', cls: 'b-ok',
+      desc: 'IP-адрес клиента присутствует в списке допуска (например, serviceok) и разрешён для прохождения через BRAS/CGNAT.',
+      bad: '<b>Если IP отсутствует в списке:</b> трафик попадает под неявный deny в конце ACL.'
+    },
+    'asr-acl-match': {
+      title: 'Счётчик совпадений (matches) растёт',
+      badge: 'Благоприятно · Трафик проходит', cls: 'b-ok',
+      desc: 'Показывает количество пакетов клиента, успешно прошедших через данное правило ACL.',
+      bad: '<b>Если счётчик стоит на нуле при пинге:</b> трафик не доходит до этого интерфейса или идёт с другого IP.'
+    },
+    'asr-acl-deny': {
+      title: 'Запрещающее правило ACL (deny)',
+      badge: 'Критично · Трафик блокируется', cls: 'b-crit',
+      desc: 'Пакеты отбрасываются списком доступа на входе или выходе интерфейса.',
+      bad: '<b>Что делать:</b> проверить статус услуги в биллинге/RADIUS и привязку профиля доступа.'
+    },
+    'asr-acl-deny-cnt': {
+      title: 'Рост счётчика отбросов (deny matches)',
+      badge: 'Критично · Подтверждён дроп', cls: 'b-crit',
+      desc: 'Счётчик увеличивается в реальном времени — именно это правило блокирует соединение.',
+      bad: '<b>Решение:</b> сверить IP-адрес клиента с карточкой услуги и обновить профиль сессии.'
+    },
+    'asr-cef-nh': {
+      title: 'BGP Next-Hop (Loopback удалённого PE)',
+      badge: 'Инфо · Рекурсивный маршрут', cls: 'b-info',
+      desc: 'Адрес удалённого граничного маршрутизатора, до которого должен быть построен транспортный MPLS LSP.',
+      bad: '<b>Если next-hop недоступен (unusable):</b> маршрут из MP-BGP не установится в таблицу пересылки FIB.'
+    },
+    'asr-cef-vpn': {
+      title: 'Внутренняя VPN-метка (24018)',
+      badge: 'Благоприятно · MP-BGP ОК', cls: 'b-ok',
+      desc: 'Метка, выделенная удалённым PE по MP-BGP для идентификации VRF клиента на выходе из ядра.',
+      bad: '<b>Если метки нет:</b> проверьте обмен VPNv4 и Route Target между PE.'
+    },
+    'asr-cef-ldp': {
+      title: 'Внешняя транспортная метка LDP (16042)',
+      badge: 'Благоприятно · MPLS LSP ОК', cls: 'b-ok',
+      desc: 'Метка для коммутации пакета через транзитные P-маршрутизаторы ядра. Вместе с VPN-меткой добавляет 8 байт к пакету (1508 Б).',
+      bad: '<b>Если транспортной метки нет (untagged):</b> проверьте LDP-соседство и IGP (OSPF/IS-IS) до удалённого PE.'
+    },
+
+    /* --- Подсказки для Huawei NE40E (ядро) --- */
+    'hw-cpcar-drop': {
+      title: 'CPCAR Drop Packets: 48910 (отбросы в CPU)',
+      badge: 'Критично · Перегрузка очереди CPU', cls: 'b-crit',
+      desc: 'Защита процессора отбрасывает избыточные пакеты протокола (например, ARP-miss при сканировании подсети или петле).',
+      bad: '<b>Последствие:</b> могут флапать соседства BGP/OSPF или теряться пинги до самого маршрутизатора.'
+    },
+    'hw-cpcar-ok': {
+      title: 'CPCAR Drop Packets: 0',
+      badge: 'Благоприятно · Потерь нет', cls: 'b-ok',
+      desc: 'Управляющий трафик протокола BGP проходит в процессор маршрутизатора без ограничений и потерь.',
+      bad: '<b>Если появятся отбросы BGP:</b> проверьте источник флуда на TCP/179 или настройку GTSM/ACL.'
+    },
+         'hw-cpcar-icmp': {
+      title: 'CPCAR ICMP Drop: 1205',
+      badge: 'Предупреждение · Rate-limit ICMP', cls: 'b-warn',
+      desc: 'Маршрутизатор ограничивает скорость ответов на ping/traceroute, адресованных самому узлу. На транзитный трафик это не влияет.',
+      bad: '<b>Важно при диагностике:</b> потери на промежуточном хопе в traceroute при 0% потерь на конечном узле — нормальная работа CPCAR.'
+    },
+    'hw-trunk-up': {
+      title: 'Eth-Trunk Operate status: up',
+      badge: 'Благоприятно · Агрегат активен', cls: 'b-ok',
+      desc: 'Логический агрегированный канал находится в рабочем состоянии и передаёт трафик.',
+      bad: '<b>Если down:</b> ни один из физических портов-участников не согласовал LACP или не имеет линка.'
+    },
+    'hw-trunk-sel': {
+      title: 'Статус участника: Selected',
+      badge: 'Благоприятно · Порт в работе', cls: 'b-ok',
+      desc: 'Физический порт успешно прошёл согласование LACP и участвует в балансировке трафика.',
+      bad: '<b>При потере пакетов у части абонентов:</b> проверьте счётчики CRC и MTU на каждом Selected-порту.'
+    },
+    'hw-trunk-unsel': {
+      title: 'Статус участника: Unselected',
+      badge: 'Критично · Линия выпала из агрегата', cls: 'b-crit',
+      desc: 'Физический порт исключён из балансировки (несовпадение параметров LACP, обрыв одного направления или ошибка на порту).',
+      bad: '<b>Последствие:</b> пропускная способность канала снижена, при пиковой нагрузке появятся потери (drops).'
     }
   };
 
