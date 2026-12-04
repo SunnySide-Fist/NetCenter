@@ -246,6 +246,38 @@ footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 .next-step-title{font-size:14.5px;font-weight:700;color:#fff}
 .next-step-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s}
 .next-step-btn:hover{background:#3374F0}
+
+   /* =========================================================================
+   ИНТЕРАКТИВНОЕ ДЕРЕВО РЕШЕНИЙ («БЫСТРАЯ ЛОКАЛИЗАЦИЯ») ВНУТРИ СТАТЕЙ
+   Компактный сворачиваемый маршрутизатор между темами, FAQ и конструктором отчёта
+   ========================================================================= */
+.dtree{margin:12px 0 16px;border-radius:12px;background:linear-gradient(180deg,#0D1629,#0A1120);border:1px solid #2A3D61;overflow:hidden}
+.dtree-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#111C33;border-bottom:1px solid #1E2E4D;cursor:pointer;user-select:none}
+.dtree-head:hover{background:#15223D}
+.dtree-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9CC2FF}
+.dtree-sub{font-size:11.5px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+.dtree-toggle{border:1px solid var(--line-2);background:var(--card-2);color:var(--text-2);font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;cursor:pointer}
+.dtree.collapsed .dtree-body{display:none}
+.dtree.collapsed .dtree-head{border-bottom:0}
+.dtree-body{padding:12px 14px}
+.dtree-trail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:12px}
+.dtree-crumb{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:rgba(67,137,245,.14);border:1px solid rgba(67,137,245,.3);color:#B8D4FF;font-weight:600}
+.dtree-reset{margin-left:auto;border:0;background:none;color:var(--muted);font-size:11.5px;cursor:pointer;text-decoration:underline}
+.dtree-reset:hover{color:#fff}
+.dtree-q{font-size:14.5px;font-weight:700;color:#fff;margin-bottom:4px}
+.dtree-hint{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.dtree-opts{display:flex;flex-wrap:wrap;gap:7px}
+.dtree-opt{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 13px;border:1px solid var(--line-2);border-radius:8px;background:var(--card-2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+.dtree-opt:hover{border-color:var(--blue-2);background:var(--card-3)}
+.dtree-opt.yes{border-color:rgba(63,179,127,.45);color:#6FD9A6}
+.dtree-opt.no{border-color:rgba(229,96,79,.45);color:#FF9C8F}
+.dtree-res{padding:11px 13px;border-radius:10px;background:#080D18;border:1px solid #2A3F66;border-left:4px solid var(--blue-2)}
+.dtree-res.sev-crit{border-left-color:#E5604F}
+.dtree-res.sev-warn{border-left-color:#E5A23A}
+.dtree-res.sev-ok{border-left-color:#3FB37F}
+.dtree-verdict{font-size:13.5px;line-height:1.5;color:#E2E8F0;margin-bottom:10px}
+.dtree-verdict b{color:#fff}
+.dtree-links{display:flex;flex-wrap:wrap;gap:6px}
    
    /* Акцентная кнопка «Проверка результата» в панели статьи */
 .tool.tool-verify{margin-left:auto;color:#6FD9A6;background:var(--ok-bg);border-color:rgba(63,179,127,.35);font-weight:600}
@@ -6111,7 +6143,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     });
   }
 
-  function renderDoc(d, query) {
+  function renderDoc(d, query, anchor) {
     const s = secById[d.s];
     current = d;
     crumb.textContent = `NetCenter / ${s.title}`;
@@ -6178,6 +6210,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <span>Проверка результата</span>
         </button>
       </div>
+      ${['troubleshooting-method', 'mpls-channel'].includes(d.id) ? '<div class="dtree" id="ncDecisionTree"></div>' : ''}
       <div class="chapters">
         ${d.ch.map((c, i) => chapterHtml(c[0], c[1], i, false)).join('')}
         ${srcHtml ? chapterHtml(d.faq ? 'Источники для самостоятельной проверки ответов' : 'Источники и документация', srcHtml, d.ch.length, false) : ''}
@@ -6261,6 +6294,27 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           ch.style.display = (tabOk && qOk) ? '' : 'none';
           if (q && tabOk && qOk) setChapter(ch, true);
         });
+
+             /* =========================================================================
+       ПРЯМОЙ ПЕРЕХОД НА КОНКРЕТНЫЙ ВОПРОС В FAQ ПО ЯКОРЮ (ANCHOR)
+       ========================================================================= */
+    if (anchor) {
+      const qNorm = norm(anchor);
+      const targetCh = chs.find(ch => norm(ch.querySelector('.ch-h')?.textContent || '').includes(qNorm));
+      if (targetCh) {
+        chs.forEach(c => setChapter(c, c === targetCh));
+        setTimeout(() => targetCh.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    }
+
+    /* =========================================================================
+       ИНИЦИАЛИЗАЦИЯ ДЕРЕВА РЕШЕНИЙ («БЫСТРАЯ ЛОКАЛИЗАЦИЯ»)
+       Встраивается в «Методологию локализации» и «Диагностику канала»
+       ========================================================================= */
+    const dtBox = $('#ncDecisionTree', scroller);
+    if (dtBox && window.NC_DECISION_TREE) {
+      window.NC_DECISION_TREE(dtBox);
+    }
       };
 
       // Переключение вкладок внутри FAQ
@@ -6289,12 +6343,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     }
   }
 
-  function openDoc(id, from, query) {
+  function openDoc(id, from, query, anchor) {
     const aliases = { 'mpls-calc': 'mpls-mtu', 'mpls-mss': 'mpls-mtu', 'mpls-pmtud': 'mpls-mtu', 'mpls-bigpkt': 'mpls-mtu' };
     const d = docById[aliases[id] || id];
     if (!d) return;
     showModal(overlay, from);
-    renderDoc(d, query);
+    renderDoc(d, query, anchor);
     setTimeout(() => scroller.focus({ preventScroll: true }), 30);
   }
 
@@ -6358,8 +6412,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (link) {
       e.preventDefault();
       const targetId = DOC_ALIASES[link.dataset.doc] || link.dataset.doc;
-      renderDoc(docById[targetId] || current, '');
-      scroller.scrollTop = 0;
+      const jump = link.dataset.faqJump || '';
+      renderDoc(docById[targetId] || current, '', jump);
+      if (!jump) scroller.scrollTop = 0;
     }
   });
 
@@ -8361,13 +8416,29 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     persistState();
   }
 
-  /* --- Открытие окна по клику на зелёную кнопку «Проверка результата» --- */
+    /* --- Открытие окна по клику на «Проверка результата» или из Дерева решений --- */
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-open-verify]');
     if (!btn) return;
     e.preventDefault();
     state = loadState();
-    renderTab(state.activeMode);
+
+    const presetMode = btn.dataset.verifyMode;
+    const presetCheck = btn.dataset.verifyCheck;
+    if (presetMode && (presetMode === 'resolved' || presetMode === 'clarify')) {
+      state.activeMode = presetMode;
+      const tab = state.tabs[presetMode];
+      if (presetCheck && !tab.checked.includes(presetCheck)) {
+        tab.checked.push(presetCheck);
+      }
+      tab.manualEdited = false;
+      renderTab(presetMode);
+      tab.text = buildTextFromChecks(presetMode);
+      textEl.value = tab.text;
+      persistState();
+    } else {
+      renderTab(state.activeMode);
+    }
     overlay.classList.add('open');
   });
 
@@ -8775,6 +8846,213 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   });
   window.addEventListener('scroll', () => { if (activeEl) positionTip(activeEl); }, true);
 })();
+</script>
+
+   <script>
+/* =========================================================================
+   ДЕРЕВО РЕШЕНИЙ («БЫСТРАЯ ЛОКАЛИЗАЦИЯ») — 8 ДИАГНОСТИЧЕСКИХ ВЕТОК
+   Маршрутизирует инженера в нужную тему, вопрос FAQ, инструмент или отчёт
+   ========================================================================= */
+window.NC_DECISION_TREE = function (container) {
+  const NODES = {
+    start: {
+      q: 'Шаг 1. Заходит ли на операторское оборудование (PE / узел агрегации) по авто-телнету?',
+      hint: 'Проверяем доступность управления до узла оператора (Cisco ASR / Huawei NE40E / коммутатор агрегации).',
+      opts: [
+        { label: 'Да, вход выполнен', cls: 'yes', next: 'service_type' },
+        { label: 'Нет, не подключается', cls: 'no', next: 'res_no_mgmt' }
+      ]
+    },
+    service_type: {
+      q: 'Шаг 2. Какой тип услуги указан в заявке клиента?',
+      hint: 'L3VPN и Интернет проверяются через ARP/VRF на PE, а выделенный L2-канал — через MAC-таблицу.',
+      opts: [
+        { label: 'Корпоративный L3VPN / Интернет', cls: 'yes', next: 'arp_d' },
+        { label: 'Выделенный L2-канал (код S)', cls: '', next: 'res_l2_service' }
+      ]
+    },
+    arp_d: {
+      q: 'Шаг 3. На шлюзе PE в таблице ARP есть динамический флаг D (клиентский MAC)?',
+      hint: 'Huawei: display arp vpn-instance <VRF> (ищем D-0). Cisco: show ip arp vrf <VRF> (не Incomplete).',
+      opts: [
+        { label: 'Да, флаг D есть (MAC виден)', cls: 'yes', next: 'l3_symptom' },
+        { label: 'Нет, только флаг I или Incomplete', cls: 'no', next: 'third_party' }
+      ]
+    },
+    third_party: {
+      q: 'Шаг 4. Последняя миля организована через стороннего (арендованного) оператора?',
+      hint: 'Проверьте карточку канала: свой узел доступа (Raisecom/Eltex/SNR) или стык со сторонним оператором.',
+      opts: [
+        { label: 'Да, сторонний оператор', cls: 'no', next: 'res_carrier' },
+        { label: 'Нет, наша сеть доступа', cls: 'yes', next: 'res_own_access' }
+      ]
+    },
+    l3_symptom: {
+      q: 'Шаг 4. Что именно происходит с услугой при наличии ARP (D)?',
+      hint: 'Уточните характер сбоя или тип клиентского роутера (CE).',
+      opts: [
+        { label: 'Пинг идёт, но 1С / файлы / сайты висят', cls: '', next: 'res_mtu_bgp' },
+        { label: 'У клиента MikroTik (или резерв на LTE)', cls: '', next: 'res_mikrotik' },
+        { label: 'Связь есть, но идут потери / обрывы / низкая скорость', cls: '', next: 'res_flaps_loss' },
+        { label: 'Интернет через BRAS / CGNAT не открывает страницы', cls: '', next: 'res_bras_cgnat' }
+      ]
+    },
+
+    /* ==================== ФИНАЛЬНЫЕ ВЕРДИКТЫ (8 ВЕТОК) ==================== */
+    res_no_mgmt: {
+      sev: 'crit',
+      verdict: '<b>Ветка 1 · Узел недоступен по управлению:</b> проблема на транспорте, питании узла или в маршруте до loopback/ASR (либо не запущен <code>asr_ppp</code>). Не тратьте время на проверку клиентских настроек до восстановления доступа к узлу.',
+      actions: [
+        { type: 'doc', doc: 'huawei-vrp-advanced', label: '📖 Huawei VRP (ядро и система)' },
+        { type: 'doc', doc: 'cisco-asr-basics', label: '📖 Cisco ASR (IOS XE/XR)' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'авто-телнету', label: '❓ FAQ: Не заходит по авто-телнету' },
+        { type: 'verify', mode: 'clarify', check: 'autotelnet', label: '⚠️ Сформировать возврат (нет доступа)' }
+      ]
+    },
+    res_carrier: {
+      sev: 'warn',
+      verdict: '<b>Ветка 2 · Проблема на последней миле стороннего оператора:</b> на нашем стыке линк UP, есть свой IP (<code>I</code>), но MAC клиента (<code>D</code>) не прилетает. Зафиксируйте порт, VLAN стыка и время проверки для передачи тикета оператору.',
+      actions: [
+        { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2 (порт и VLAN стыка)' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'стороннему оператору', label: '❓ FAQ: Передача стороннему оператору' },
+        { type: 'verify', mode: 'clarify', check: 'carrier', label: '⚠️ Сформировать возврат на оператора' }
+      ]
+    },
+    res_own_access: {
+      sev: 'crit',
+      verdict: '<b>Ветка 3 · Обрыв на собственной сети доступа или у клиента:</b> проверьте порт и MAC-таблицу на демаркаторе Raisecom / коммутаторе Eltex / SNR (стык L3 → L2). Если на порту UNI нет линка — запросите проверку питания и патч-корда у клиента.',
+      actions: [
+        { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2: VLAN, MAC, Bridge' },
+        { type: 'doc', doc: 'raisecom-basics', label: '📖 Raisecom (UNI/NNI)' },
+        { type: 'doc', doc: 'access-equipment', label: '📖 Eltex / SNR' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'флаг I, но нет флага D', label: '❓ FAQ: Есть I, нет D' },
+        { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить питание / кабель у клиента' }
+      ]
+    },
+    res_mtu_bgp: {
+      sev: 'warn',
+      verdict: '<b>Ветка 4 · Проблема уровня L3 / MTU / BGP:</b> канальный уровень и ARP в норме. Проверьте прохождение пакета 1500 байт с флагом DF в обе стороны (PMTUD Black Hole / метки MPLS 1508 Б), а также импорт маршрутов в VRF по MP-BGP.',
+      actions: [
+        { type: 'doc', doc: 'mpls-case', label: '📖 Кейс: Большие файлы не скачиваются (MTU)' },
+        { type: 'doc', doc: 'mpls-bgp', label: '📖 Диагностика BGP в MPLS L3VPN' },
+        { type: 'tool', tool: 'calc', arg: 'mtu', label: '🧮 Калькулятор MTU / MSS' },
+        { type: 'tool', tool: 'analyzer', arg: 'mpls-problem', label: '🔍 Анализатор логов' }
+      ]
+    },
+    res_mikrotik: {
+      sev: 'info',
+      verdict: '<b>Ветка 5 · Проверка клиентского MikroTik (CE) или LTE-резерва:</b> зайдите транзитом через <code>telnet &lt;IP&gt; /vrf</code> (или <code>asr_ppp</code>), проверьте привязку IP к Bridge (не к slave-порту), активный маршрут по умолчанию и метрики LTE (RSRP/SINR).',
+      actions: [
+        { type: 'doc', doc: 'mikrotik-basics', label: '📖 MikroTik RouterOS (Bridge, LTE, маршруты)' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'сигнала LTE', label: '❓ FAQ: Нормативы LTE (RSRP/SINR)' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'нужный Bridge', label: '❓ FAQ: Поиск порта в Bridge' }
+      ]
+    },
+    res_l2_service: {
+      sev: 'info',
+      verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Отследите MAC-адреса обеих площадок клиента по цепочке портов UNI ↔ NNI на демаркаторах Raisecom, коммутаторах Eltex/SNR и проверьте теги VLAN / QinQ.',
+      actions: [
+        { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2: VLAN, MAC, Bridge' },
+        { type: 'doc', doc: 'raisecom-basics', label: '📖 Raisecom: базовая диагностика' },
+        { type: 'doc', doc: 'mpls-faq', faq: 'Канал L2', label: '❓ FAQ: Нет связности в L2-канале' }
+      ]
+    },
+    res_flaps_loss: {
+      sev: 'warn',
+      verdict: '<b>Ветка 7 · Потери пакетов, флапы или перегрузка:</b> снимите счётчики ошибок в динамике (CRC, Giants, drops), проверьте состояние участников агрегата <code>Eth-Trunk</code> / LAG и отбросы защиты процессора <code>CPCAR</code>.',
+      actions: [
+        { type: 'doc', doc: 'huawei-vrp-advanced', label: '📖 Huawei VRP (Eth-Trunk и CPCAR)' },
+        { type: 'doc', doc: 'l2-diagnostics', label: '📖 Ошибки, Drops и Discards' },
+        { type: 'tool', tool: 'analyzer', arg: 'fttb-problem', label: '🔍 Разобрать счётчики в Анализаторе' },
+        { type: 'tool', tool: 'console', arg: 'fttb:crc', label: '🎛 Инженерный пульт' }
+      ]
+    },
+    res_bras_cgnat: {
+      sev: 'warn',
+      verdict: '<b>Ветка 8 · Интернет через BRAS / CGNAT:</b> проверьте авторизацию абонентской сессии, наличие IP-адреса клиента в разрешающем списке доступа <code>ACL</code> (например, <code>serviceok</code>) на Cisco ASR и отсутствие блокировок.',
+      actions: [
+        { type: 'doc', doc: 'cisco-asr-basics', label: '📖 Cisco ASR (проверка ACL и CGNAT)' },
+        { type: 'doc', doc: 'verification', label: '📖 Проверка результата и закрытие' }
+      ]
+    }
+  };
+
+  let history = [];
+  let currentId = 'start';
+  let collapsed = false;
+
+  function render() {
+    const node = NODES[currentId];
+    const trailHtml = history.map((h, idx) =>
+      `<span class="dtree-crumb">${h.qShort}: <b>${h.ans}</b></span>`
+    ).join('');
+
+    let contentHtml = '';
+    if (node.verdict) {
+      const btns = node.actions.map(a => {
+        if (a.type === 'doc') {
+          return `<a class="tool" href="#" data-doc="${a.doc}" ${a.faq ? `data-faq-jump="${a.faq}"` : ''}>${a.label}</a>`;
+        }
+        if (a.type === 'tool') {
+          return `<button class="tool" type="button" data-tool="${a.tool}" data-arg="${a.arg || ''}">${a.label}</button>`;
+        }
+        if (a.type === 'verify') {
+          return `<button class="tool tool-verify" style="margin-left:0" type="button" data-open-verify="tree" data-verify-mode="${a.mode}" data-verify-check="${a.check}">${a.label}</button>`;
+        }
+        return '';
+      }).join('');
+
+      contentHtml = `
+        <div class="dtree-res sev-${node.sev}">
+          <div class="dtree-verdict">${node.verdict}</div>
+          <div class="dtree-links">${btns}</div>
+        </div>`;
+    } else {
+      contentHtml = `
+        <div class="dtree-q">${node.q}</div>
+        <div class="dtree-hint">${node.hint}</div>
+        <div class="dtree-opts">
+          ${node.opts.map((o, idx) => `<button type="button" class="dtree-opt ${o.cls}" data-dt-opt="${idx}">${o.label}</button>`).join('')}
+        </div>`;
+    }
+     container.classList.toggle('collapsed', collapsed);
+    container.innerHTML = `
+      <div class="dtree-head" data-dt-toggle>
+        <div class="dtree-title">🧭 Быстрая локализация (Дерево решений) <span class="dtree-sub">— пошаговый выбор ветки диагностики</span></div>
+        <button type="button" class="dtree-toggle">${collapsed ? 'Развернуть' : 'Свернуть'}</button>
+      </div>
+      <div class="dtree-body">
+        ${history.length ? `<div class="dtree-trail">${trailHtml}<button type="button" class="dtree-reset" data-dt-reset>↺ Начать заново</button></div>` : ''}
+        ${contentHtml}
+      </div>`;
+  }
+
+  container.addEventListener('click', e => {
+    if (e.target.closest('[data-dt-toggle]')) {
+      collapsed = !collapsed;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-dt-reset]')) {
+      history = [];
+      currentId = 'start';
+      render();
+      return;
+    }
+    const optBtn = e.target.closest('[data-dt-opt]');
+    if (optBtn) {
+      const node = NODES[currentId];
+      const chosen = node.opts[Number(optBtn.dataset.dtOpt)];
+      if (!chosen) return;
+      const qShort = node.q.replace(/^Шаг \d+\.\s*/i, '').replace(/\?$/, '').slice(0, 34) + '…';
+      history.push({ qShort, ans: chosen.label });
+      currentId = chosen.next;
+      render();
+    }
+  });
+
+  render();
+};
 </script>
 </body>
 </html>
