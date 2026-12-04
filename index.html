@@ -160,9 +160,42 @@ footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 .doc-title{margin:6px 0 0;font-size:clamp(19px,2.6vw,24px);line-height:1.25;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
 .doc-sum{margin:10px 0 0;color:var(--muted);font-size:14px;max-width:820px}
 .doc-tools{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 14px}
+/* =========================================================================
+   КОМПАКТНЫЕ КНОПКИ-ИКОНКИ С ВСПЛЫВАЮЩЕЙ ПОДСКАЗКОЙ ПРИ НАВЕДЕНИИ
+   ========================================================================= */
 .tool.tool-icon{width:36px;min-width:36px;height:34px;padding:0;justify-content:center;position:relative}
-.tool.tool-icon svg{width:18px;height:18px}
+.tool.tool-icon svg{width:17px;height:17px}
 .tool.tool-icon:focus-visible{outline:2px solid var(--blue-2);outline-offset:2px}
+.tool.tool-icon::after{
+  content:attr(data-hint);
+  position:absolute;
+  bottom:calc(100% + 8px);
+  left:50%;
+  transform:translateX(-50%) translateY(4px);
+  padding:5px 10px;
+  border-radius:7px;
+  background:#080E1E;
+  border:1px solid #32466B;
+  box-shadow:0 8px 24px rgba(0,0,0,.55);
+  color:#F3F6FC;
+  font:600 11.5px/1.2 var(--font);
+  white-space:nowrap;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  z-index:30;
+  transition:opacity .16s ease,transform .16s ease;
+}
+.tool.tool-icon:hover::after,.tool.tool-icon:focus-visible::after{
+  opacity:1;
+  visibility:visible;
+  transform:translateX(-50%) translateY(0);
+}
+/* На сенсорных экранах (телефонах) убираем hover-подсказку, чтобы она не залипала */
+@media (hover:none){
+  .tool.tool-icon::after{display:none}
+}
+   
 .tool{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--card-2);color:var(--text-2);font-size:12.5px;cursor:pointer}
 .tool:hover{color:var(--text);border-color:#3A4C6E}
 .tool svg{width:15px;height:15px}
@@ -5960,8 +5993,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
         <button class="tool" type="button" data-act="list">${icon('list')}К списку тем</button>
         ${d.s === 'mpls' ? `
-          <button class="tool" type="button" data-open-mpls-reference="commands" title="Открыть шпаргалку команд с подстановкой VRF/IP/VLAN">${icon('scripts')}<span>Шпаргалка команд</span></button>
-          <button class="tool" type="button" data-open-mpls-reference="terms" title="Открыть словарь терминов MPLS и L2/L3">${icon('mpls')}<span>Словарь терминов</span></button>
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" data-hint="Шпаргалка команд" aria-label="Шпаргалка команд">${icon('scripts')}</button>
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" data-hint="Словарь терминов" aria-label="Словарь терминов">${icon('mpls')}</button>
         ` : ''}
         <button class="tool tool-verify" type="button" data-open-verify="${escHtml(d.id)}" title="Проверить результат и сформировать отчёт в заявку">
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
@@ -7861,8 +7894,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const openButton = event.target.closest('[data-open-mpls-reference]');
     if (openButton) {
       event.preventDefault();
-      selectTab(openButton.dataset.openMplsReference === 'terms' ? 'terms' : 'commands');
+      const isTerms = openButton.dataset.openMplsReference === 'terms';
+      selectTab(isTerms ? 'terms' : 'commands');
       overlay.classList.add('open');
+      if (window.matchMedia('(hover: none)').matches && window.NCX && window.NCX.toast) {
+        window.NCX.toast(isTerms ? 'Открыт словарь терминов' : 'Открыта шпаргалка команд');
+      }
     }
   });
 
