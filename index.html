@@ -313,6 +313,47 @@ input,select,textarea{font:inherit;color:var(--text)}
 .exm-h b{color:var(--text);font-size:13px;margin-right:8px}
 .exm-h small{color:var(--muted-2);font-size:11px}
 .exm pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:12.2px;line-height:1.55;color:#AFC0D9}
+   /* =========================================================================
+   ИНТЕРАКТИВНАЯ КОНСОЛЬ С ПОДСКАЗКАМИ ПРИ НАВЕДЕНИИ
+   Оформление под терминал + плавная всплывающая карточка (tooltip)
+   ========================================================================= */
+.term-box{margin:12px 0 16px;border-radius:12px;overflow:hidden;background:#080D17;border:1px solid #24324D;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+.term-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#11192B;border-bottom:1px solid #1E2A42}
+.term-dots{display:inline-flex;gap:6px}
+.term-dots i{width:10px;height:10px;border-radius:50%;background:#FF5F57}
+.term-dots i:nth-child(2){background:#FEBC2E}
+.term-dots i:nth-child(3){background:#28C840}
+.term-title{font:700 12px var(--mono);color:#9FB0C8;letter-spacing:.02em}
+.term-hint{margin-left:auto;font-size:11px;color:#6FD9A6;background:rgba(63,179,127,.12);border:1px solid rgba(63,179,127,.3);padding:2px 8px;border-radius:999px}
+.term-body{margin:0;padding:14px 16px;overflow-x:auto;font:12.8px/1.75 var(--mono);color:#C9D6EA;white-space:pre}
+.term-prompt{color:#4389F5;font-weight:700}
+.term-dim{color:#5A6B88}
+
+/* Интерактивные зоны внутри вывода консоли */
+.arp-tok{position:relative;display:inline-block;padding:0 5px;margin:0 -2px;border-radius:5px;border-bottom:1px dashed currentColor;cursor:help;transition:background .18s ease,box-shadow .18s ease,transform .15s ease}
+.arp-tok.t-ok{color:#6FD9A6;background:rgba(63,179,127,.10)}
+.arp-tok.t-ok:hover,.arp-tok.t-ok:focus{background:rgba(63,179,127,.24);box-shadow:0 0 0 2px rgba(63,179,127,.45)}
+.arp-tok.t-info{color:#7CC0FF;background:rgba(67,137,245,.12)}
+.arp-tok.t-info:hover,.arp-tok.t-info:focus{background:rgba(67,137,245,.26);box-shadow:0 0 0 2px rgba(67,137,245,.45)}
+.arp-tok.t-warn{color:#F5B841;background:rgba(229,162,58,.12)}
+.arp-tok.t-warn:hover,.arp-tok.t-warn:focus{background:rgba(229,162,58,.26);box-shadow:0 0 0 2px rgba(229,162,58,.45)}
+.arp-tok.t-crit{color:#FF8577;background:rgba(229,96,79,.14)}
+.arp-tok.t-crit:hover,.arp-tok.t-crit:focus{background:rgba(229,96,79,.28);box-shadow:0 0 0 2px rgba(229,96,79,.5)}
+
+/* Всплывающая карточка с плавной анимацией */
+#ncArpTip{position:fixed;z-index:100010;width:min(360px,calc(100vw - 24px));padding:12px 14px;border-radius:11px;background:#0D1526;border:1px solid #32466B;box-shadow:0 18px 48px rgba(0,0,0,.72);color:#E2E8F0;font:13px/1.5 var(--font);pointer-events:none;opacity:0;transform:translateY(6px) scale(.98);transition:opacity .18s ease,transform .18s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+#ncArpTip.show{opacity:1;transform:translateY(0) scale(1);visibility:visible}
+#ncArpTip .tip-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #1E2C47}
+#ncArpTip .tip-title{font-weight:800;font-size:13.5px;color:#fff}
+#ncArpTip .tip-badge{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px}
+#ncArpTip .b-ok{color:#6FD9A6;background:rgba(63,179,127,.16)}
+#ncArpTip .b-info{color:#7CC0FF;background:rgba(67,137,245,.16)}
+#ncArpTip .b-warn{color:#F5B841;background:rgba(229,162,58,.16)}
+#ncArpTip .b-crit{color:#FF8577;background:rgba(229,96,79,.18)}
+#ncArpTip .tip-desc{color:#CBD5E1;margin-bottom:6px}
+#ncArpTip .tip-bad{padding:7px 9px;border-radius:7px;background:rgba(229,96,79,.10);border-left:3px solid #E5604F;color:#FECACA;font-size:12px}
+#ncArpTip .tip-bad b{color:#FF8577}
+
 .inline-tool{margin:4px 6px 4px 0}
 
 /* ---------- Окно инструмента ---------- */
@@ -2223,13 +2264,21 @@ show ip arp interface GigabitEthernet0/0/1`)}
         ['Есть ARP, но трафик не проходит', 'Проблема вероятнее в маршрутизации, ACL, NAT или MTU', 'Проверить маршрут, обратный маршрут, ACL и MTU']
       ])}
 
-      <h4>Пример вывода display arp на Huawei VRP (разбор флагов I и D)</h4>
-      <div class="exm">
-        <div class="exm-h"><span><b>Huawei VRP · display arp vpn-instance CUSTOMER-A</b><small>наглядный разбор флагов</small></span></div>
-        <pre>IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE           VPN-INSTANCE
---------------------------------------------------------------------------------------
-198.51.100.9    00e0-fc12-3456            I -         Eth-Trunk1.2502     CUSTOMER-A
-198.51.100.10   5489-98ab-cdef  18        D-0         Eth-Trunk1.2502     CUSTOMER-A</pre>
+      <h4>Интерактивный разбор вывода display arp (наведите курсор на значения)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">PE1-HUAWEI-NE40E — VRP CLI</span>
+          <span class="term-hint">Наведите курсор на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">&lt;PE1-CORE&gt;</span> display arp vpn-instance CUSTOMER-A
+<span class="term-dim">IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE           VPN-INSTANCE</span>
+<span class="term-dim">--------------------------------------------------------------------------------------</span>
+<span class="arp-tok t-info" tabindex="0" data-tip="gw-ip">198.51.100.9</span>    <span class="arp-tok t-info" tabindex="0" data-tip="gw-mac">00e0-fc12-3456</span>            <span class="arp-tok t-info" tabindex="0" data-tip="flag-i">I -</span>         <span class="arp-tok t-info" tabindex="0" data-tip="iface">Eth-Trunk1.2502</span>     CUSTOMER-A
+<span class="arp-tok t-ok" tabindex="0" data-tip="cli-ip">198.51.100.10</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="cli-mac">5489-98ab-cdef</span>  <span class="arp-tok t-ok" tabindex="0" data-tip="expire">18</span>        <span class="arp-tok t-ok" tabindex="0" data-tip="flag-d">D-0</span>         Eth-Trunk1.2502     CUSTOMER-A
+
+<span class="term-dim">// Пример неблагоприятного исхода (клиент недоступен по L1/L2):</span>
+<span class="arp-tok t-crit" tabindex="0" data-tip="inc-ip">198.51.100.14</span>   <span class="arp-tok t-crit" tabindex="0" data-tip="inc-mac">Incomplete</span>      <span class="arp-tok t-warn" tabindex="0" data-tip="inc-exp">1</span>         <span class="arp-tok t-crit" tabindex="0" data-tip="flag-i-only">I -</span>         Eth-Trunk1.2503     CUSTOMER-B</pre>
       </div>
       ${T(['Флаг (TYPE)', 'Расшифровка', 'Что означает для инженера при диагностике'], [
         ['<code>I</code> (Interface)', 'Собственный IP-адрес интерфейса/шлюза оператора на PE', 'Подтверждает только то, что L3-подынтерфейс на PE поднят. Наличие одного флага <code>I</code> <b>не означает</b>, что клиент на связи.'],
@@ -7951,6 +8000,143 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       overlay.classList.remove('open');
     }
   });
+})();
+</script>
+
+   <script>
+/* =========================================================================
+   ЛОГИКА ВСПЛЫВАЮЩИХ ПОДСКАЗОК ДЛЯ ИНТЕРАКТИВНОЙ КОНСОЛИ ARP
+   Показывает расшифровку, статус (благоприятно / проблема) и сценарий сбоя
+   ========================================================================= */
+(() => {
+  if (document.getElementById('ncArpTip')) return;
+
+  const TIPS = {
+    'gw-ip': {
+      title: 'IP-адрес шлюза оператора (PE)',
+      badge: 'Норма · Инфраструктура', cls: 'b-info',
+      desc: 'Собственный IP-адрес интерфейса компании, назначенный в VRF клиента. Является шлюзом по умолчанию для оборудования клиента (CE).',
+      bad: '<b>Если отсутствует:</b> не поднят L3-сабинтерфейс на PE или услуга привязана к другой VRF.'
+    },
+    'gw-mac': {
+      title: 'Системный MAC-адрес порта PE',
+      badge: 'Норма · Оборудование', cls: 'b-info',
+      desc: 'Физический MAC-адрес интерфейса/агрегата маршрутизатора оператора, с которого отправляются ARP-запросы в сторону клиента.',
+      bad: '<b>Если меняется/дублируется:</b> конфликт интерфейсов или ошибка агрегации Eth-Trunk.'
+    },
+    'flag-i': {
+      title: 'Флаг I (Interface) — локальный интерфейс',
+      badge: 'Инфо · Только шлюз', cls: 'b-info',
+      desc: 'Обозначает собственный IP-интерфейс маршрутизатора. Подтверждает только то, что порт на PE административно включён.',
+      bad: '<b>Неблагоприятный исход:</b> если в таблице есть <u>только</u> строка с флагом I и нет строки D — трафик до клиента не доходит по L1/L2.'
+    },
+    'iface': {
+      title: 'Логический сабинтерфейс и VLAN (2502)',
+      badge: 'Норма · L2/L3 стык', cls: 'b-info',
+      desc: 'Агрегированный канал Eth-Trunk1 с тегом VLAN 2502, через который трафик уходит в сеть доступа к клиенту.',
+      bad: '<b>При сбое:</b> несовпадение номера VLAN на порту доступа/демаркаторе (Raisecom/Eltex/SNR) блокирует обмен ARP.'
+    },
+    'cli-ip': {
+      title: 'IP-адрес оборудования клиента (CE)',
+      badge: 'Благоприятно · На связи', cls: 'b-ok',
+      desc: 'Выделенный клиенту IP-адрес из стыковой подсети, с которого получен успешный ARP-ответ.',
+      bad: '<b>Если в строке другой IP:</b> клиент настроил неверный адрес или перепутал WAN/LAN порты роутера.'
+    },
+    'cli-mac': {
+      title: 'MAC-адрес роутера клиента (CE)',
+      badge: 'Благоприятно · L2 ОК', cls: 'b-ok',
+      desc: 'Аппаратный адрес клиентского оборудования (например, MikroTik). Подтверждает, что кадры проходят через всю сеть доступа и «последнюю милю».',
+      bad: '<b>Если MAC чужой или меняется каждые пару секунд:</b> петля (MAC Flapping) или к порту подключено другое устройство.'
+    },
+    'expire': {
+      title: 'Таймер жизни ARP-записи (18 мин)',
+      badge: 'Благоприятно · Актуально', cls: 'b-ok',
+      desc: 'Оставшееся время жизни динамической записи в кэше маршрутизатора (обычно отсчитывается от 20 минут вниз).',
+      bad: '<b>Если таймер на 1–2 мин и не обновляется:</b> связь с клиентом пропала недавно, кэш скоро очистится.'
+    },
+    'flag-d': {
+      title: 'Флаг D (Dynamic) — клиент на связи',
+      badge: 'Благоприятно · Норма', cls: 'b-ok',
+      desc: 'Главный признак исправности L1/L2: маршрутизатор видит оборудование клиента и готов передавать IP-пакеты. Можно подключаться по telnet /vrf.',
+      bad: '<b>Если флаг D пропадает (флапает):</b> нестабильный линк, проблемы с питанием CE или потери на транспорте.'
+    },
+    'inc-ip': {
+      title: 'Целевой IP клиента без ответа',
+      badge: 'Критично · Нет связи', cls: 'b-crit',
+      desc: 'Маршрутизатор пытается отправить пакет на этот адрес и рассылает ARP-запросы (Who-has), но ответа не получает.',
+      bad: '<b>Причина:</b> обрыв линии до клиента, выключен роутер CE или не прописан VLAN на транзите.'
+    },
+    'inc-mac': {
+      title: 'Статус Incomplete — MAC не получен',
+      badge: 'Критично · Обрыв L1/L2', cls: 'b-crit',
+      desc: 'Неблагоприятный исход: ARP-запрос ушёл в VLAN, но MAC-адрес клиента не изучен. Пакеты до клиента не доставляются.',
+      bad: '<b>Что делать:</b> спускаться на L2-коммутатор/демаркатор (Raisecom/Eltex/SNR) и проверять статус порта UNI и MAC-таблицу.'
+    },
+    'inc-exp': {
+      title: 'Короткий таймер повторных попыток (1 мин)',
+      badge: 'Предупреждение · Ожидание', cls: 'b-warn',
+      desc: 'Временная запись ожидания ARP-ответа. Если клиент не ответит, запись удалится из таблицы.',
+      bad: '<b>Последствие:</b> ping и любая передача данных до клиента будут завершаться по таймауту (100% потерь).'
+    },
+    'flag-i-only': {
+      title: 'Только флаг I без записи D',
+      badge: 'Критично · Клиент недоступен', cls: 'b-crit',
+      desc: 'Типичная картина при обращении «не работает интернет»: наш шлюз поднят, но за ним пусто.',
+      bad: '<b>Если канал через стороннего оператора:</b> зафиксируйте время и передавайте тикет на проверку линии оператору.'
+    }
+  };
+
+  const tip = document.createElement('div');
+  tip.id = 'ncArpTip';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+
+  let activeEl = null;
+
+  function showTip(el) {
+    const data = TIPS[el.dataset.tip];
+    if (!data) return;
+    activeEl = el;
+    tip.innerHTML =
+      `<div class="tip-head"><span class="tip-title">${data.title}</span><span class="tip-badge ${data.cls}">${data.badge}</span></div>` +
+      `<div class="tip-desc">${data.desc}</div>` +
+      `<div class="tip-bad">${data.bad}</div>`;
+    tip.classList.add('show');
+    positionTip(el);
+  }
+
+  function positionTip(el) {
+    const r = el.getBoundingClientRect();
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(12, Math.min(window.innerWidth - tw - 12, left));
+    let top = r.top - th - 10;
+    if (top < 12) top = r.bottom + 10;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+
+  function hideTip() {
+    activeEl = null;
+    tip.classList.remove('show');
+  }
+
+  document.addEventListener('mouseover', e => {
+    const tok = e.target.closest('.arp-tok');
+    if (tok) showTip(tok);
+  });
+  document.addEventListener('mouseout', e => {
+    if (activeEl && !e.relatedTarget?.closest('.arp-tok')) hideTip();
+  });
+  document.addEventListener('focusin', e => {
+    const tok = e.target.closest('.arp-tok');
+    if (tok) showTip(tok);
+  });
+  document.addEventListener('focusout', e => {
+    if (activeEl && !e.relatedTarget?.closest('.arp-tok')) hideTip();
+  });
+  window.addEventListener('scroll', () => { if (activeEl) positionTip(activeEl); }, true);
 })();
 </script>
 </body>
