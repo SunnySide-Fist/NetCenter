@@ -2155,7 +2155,7 @@ D({
   s: 'mpls',
   title: 'Диагностика канала и доступности',
   sum: 'Подключение к оборудованию, проверка ARP, IP-адресации, VRF, связности, маршрутов и взаимодействия со сторонним оператором.',
-  kw: ['диагностика канала', 'нет доступа к оборудованию', 'AutoTelnet', 'asr_ppp', 'ARP', 'нет ARP', 'IP адресация', 'VRF', 'ping', 'ping source', 'ping vrf', 'traceroute', 'асимметричный маршрут', 'сторонний оператор', 'канал не работает'],
+    kw: ['диагностика канала', 'нет доступа к оборудованию', 'AutoTelnet', 'asr_ppp', 'ARP', 'нет ARP', 'флаг I', 'флаг D', 'display arp', 'telnet vrf', 'telnet vpn-instance', 'стык L3 L2', 'Raisecom', 'BRAS', 'CGNAT', 'IP адресация', 'VRF', 'ping', 'ping source', 'ping vrf', 'traceroute', 'асимметричный маршрут', 'сторонний оператор', 'канал не работает'],
   ch: [
     ['Подключение к оборудованию', `
       <h4>Цель этапа</h4>
@@ -2179,6 +2179,31 @@ D({
         'Проверьте, работает ли устройство и есть ли линк на интерфейсе управления.',
         'Разделяйте проблему доступа к управлению и проблему пользовательского трафика.'
       ])}
+
+      /* =========================================================================
+         БЛОК 1: МАТРИЦА ВЫБОРА ВЕТКИ ДИАГНОСТИКИ ПО ТИПУ УСЛУГИ
+         Помогает инженеру сразу определить нужные узлы и протоколы в зависимости от услуги
+         ========================================================================= */
+      <h4>Выбор ветки диагностики по типу услуги</h4>
+      ${T(['Тип услуги', 'Где терминация L3 (шлюз)', 'Ключевые точки проверки', 'Переход к профильной теме'], [
+        ['<b>Корпоративный L3VPN</b>', 'Граничный PE (<span class="term" data-term="VRF">VRF</span> клиента)', 'Интерфейс/сабинтерфейс PE, <span class="term" data-term="ARP">ARP</span> в VRF (флаг <code>D</code>), <span class="term" data-term="MP-BGP">MP-BGP</span>, <span class="term" data-term="LSP">LSP</span>, <span class="term" data-term="MTU">MTU</span> 1508 Б', `${L('mpls-bgp', 'BGP в L3VPN')} · ${L('mpls-case', 'Кейс MTU')}`],
+        ['<b>Выделенный L2-канал</b>', 'Отсутствует на PE (прозрачный транспорт)', 'Физический линк <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span>, теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>, <span class="term" data-term="MAC-таблица">MAC-адреса</span> на коммутаторах и демаркаторах', `${L('l2-diagnostics', 'Диагностика L2')} · ${L('raisecom-basics', 'Raisecom')}`],
+        ['<b>Интернет (BRAS / CGNAT)</b>', 'Узел <span class="term" data-term="BNG">BNG/BRAS</span> и шлюз <span class="term" data-term="CGNAT">CGNAT</span>', 'Авторизация PPPoE/IPoE, выдача IP по <span class="term" data-term="DHCP">DHCP</span>, списки допуска <span class="term" data-term="ACL">ACL</span> (<code>serviceok</code>), сессии трансляции NAT', `${L('cisco-asr-basics', 'Cisco ASR (CGNAT/ACL)')} · ${L('huawei-vrp-advanced', 'Huawei BNG/PE')}`]
+      ])}
+
+      /* =========================================================================
+         БЛОК 2: ТРАНЗИТНЫЙ ВХОД НА КЛИЕНТСКИЙ MIKROTIK С ГРАНИЧНОГО PE
+         Показывает, как провалиться в VRF клиента с операторского маршрутизатора
+         ========================================================================= */
+      <h4>Транзитный вход на клиентский MikroTik (CE) с граничного PE</h4>
+      <p>Если прямое подключение к клиентскому маршрутизатору MikroTik недоступно с рабочего места инженера, вход выполняется транзитом с граничного <span class="term" data-term="PE">PE</span> внутри клиентской <span class="term" data-term="VRF">VRF</span>:</p>
+      ${C('Cisco IOS / IOS XE (вход в VRF)', `
+// Подключение по Telnet к IP-адресу WAN-интерфейса MikroTik внутри клиентской VRF
+telnet 198.51.100.10 /vrf CUSTOMER-A`)}
+      ${C('Huawei VRP (вход в vpn-instance)', `
+// Подключение по Telnet к IP-адресу WAN-интерфейса MikroTik внутри vpn-instance
+telnet vpn-instance CUSTOMER-A 198.51.100.10`)}
+      ${N('info', 'Условие успешного транзитного входа', '<p>Сессия <code>telnet</code> с PE до MikroTik установится только при наличии динамической записи <span class="term" data-term="ARP">ARP</span> клиента (флаг <code>D</code>) в VRF и разрешающих правил в локальном firewall MikroTik (цепочка <code>input</code>). Подробнее о проверке роутера: ' + L('mikrotik-basics', 'MikroTik RouterOS') + '.</p>')}
     `],
     ['Проверка ARP', `
       <h4>Что такое ARP</h4>
@@ -2207,7 +2232,51 @@ show ip arp interface GigabitEthernet0/0/1`)}
         ['Есть MAC, но нет ARP', 'Проблема вероятнее в IP-адресации или ARP', 'Проверить IP, маску, шлюз, VLAN и дубли адресов'],
         ['Есть ARP, но трафик не проходит', 'Проблема вероятнее в маршрутизации, ACL, NAT или MTU', 'Проверить маршрут, обратный маршрут, ACL и MTU']
       ])}
-      ${N('note', 'Обозначения состояний', '<p>Обозначения ARP-записей зависят от производителя, команды и версии ПО. Не переносите флаги одной системы в интерпретацию другой. Отсутствие отдельного флага не доказывает неисправность канала.</p>')}
+
+      <h4>Пример вывода display arp на Huawei VRP (разбор флагов I и D)</h4>
+      <div class="exm">
+        <div class="exm-h"><span><b>Huawei VRP · display arp vpn-instance CUSTOMER-A</b><small>наглядный разбор флагов</small></span></div>
+        <pre>IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE           VPN-INSTANCE
+--------------------------------------------------------------------------------------
+198.51.100.9    00e0-fc12-3456            I -         Eth-Trunk1.2502     CUSTOMER-A
+198.51.100.10   5489-98ab-cdef  18        D-0         Eth-Trunk1.2502     CUSTOMER-A</pre>
+      </div>
+      ${T(['Флаг (TYPE)', 'Расшифровка', 'Что означает для инженера при диагностике'], [
+        ['<code>I</code> (Interface)', 'Собственный IP-адрес интерфейса/шлюза оператора на PE', 'Подтверждает только то, что L3-подынтерфейс на PE поднят. Наличие одного флага <code>I</code> <b>не означает</b>, что клиент на связи.'],
+        ['<code>D</code> (Dynamic)', 'Динамически изученный MAC-адрес оборудования клиента (<span class="term" data-term="CE">CE</span>)', 'Подтверждает сквозную связность на уровнях <span class="term" data-term="L1">L1</span> и <span class="term" data-term="L2">L2</span> до клиента. Если записи с флагом <code>D</code> нет — клиент выключен, оборван кабель или неверно настроен <span class="term" data-term="VLAN">VLAN</span>.']
+      ])}
+      ${N('note', 'Обозначения состояний на других платформах', '<p>На Cisco IOS XE/XR аналогом отсутствия флага <code>D</code> является статус <code>Incomplete</code> в выводе <code>show ip arp vrf</code>. Не переносите буквенные флаги одной ОС на другую без сверки с документацией.</p>')}
+    `],
+    ['Разбор стыка L3 → L2 (Cisco ASR → Huawei → Raisecom)', `
+      <h4>Схема участка и логика перехода между уровнями</h4>
+      <p>Типовая схема включения корпоративного клиента: <span class="t">Cisco ASR (L3 PE)</span> → <span class="t">Коммутатор агрегации Huawei (L2)</span> → <span class="t">Демаркатор Raisecom (L2)</span> → <span class="t">CE клиента</span>. Если на граничном маршрутизаторе нет динамического ARP клиента, диагностика спускается с L3 на L2 по цепочке ниже.</p>
+      ${OL([
+        '<b>Шаг 1. Граничный маршрутизатор Cisco ASR (уровень L3):</b> проверяем привязку VRF, номер VLAN на сабинтерфейсе и таблицу ARP. Статус <code>Incomplete</code> означает, что маршрутизатор отправляет ARP-запросы в VLAN, но не получает ответа.',
+        '<b>Шаг 2. Коммутатор агрегации Huawei (уровень L2):</b> определяем магистральный порт в сторону ASR и порт в сторону узла доступа, после чего проверяем изучение MAC-адресов в клиентском VLAN.',
+        '<b>Шаг 3. Демаркатор доступа Raisecom (граница UNI/NNI):</b> проверяем физический линк на клиентском порту (<span class="term" data-term="UNI">UNI</span>) и наличие MAC-адреса клиента на входе.'
+      ])}
+
+      <h4>Команды пошаговой трассировки стыка</h4>
+      ${C('1. Cisco IOS XE / IOS XR (L3 PE)', `
+// Проверяем сабинтерфейс (например, TenGigE0/0/0/1.2502) и ARP в VRF клиента
+show ip arp vrf CUSTOMER-A
+// Для IOS XR (ASR 9000):
+show arp vrf CUSTOMER-A`)}
+      ${C('2. Huawei VRP (L2 агрегация)', `
+// Проверяем, какие MAC-адреса видны в клиентском VLAN 2502 (шлюз ASR и клиент)
+display mac-address vlan 2502`)}
+      ${C('3. Raisecom (L2 демаркатор)', `
+// Проверяем статус абонентского порта (UNI) и изученные на нём MAC-адреса
+show interface port 10
+show mac-address-table l2-address port 10
+show mac-address-table l2-address vlan 2502`)}
+
+      <h4>Как локализовать точку обрыва по результатам</h4>
+      ${T(['Где виден MAC клиента', 'Где обрывается цепочка', 'Вероятная причина и действие'], [
+        ['Есть на Cisco ASR и на Huawei, но нет ARP <code>D</code>', 'На уровне IP/L3 клиента', 'На CE клиента не настроен IP-адрес, неверная маска или порт заблокирован локальным firewall'],
+        ['Есть на Raisecom (порт UNI), но нет на Huawei', 'Транспортный L2-участок между Raisecom и Huawei', 'VLAN 2502 не пропущен на магистральном порту (<span class="term" data-term="NNI">NNI</span>) или на промежуточном кольце'],
+        ['Отсутствует даже на порту UNI Raisecom', 'Участок «демаркатор — клиент» (<span class="term" data-term="CE">CE</span>)', 'Порт UNI в состоянии Down, выключен роутер клиента или клиент отправляет кадры с неверным тегом <span class="term" data-term="VLAN">VLAN</span>']
+      ])}
     `],
     ['IP-адресация и VRF', `
       <h4>Что проверить</h4>
