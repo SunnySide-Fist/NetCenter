@@ -2179,22 +2179,12 @@ D({
         'Проверьте, работает ли устройство и есть ли линк на интерфейсе управления.',
         'Разделяйте проблему доступа к управлению и проблему пользовательского трафика.'
       ])}
-
-      /* =========================================================================
-         БЛОК 1: МАТРИЦА ВЫБОРА ВЕТКИ ДИАГНОСТИКИ ПО ТИПУ УСЛУГИ
-         Помогает инженеру сразу определить нужные узлы и протоколы в зависимости от услуги
-         ========================================================================= */
       <h4>Выбор ветки диагностики по типу услуги</h4>
       ${T(['Тип услуги', 'Где терминация L3 (шлюз)', 'Ключевые точки проверки', 'Переход к профильной теме'], [
         ['<b>Корпоративный L3VPN</b>', 'Граничный PE (<span class="term" data-term="VRF">VRF</span> клиента)', 'Интерфейс/сабинтерфейс PE, <span class="term" data-term="ARP">ARP</span> в VRF (флаг <code>D</code>), <span class="term" data-term="MP-BGP">MP-BGP</span>, <span class="term" data-term="LSP">LSP</span>, <span class="term" data-term="MTU">MTU</span> 1508 Б', `${L('mpls-bgp', 'BGP в L3VPN')} · ${L('mpls-case', 'Кейс MTU')}`],
         ['<b>Выделенный L2-канал</b>', 'Отсутствует на PE (прозрачный транспорт)', 'Физический линк <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span>, теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>, <span class="term" data-term="MAC-таблица">MAC-адреса</span> на коммутаторах и демаркаторах', `${L('l2-diagnostics', 'Диагностика L2')} · ${L('raisecom-basics', 'Raisecom')}`],
         ['<b>Интернет (BRAS / CGNAT)</b>', 'Узел <span class="term" data-term="BNG">BNG/BRAS</span> и шлюз <span class="term" data-term="CGNAT">CGNAT</span>', 'Авторизация PPPoE/IPoE, выдача IP по <span class="term" data-term="DHCP">DHCP</span>, списки допуска <span class="term" data-term="ACL">ACL</span> (<code>serviceok</code>), сессии трансляции NAT', `${L('cisco-asr-basics', 'Cisco ASR (CGNAT/ACL)')} · ${L('huawei-vrp-advanced', 'Huawei BNG/PE')}`]
       ])}
-
-      /* =========================================================================
-         БЛОК 2: ТРАНЗИТНЫЙ ВХОД НА КЛИЕНТСКИЙ MIKROTIK С ГРАНИЧНОГО PE
-         Показывает, как провалиться в VRF клиента с операторского маршрутизатора
-         ========================================================================= */
       <h4>Транзитный вход на клиентский MikroTik (CE) с граничного PE</h4>
       <p>Если прямое подключение к клиентскому маршрутизатору MikroTik недоступно с рабочего места инженера, вход выполняется транзитом с граничного <span class="term" data-term="PE">PE</span> внутри клиентской <span class="term" data-term="VRF">VRF</span>:</p>
       ${C('Cisco IOS / IOS XE (вход в VRF)', `
