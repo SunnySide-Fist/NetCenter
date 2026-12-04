@@ -6290,12 +6290,38 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           else if (activeTab === 'l2l3') tabOk = /^\[(Регламент|L2\/L3|MPLS\/BGP)\]/i.test(title);
           else if (activeTab === 'theory') tabOk = /^\[MTU\/PMTUD\]/i.test(title) || idx === chs.length - 1;
 
-          const qOk = !q || bodyText.includes(q);
+                    const qOk = !q || bodyText.includes(q);
           ch.style.display = (tabOk && qOk) ? '' : 'none';
           if (q && tabOk && qOk) setChapter(ch, true);
         });
+      };
 
-             /* =========================================================================
+      // Переключение вкладок внутри FAQ
+      bar.addEventListener('click', e => {
+        const b = e.target.closest('[data-faq-tab]');
+        if (!b) return;
+        activeTab = b.dataset.faqTab;
+        $$('[data-faq-tab]', bar).forEach(x => x.classList.toggle('on', x === b));
+        filterFaq();
+      });
+
+      // Мгновенный поиск при вводе текста
+      qInp.addEventListener('input', filterFaq);
+
+      // Клик по кнопке внутри карточки «Быстрого старта» фильтрует и раскрывает ответы
+      scroller.addEventListener('click', e => {
+        const symBtn = e.target.closest('[data-faq-symptom]');
+        if (!symBtn) return;
+        activeTab = 'all';
+        $$('[data-faq-tab]', bar).forEach(x => x.classList.toggle('on', x.dataset.faqTab === 'all'));
+        qInp.value = symBtn.dataset.faqSymptom;
+        filterFaq();
+        const firstHit = chs.find((ch, idx) => idx > 0 && ch.style.display !== 'none');
+        if (firstHit) firstHit.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    /* =========================================================================
        ПРЯМОЙ ПЕРЕХОД НА КОНКРЕТНЫЙ ВОПРОС В FAQ ПО ЯКОРЮ (ANCHOR)
        ========================================================================= */
     if (anchor) {
@@ -6315,6 +6341,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (dtBox && window.NC_DECISION_TREE) {
       window.NC_DECISION_TREE(dtBox);
     }
+  }
       };
 
       // Переключение вкладок внутри FAQ
