@@ -2264,12 +2264,14 @@ show ip arp interface GigabitEthernet0/0/1`)}
         ['Есть ARP, но трафик не проходит', 'Проблема вероятнее в маршрутизации, ACL, NAT или MTU', 'Проверить маршрут, обратный маршрут, ACL и MTU']
       ])}
 
-      <h4>Интерактивный разбор вывода display arp (наведите курсор на значения)</h4>
+            <h4>Интерактивный разбор вывода ARP: Huawei VRP и Cisco IOS XE</h4>
+
+      <!-- КОНСОЛЬ 1: HUAWEI VRP (при сбое видна только строка I -, запись D-0 отсутствует) -->
       <div class="term-box" data-no-term-link>
         <div class="term-bar">
           <span class="term-dots"><i></i><i></i><i></i></span>
           <span class="term-title">PE1-HUAWEI-NE40E — VRP CLI</span>
-          <span class="term-hint">Наведите курсор на подсвеченные поля</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
         </div>
         <pre class="term-body"><span class="term-prompt">&lt;PE1-CORE&gt;</span> display arp vpn-instance CUSTOMER-A
 <span class="term-dim">IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE           VPN-INSTANCE</span>
@@ -2277,8 +2279,24 @@ show ip arp interface GigabitEthernet0/0/1`)}
 <span class="arp-tok t-info" tabindex="0" data-tip="gw-ip">198.51.100.9</span>    <span class="arp-tok t-info" tabindex="0" data-tip="gw-mac">00e0-fc12-3456</span>            <span class="arp-tok t-info" tabindex="0" data-tip="flag-i">I -</span>         <span class="arp-tok t-info" tabindex="0" data-tip="iface">Eth-Trunk1.2502</span>     CUSTOMER-A
 <span class="arp-tok t-ok" tabindex="0" data-tip="cli-ip">198.51.100.10</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="cli-mac">5489-98ab-cdef</span>  <span class="arp-tok t-ok" tabindex="0" data-tip="expire">18</span>        <span class="arp-tok t-ok" tabindex="0" data-tip="flag-d">D-0</span>         Eth-Trunk1.2502     CUSTOMER-A
 
-<span class="term-dim">// Пример неблагоприятного исхода (клиент недоступен по L1/L2):</span>
-<span class="arp-tok t-crit" tabindex="0" data-tip="inc-ip">198.51.100.14</span>   <span class="arp-tok t-crit" tabindex="0" data-tip="inc-mac">Incomplete</span>      <span class="arp-tok t-warn" tabindex="0" data-tip="inc-exp">1</span>         <span class="arp-tok t-crit" tabindex="0" data-tip="flag-i-only">I -</span>         Eth-Trunk1.2503     CUSTOMER-B</pre>
+<span class="term-dim">// Неблагоприятный исход на Huawei VRP (клиент недоступен — строки D-0 нет вообще):</span>
+<span class="term-prompt">&lt;PE1-CORE&gt;</span> display arp vpn-instance CUSTOMER-B
+<span class="term-dim">IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE           VPN-INSTANCE</span>
+<span class="term-dim">--------------------------------------------------------------------------------------</span>
+<span class="arp-tok t-crit" tabindex="0" data-tip="flag-i-only">198.51.100.13   00e0-fc12-3456            I -         Eth-Trunk1.2503     CUSTOMER-B</span></pre>
+      </div>
+
+      <!-- КОНСОЛЬ 2: CISCO IOS XE (при сбое выводится статус Incomplete) -->
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">PE2-CISCO-ASR1000 — IOS XE CLI</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">PE2-ASR#</span> show ip arp vrf CUSTOMER-B
+<span class="term-dim">Protocol  Address          Age (min)  Hardware Addr   Type   Interface</span>
+Internet  198.51.100.13           -   001e.bd44.1122  ARPA   TenGigabitEthernet0/0/1.2503
+<span class="arp-tok t-crit" tabindex="0" data-tip="inc-ip">Internet  198.51.100.14</span>           <span class="arp-tok t-warn" tabindex="0" data-tip="inc-age">0</span>   <span class="arp-tok t-crit" tabindex="0" data-tip="inc-mac">Incomplete</span>      ARPA   TenGigabitEthernet0/0/1.2503</pre>
       </div>
       ${T(['Флаг (TYPE)', 'Расшифровка', 'Что означает для инженера при диагностике'], [
         ['<code>I</code> (Interface)', 'Собственный IP-адрес интерфейса/шлюза оператора на PE', 'Подтверждает только то, что L3-подынтерфейс на PE поднят. Наличие одного флага <code>I</code> <b>не означает</b>, что клиент на связи.'],
@@ -8003,10 +8021,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
 })();
 </script>
 
-   <script>
+<script>
 /* =========================================================================
-   ЛОГИКА ВСПЛЫВАЮЩИХ ПОДСКАЗОК ДЛЯ ИНТЕРАКТИВНОЙ КОНСОЛИ ARP
-   Показывает расшифровку, статус (благоприятно / проблема) и сценарий сбоя
+   ЛОГИКА ВСПЛЫВАЮЩИХ ПОДСКАЗОК ДЛЯ ИНТЕРАКТИВНЫХ КОНСОЛЕЙ ARP
+   Поддерживает наведение мышью, фокус с клавиатуры и нажатие (тап) на телефонах
    ========================================================================= */
 (() => {
   if (document.getElementById('ncArpTip')) return;
@@ -8027,8 +8045,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     'flag-i': {
       title: 'Флаг I (Interface) — локальный интерфейс',
       badge: 'Инфо · Только шлюз', cls: 'b-info',
-      desc: 'Обозначает собственный IP-интерфейс маршрутизатора. Подтверждает только то, что порт на PE административно включён.',
-      bad: '<b>Неблагоприятный исход:</b> если в таблице есть <u>только</u> строка с флагом I и нет строки D — трафик до клиента не доходит по L1/L2.'
+      desc: 'Обозначает собственный IP-интерфейс маршрутизатора Huawei. Подтверждает только то, что порт на PE административно включён.',
+      bad: '<b>Неблагоприятный исход:</b> если в таблице осталась <u>только</u> строка I - без D-0 — клиент недоступен по L1/L2.'
     },
     'iface': {
       title: 'Логический сабинтерфейс и VLAN (2502)',
@@ -8049,40 +8067,40 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       bad: '<b>Если MAC чужой или меняется каждые пару секунд:</b> петля (MAC Flapping) или к порту подключено другое устройство.'
     },
     'expire': {
-      title: 'Таймер жизни ARP-записи (18 мин)',
-      badge: 'Благоприятно · Актуально', cls: 'b-ok',
-      desc: 'Оставшееся время жизни динамической записи в кэше маршрутизатора (обычно отсчитывается от 20 минут вниз).',
-      bad: '<b>Если таймер на 1–2 мин и не обновляется:</b> связь с клиентом пропала недавно, кэш скоро очистится.'
+      title: 'EXPIRE(M): 18 мин (aging-time 20)',
+      badge: 'Благоприятно · Свежая запись', cls: 'b-ok',
+      desc: 'На Huawei VRP стандартное время жизни динамической ARP-записи — 20 минут (aging-time 20). Значение 18 означает, что запись свежая и обновилась 2 минуты назад.',
+      bad: '<b>Если число падает до 1–2 мин и запись исчезает:</b> ARP-ответы от клиента перестали приходить, кэш скоро очистится.'
     },
     'flag-d': {
       title: 'Флаг D (Dynamic) — клиент на связи',
       badge: 'Благоприятно · Норма', cls: 'b-ok',
-      desc: 'Главный признак исправности L1/L2: маршрутизатор видит оборудование клиента и готов передавать IP-пакеты. Можно подключаться по telnet /vrf.',
-      bad: '<b>Если флаг D пропадает (флапает):</b> нестабильный линк, проблемы с питанием CE или потери на транспорте.'
-    },
-    'inc-ip': {
-      title: 'Целевой IP клиента без ответа',
-      badge: 'Критично · Нет связи', cls: 'b-crit',
-      desc: 'Маршрутизатор пытается отправить пакет на этот адрес и рассылает ARP-запросы (Who-has), но ответа не получает.',
-      bad: '<b>Причина:</b> обрыв линии до клиента, выключен роутер CE или не прописан VLAN на транзите.'
-    },
-    'inc-mac': {
-      title: 'Статус Incomplete — MAC не получен',
-      badge: 'Критично · Обрыв L1/L2', cls: 'b-crit',
-      desc: 'Неблагоприятный исход: ARP-запрос ушёл в VLAN, но MAC-адрес клиента не изучен. Пакеты до клиента не доставляются.',
-      bad: '<b>Что делать:</b> спускаться на L2-коммутатор/демаркатор (Raisecom/Eltex/SNR) и проверять статус порта UNI и MAC-таблицу.'
-    },
-    'inc-exp': {
-      title: 'Короткий таймер повторных попыток (1 мин)',
-      badge: 'Предупреждение · Ожидание', cls: 'b-warn',
-      desc: 'Временная запись ожидания ARP-ответа. Если клиент не ответит, запись удалится из таблицы.',
-      bad: '<b>Последствие:</b> ping и любая передача данных до клиента будут завершаться по таймауту (100% потерь).'
+      desc: 'Главный признак исправности L1/L2: маршрутизатор видит оборудование клиента и готов передавать IP-пакеты. Можно подключаться по telnet vpn-instance.',
+      bad: '<b>Если строка D-0 пропадает и появляется:</b> нестабильный линк, проблемы с питанием CE или потери на транспорте.'
     },
     'flag-i-only': {
-      title: 'Только флаг I без записи D',
-      badge: 'Критично · Клиент недоступен', cls: 'b-crit',
-      desc: 'Типичная картина при обращении «не работает интернет»: наш шлюз поднят, но за ним пусто.',
-      bad: '<b>Если канал через стороннего оператора:</b> зафиксируйте время и передавайте тикет на проверку линии оператору.'
+      title: 'Huawei VRP: видна только строка I - (записи D-0 нет)',
+      badge: 'Критично · Нет ответа по L1/L2', cls: 'b-crit',
+      desc: 'В отличие от Cisco, на Huawei VRP при отсутствии ARP-ответа от клиента в таблице остаётся только строка нашего шлюза (I -), а динамическая строка D-0 отсутствует.',
+      bad: '<b>Что делать:</b> спускаться на L2-коммутатор/демаркатор (Raisecom/Eltex/SNR) или передавать тикет стороннему оператору, если линия арендованная.'
+    },
+    'inc-ip': {
+      title: 'Cisco IOS XE: целевой IP клиента без ответа',
+      badge: 'Критично · Нет связи', cls: 'b-crit',
+      desc: 'Маршрутизатор Cisco отправляет ARP-запросы (Who-has) на адрес клиента, но не получает ответа.',
+      bad: '<b>Причина:</b> обрыв линии до клиента, выключен роутер CE или не прописан VLAN 2503 на транзите.'
+    },
+    'inc-age': {
+      title: 'Age (min): 0 — ожидание ответа',
+      badge: 'Предупреждение · Временная запись', cls: 'b-warn',
+      desc: 'Запись создана в момент попытки отправить пакет клиенту и удерживается в кэше на время ожидания ARP-ответа.',
+      bad: '<b>Последствие:</b> ping и любая передача данных до клиента завершаются по таймауту (100% потерь).'
+    },
+    'inc-mac': {
+      title: 'Cisco IOS XE: статус Incomplete',
+      badge: 'Критично · MAC не получен', cls: 'b-crit',
+      desc: 'Фирменный вывод Cisco IOS / IOS XE для неразрешённого ARP: запрос ушёл в VLAN, но MAC-адрес клиента не получен.',
+      bad: '<b>Что делать:</b> проверить MAC-таблицу на нижестоящей агрегации Huawei и порту UNI демаркатора Raisecom.'
     }
   };
 
@@ -8122,6 +8140,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     tip.classList.remove('show');
   }
 
+  // Поддержка наведения мышью, фокуса с клавиатуры и тапа (клика) на мобильных устройствах
   document.addEventListener('mouseover', e => {
     const tok = e.target.closest('.arp-tok');
     if (tok) showTip(tok);
@@ -8135,6 +8154,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   });
   document.addEventListener('focusout', e => {
     if (activeEl && !e.relatedTarget?.closest('.arp-tok')) hideTip();
+  });
+  document.addEventListener('click', e => {
+    const tok = e.target.closest('.arp-tok');
+    if (tok) {
+      e.preventDefault();
+      if (activeEl === tok) hideTip(); else showTip(tok);
+    } else if (activeEl && !e.target.closest('#ncArpTip')) {
+      hideTip();
+    }
   });
   window.addEventListener('scroll', () => { if (activeEl) positionTip(activeEl); }, true);
 })();
