@@ -944,7 +944,9 @@ ${T(['ОС / платформа', 'Команда для IP-пакета 1500 б
   ['Windows', '<code>ping -f -l 1472 &lt;адрес&gt;</code>', '-l — данные ICMP; IP = 1472 + 28'],
   ['Linux', '<code>ping -M do -s 1472 &lt;адрес&gt;</code>', '-s — данные ICMP; IP = 1472 + 28'],
   ['Cisco IOS/IOS XE', '<code>ping vrf &lt;VRF&gt; &lt;адрес&gt; size 1500 df-bit</code>', 'size — полный размер IP-датаграммы'],
-  ['Huawei VRP', '<code>ping -vpn-instance &lt;VRF&gt; -f -s 1472 &lt;адрес&gt;</code>', '-s — размер данных без заголовков IP и ICMP; проверьте для своей версии VRP']
+    /* === ТАБЛИЦА ПРОВЕРКИ MTU 1500 С DF ПО ПЛАТФОРМАМ (ДОБАВЛЕН MIKROTIK) === */
+  ['Huawei VRP', '<code>ping -vpn-instance &lt;VRF&gt; -f -s 1472 &lt;адрес&gt;</code>', '-s — размер данных без заголовков IP и ICMP; проверьте для своей версии VRP'],
+  ['MikroTik RouterOS', '<code>/ping &lt;адрес&gt; size=1500 do-not-fragment</code>', 'size — полный размер IP-датаграммы (аналогично Cisco)']
 ])}
 ${N('info', 'Интерпретация', '<p>1500 с DF не проходит, 1492 с DF проходит, а 1493–1499 не проходят — сильный признак того, что где-то на пути вместимость ограничена 1500 байтами при наличии двух меток. Это аргумент в пользу гипотезы MTU mismatch, но участок ещё не локализован.</p>')}
       <h4>Интерактивный разбор /interface print (флаги R, S, X)</h4>
@@ -2725,8 +2727,9 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
   ],
   src: [
     ['MikroTik Documentation — RouterOS CLI & Interface Management', 'MikroTik', 'https://mikrotik.com', 'команды /interface, /ip arp, /ip route, /ping'],
-    ['MikroTik Documentation — Bridging and Switching (VLAN Filtering)', 'MikroTik', 'https://mikrotik.comdisplay/ROS/Bridging+and+Switching', 'работа Bridge, host table и vlan-filtering'],
-    ['MikroTik Documentation — LTE Interfaces & Signal Metrics', 'MikroTik', 'https://mikrotik.comdisplay/ROS/LTE', 'диагностика LTE, показатели RSRP, RSRQ, SINR']
+    /* === ИСПРАВЛЕННЫЕ ССЫЛКИ НА ДОКУМЕНТАЦИЮ MIKROTIK === */
+    ['MikroTik Documentation — Bridging and Switching (VLAN Filtering)', 'MikroTik', 'https://mikrotik.com', 'работа Bridge, host table и vlan-filtering'],
+    ['MikroTik Documentation — LTE Interfaces & Signal Metrics', 'MikroTik', 'https://mikrotik.com', 'диагностика LTE, показатели RSRP, RSRQ, SINR']
   ]
 });
 
@@ -2884,7 +2887,8 @@ Object.assign(window.NC_TERMS, {
         ['Сводка IPv4-интерфейсов', '<code>show ip interface brief</code>', '<code>show ipv4 interface brief</code>'],
         ['Таблица маршрутизации VRF', '<code>show ip route vrf &lt;VRF&gt;</code>', '<code>show route vrf &lt;VRF&gt;</code>'],
         ['BGP VPNv4-маршруты', '<code>show bgp vpnv4 unicast vrf &lt;VRF&gt;</code>', '<code>show bgp vpnv4 unicast vrf &lt;VRF&gt;</code> (или <code>show bgp vrf &lt;VRF&gt;</code>)'],
-        ['Ping без фрагментации (DF)', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 df-bit</code>', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 donnotfrag</code>']
+        /* === ПРАВКА СИНТАКСИСА IOS XR (ТАБЛИЦА СРАВНЕНИЯ) === */
+      ['Ping без фрагментации (DF)', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 df-bit</code>', '<code>ping vrf &lt;VRF&gt; &lt;IP&gt; size 1500 dont-fragment</code>']
       ])}
       ${N('warn', 'Не смешивайте синтаксис', '<p>В блоках команд ниже синтаксис строго разделён на <b>Cisco IOS XR</b> и <b>Cisco IOS XE</b>. Сразу после входа на узел проверьте модель и версию ПО, чтобы использовать нужную вкладку.</p>')}
       <h4>Подключение к оборудованию</h4>
@@ -2945,8 +2949,9 @@ show ip arp vrf CUSTOMER-A`)}
       <h4>Проверка связности и MTU в VRF</h4>
       ${C('Cisco IOS XR', `
 ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 count 5
-// В IOS XR флаг запрета фрагментации пишется как donnotfrag
-ping vrf CUSTOMER-A 198.51.100.10 size 1500 donnotfrag count 3
+/* === ИСПРАВЛЕННАЯ КОМАНДА PING С DF ДЛЯ CISCO IOS XR === */
+// В IOS XR флаг запрета фрагментации задаётся параметром dont-fragment
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 dont-fragment count 3
 traceroute vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1`)}
       ${C('Cisco IOS XE', `
 ping vrf CUSTOMER-A 198.51.100.10 source 192.0.2.1 repeat 5
@@ -3560,8 +3565,9 @@ ping -M do -s 1472 -c 20 198.51.100.10`)}
 ping -vpn-instance CUSTOMER-A -f -s 1472 -c 20 198.51.100.10`)}
       ${C('Cisco IOS XE', `
 ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 20`)}
+      /* === ПРОВЕРКА MTU 1500 БАЙТ НА CISCO IOS XR (ВЕРИФИКАЦИЯ) === */
       ${C('Cisco IOS XR', `
-ping vrf CUSTOMER-A 198.51.100.10 size 1500 donnotfrag count 20`)}
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 dont-fragment count 20`)}
       ${C('MikroTik RouterOS', `
 /ping 198.51.100.10 src-address=192.0.2.1 size=1500 do-not-fragment count=20`)}
       ${N('warn', 'Не путайте единицы измерения размера', '<p>Отказ ping размером более 1500 байт с DF при клиентском IP MTU 1500 не является неисправностью. Для проверки используйте IP-пакет 1500 байт: <b>1472 байта</b> данных ICMP + 20 байт IP + 8 байт ICMP (в Windows, Linux и Huawei VRP задаётся <code>1472</code>, в Cisco и MikroTik — <code>1500</code>).</p>')}
@@ -4985,21 +4991,37 @@ D({
          disruptive — может прервать сервис; config — изменение конфигурации.
    Отсутствие производителя = команда не применима или не подтверждена (причина в na).
    ========================================================= */
+/* =========================================================================
+   СПИСОК ПРОИЗВОДИТЕЛЕЙ ДЛЯ ПЕРЕКЛЮЧАТЕЛЯ В КАРТОЧКАХ КОМАНД
+   Добавлены MikroTik (клиентский CE) и Raisecom (L2-демаркация)
+   ========================================================================= */
 window.NC_VENDORS = [
-  ['cisco', 'Cisco'], ['huawei', 'Huawei'], ['zte', 'ZTE'], ['dlink', 'D-Link'], ['juniper', 'Juniper']
+  ['cisco', 'Cisco'],
+  ['huawei', 'Huawei'],
+  ['mikrotik', 'MikroTik'],
+  ['raisecom', 'Raisecom'],
+  ['zte', 'ZTE'],
+  ['dlink', 'D-Link'],
+  ['juniper', 'Juniper']
 ];
 window.NC_CMDS = {
-  /* ---------- MPLS ---------- */
-  'mpls-if': { dir: 'mpls', kind: 'show', title: 'Проверка состояния интерфейса ядра и счётчиков',
-    purpose: 'Состояние интерфейса, MTU, скорость/дуплекс и статистика ошибок на канале между PE и P.',
+  /* =========================================================================
+     КАТАЛОГ КОМАНД ПО ПРОИЗВОДИТЕЛЯМ ДЛЯ РАЗДЕЛА MPLS / MTU
+     Добавлены вкладки MikroTik (пинг с DF и проверка MTU на CE) и Raisecom (L2-транзит)
+     ========================================================================= */
+  'mpls-if': { dir: 'mpls', kind: 'show', title: 'Проверка состояния интерфейса и счётчиков',
+    purpose: 'Состояние интерфейса, MTU, скорость/дуплекс и статистика ошибок на канале.',
     expect: 'Интерфейс и протокол UP; MTU одинаковой фактической вместимости на обоих концах; CRC и giants не растут.',
     watch: ['MTU (с учётом трактовки производителя)', 'Giants / oversize', 'CRC / FCS', 'Input / output errors', 'Drops / discards', 'Скорость и дуплекс'],
     v: {
       cisco: [['Cisco IOS / IOS XE', 'show interfaces GigabitEthernet0/0/1'], ['Cisco IOS XR', 'show interfaces GigabitEthernet0/0/0/1', 'MTU в выводе включает L2-заголовок']],
       huawei: [['Huawei VRP (NE/AR/CE)', 'display interface GigabitEthernet0/0/1']],
+      mikrotik: [['MikroTik RouterOS (CE)', '/interface print detail where name=ether1\n/interface print stats-detail where name=ether1', 'Проверяйте actual-mtu (L3) и l2mtu, а также счётчики rx-fcs-error']],
+      raisecom: [['Raisecom ISCOM / RAX (L2-транзит)', 'show interface port 10', 'Проверяйте статус порта UNI/NNI, Input CRC errors и oversize']],
       juniper: [['Junos', 'show interfaces ge-0/0/1 extensive', 'Физический MTU включает L2-заголовок (1514 = 1500 полезной нагрузки)']],
       dlink: [['D-Link DES/DGS (транзитный L2)', 'show error ports 25', 'Только если D-Link стоит L2-транзитом между маршрутизаторами']]
     }, na: { zte: 'Для ZTE OLT не применимо: устройство не выполняет роль PE/P в данном сценарии.' } },
+
   'mpls-mtu': { dir: 'mpls', kind: 'show', title: 'Проверка MPLS MTU интерфейса',
     purpose: 'Значение MTU, применяемое к помеченным пакетам (IP + стек меток).',
     expect: 'MPLS MTU ≥ 1500 + 4 × (максимальное число меток), например ≥ 1508 для L3VPN.',
@@ -5008,16 +5030,28 @@ window.NC_CMDS = {
       cisco: [['Cisco IOS / IOS XE', 'show mpls interfaces GigabitEthernet0/0/1 detail'], ['Cisco IOS / IOS XE', 'show mpls forwarding-table 10.255.0.2 32 detail', 'Поле MRU — максимальный размер помеченного пакета'], ['Cisco IOS XR', 'show im database interface GigabitEthernet0/0/0/1', 'MTU по протоколам (в т. ч. mpls)', true]],
       huawei: [['Huawei VRP', 'display mpls interface GigabitEthernet0/0/1 verbose', 'Состав полей зависит от серии и версии VRP', true]],
       juniper: [['Junos', 'show interfaces ge-0/0/1 extensive | match MTU', 'Строки «Protocol mpls, MTU: …»']]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'L2-коммутаторы D-Link не обрабатывают MPLS.' } },
-  'mpls-ping-vrf': { dir: 'mpls', kind: 'show', title: 'Ping в VRF размером 1500 байт IP с запретом фрагментации',
+    }, na: {
+      mikrotik: 'Клиентский CE MikroTik не участвует в MPLS-ядре оператора (проверяйте l2mtu на интерфейсе).',
+      raisecom: 'L2-демаркаторы Raisecom не обрабатывают MPLS-метки (проверяйте поддержку jumbo-кадров на портах UNI/NNI).',
+      zte: 'Не применимо к OLT.',
+      dlink: 'L2-коммутаторы D-Link не обрабатывают MPLS.'
+    } },
+
+  'mpls-ping-vrf': { dir: 'mpls', kind: 'show', title: 'Ping размером 1500 байт IP с запретом фрагментации (DF)',
     purpose: 'Проверка прохождения полноразмерного клиентского пакета через VPN.',
     expect: '1500 байт с DF проходит в обе стороны; при проблеме — 1492 проходит, 1500 нет.',
     watch: ['Процент ответов', 'Трактовку размера: полный IP или только данные ICMP', 'Оба направления'],
     v: {
-      cisco: [['Cisco IOS / IOS XE', 'ping vrf BRANCH 10.20.0.1 size 1500 df-bit repeat 5', 'size — полный размер IP-датаграммы'], ['Cisco IOS XR', 'ping vrf BRANCH 10.20.0.1 size 1500 donnotfrag count 5', 'Ключевое слово donnotfrag пишется именно так']],
+      cisco: [['Cisco IOS / IOS XE', 'ping vrf BRANCH 10.20.0.1 size 1500 df-bit repeat 5', 'size — полный размер IP-датаграммы'], ['Cisco IOS XR', 'ping vrf BRANCH 10.20.0.1 size 1500 dont-fragment count 5', 'Флаг запрета фрагментации в IOS XR — dont-fragment']],
       huawei: [['Huawei VRP', 'ping -vpn-instance BRANCH -f -s 1472 -c 5 10.20.0.1', '-s — данные ICMP без заголовков: 1472 + 28 = 1500']],
+      mikrotik: [['MikroTik RouterOS (CE)', '/ping 10.20.0.1 src-address=10.10.0.1 size=1500 do-not-fragment count=5', 'В RouterOS параметр size задаёт полный размер IP-пакета (1500 байт)']],
       juniper: [['Junos', 'ping 10.20.0.1 routing-instance BRANCH size 1472 do-not-fragment count 5', 'size — данные ICMP: 1472 + 28 = 1500']]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет VRF/MPLS.' } },
+    }, na: {
+      raisecom: 'Raisecom работает на уровне L2 и не генерирует клиентский IP-трафик в VRF.',
+      zte: 'Не применимо к OLT.',
+      dlink: 'Не применимо: нет VRF/MPLS.'
+    } },
+
   'mpls-lsp-ping': { dir: 'mpls', kind: 'show', title: 'Проверка LSP с перебором размера',
     purpose: 'Проверка data plane LSP до loopback удалённого PE пакетами разного размера (RFC 8029).',
     expect: 'Ответы до целевого размера включительно (≥ 1508 с учётом стека).',
@@ -5026,7 +5060,8 @@ window.NC_CMDS = {
       cisco: [['Cisco IOS / IOS XE', 'ping mpls ipv4 10.255.0.2/32 sweep 1480 1520 4', 'Размер — пакет с наложенным стеком меток'], ['Cisco IOS XR', 'ping mpls ipv4 10.255.0.2/32 sweep 1480 1520 4', '', true]],
       huawei: [['Huawei VRP', 'ping lsp -c 3 -s 1500 ip 10.255.0.2 32']],
       juniper: [['Junos', 'ping mpls ldp 10.255.0.2/32 size 1500', 'Параметры размера проверьте по CLI Reference вашей версии', true]]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+    }, na: { mikrotik: 'Не применимо: CE не входит в MPLS-ядро.', raisecom: 'Не применимо: L2-оборудование.', zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+
   'mpls-lsp-trace': { dir: 'mpls', kind: 'show', title: 'Трассировка LSP',
     purpose: 'Путь LSP по узлам; на Cisco — MRU каждого узла.',
     expect: 'Путь совпадает с ожидаемым; MRU на всех узлах достаточен.',
@@ -5035,7 +5070,8 @@ window.NC_CMDS = {
       cisco: [['Cisco IOS / IOS XE', 'traceroute mpls ipv4 10.255.0.2/32'], ['Cisco IOS XR', 'traceroute mpls ipv4 10.255.0.2/32']],
       huawei: [['Huawei VRP', 'tracert lsp ip 10.255.0.2 32']],
       juniper: [['Junos', 'traceroute mpls ldp 10.255.0.2/32']]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+    }, na: { mikrotik: 'Не применимо: CE не входит в MPLS-ядро.', raisecom: 'Не применимо: L2-оборудование.', zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+
   'mpls-ldp': { dir: 'mpls', kind: 'show', title: 'Состояние LDP-сессий',
     purpose: 'Наличие транспортной сигнализации до соседей.',
     expect: 'Сессии в состоянии Operational/Oper; есть метка для loopback удалённого PE.',
@@ -5044,7 +5080,8 @@ window.NC_CMDS = {
       cisco: [['Cisco IOS / IOS XE', 'show mpls ldp neighbor'], ['Cisco IOS XR', 'show mpls ldp neighbor brief']],
       huawei: [['Huawei VRP', 'display mpls ldp session']],
       juniper: [['Junos', 'show ldp session']]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+    }, na: { mikrotik: 'Не применимо на клиентском CE.', raisecom: 'Не применимо: L2-оборудование.', zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет MPLS.' } },
+
   'mpls-vpn-route': { dir: 'mpls', kind: 'show', title: 'Маршрут клиента и стек меток в VRF',
     purpose: 'Наличие маршрута в VRF, VPN-метки и транспортной метки.',
     expect: 'Маршрут получен по MP-BGP, в FIB отображается стек из двух меток.',
@@ -5052,8 +5089,10 @@ window.NC_CMDS = {
     v: {
       cisco: [['Cisco IOS / IOS XE', 'show ip cef vrf BRANCH 10.20.0.0 255.255.255.0 detail'], ['Cisco IOS XR', 'show cef vrf BRANCH 10.20.0.0/24 detail']],
       huawei: [['Huawei VRP', 'display bgp vpnv4 vpn-instance BRANCH routing-table 10.20.0.0 24']],
+      mikrotik: [['MikroTik RouterOS (CE)', '/ip route print detail where dst-address=10.20.0.0/24', 'Проверка маршрута до удалённой площадки на стороне клиента']],
       juniper: [['Junos', 'show route table BRANCH.inet.0 10.20.0.0/24 detail']]
-    }, na: { zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет VRF.' } },
+    }, na: { raisecom: 'Не применимо: L2-оборудование.', zte: 'Не применимо к OLT.', dlink: 'Не применимо: нет VRF.' } },
+
   'mpls-clear': { dir: 'mpls', kind: 'reset', title: 'Сброс счётчиков интерфейса перед тестом',
     purpose: 'Обнуление статистики для оценки прироста ошибок за время теста.',
     expect: 'После теста прирост giants/CRC равен 0.',
@@ -5061,9 +5100,12 @@ window.NC_CMDS = {
     v: {
       cisco: [['Cisco IOS / IOS XE', 'clear counters GigabitEthernet0/0/1'], ['Cisco IOS XR', 'clear counters interface GigabitEthernet0/0/0/1']],
       huawei: [['Huawei VRP', 'reset counters interface GigabitEthernet0/0/1']],
+      mikrotik: [['MikroTik RouterOS', '/interface reset-counters ether1']],
+      raisecom: [['Raisecom', 'clear counters interface port 10', 'Синтаксис зависит от модели ISCOM/RAX', true]],
       juniper: [['Junos', 'clear interfaces statistics ge-0/0/1']],
       dlink: [['D-Link DES/DGS', 'clear counters ports 25']]
     }, na: { zte: 'Не применимо в данном сценарии.' } },
+
   'mpls-mtu-cfg': { dir: 'mpls', kind: 'config', title: 'Изменение MTU интерфейса ядра',
     purpose: 'Увеличение вместимости канала под стек меток. Выполняется на обоих концах канала.',
     expect: 'Новое значение применено на обоих концах; соседства IGP/LDP восстановлены.',
@@ -5072,7 +5114,12 @@ window.NC_CMDS = {
       cisco: [['Cisco IOS / IOS XE', 'interface GigabitEthernet0/0/1\n mtu 9000'], ['Cisco IOS XR', 'interface GigabitEthernet0/0/0/1\n mtu 9014\ncommit', 'Значение включает 14 байт L2-заголовка']],
       huawei: [['Huawei VRP', 'interface GigabitEthernet0/0/1\n mtu 9000\n mpls mtu 9000', 'На NE/CE требуется commit']],
       juniper: [['Junos', 'set interfaces ge-0/0/1 mtu 9014\ncommit check\ncommit', 'Значение включает L2-заголовок']]
-    }, na: { zte: 'Не применимо.', dlink: 'Для транзитного D-Link — включение jumbo-кадров по CLI Reference модели.' } },
+    }, na: {
+      mikrotik: 'На клиентском CE IP MTU обычно остаётся 1500 байт.',
+      raisecom: 'На транзитных портах Raisecom при необходимости включается поддержка jumbo-кадров по документации модели.',
+      zte: 'Не применимо.',
+      dlink: 'Для транзитного D-Link — включение jumbo-кадров по CLI Reference модели.'
+    } },
 
   /* ---------- GPON ---------- */
   'gpon-ont-state': { dir: 'gpon', kind: 'show', title: 'Состояние ONT и причина отключения',
@@ -5587,10 +5634,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         const tabs = vt.parentElement, host = tabs.parentElement;
         $$('.vt', tabs).forEach(x => { const on = x === vt; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
         $$(':scope > .vpane', host).forEach(p => { p.hidden = p.dataset.fam !== fam; });
-        if (!vt.classList.contains('na') && ['cisco', 'huawei', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(host); }
+        if (!vt.classList.contains('na') && ['cisco', 'huawei', 'mikrotik', 'raisecom', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(host); }
       } else {
         selectTab(vt.parentElement, vt);
-        if (['cisco', 'huawei', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(vt.closest('.vgroup')); }
+        if (['cisco', 'huawei', 'mikrotik', 'raisecom', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(vt.closest('.vgroup')); }
       }
       return;
     }
@@ -7733,7 +7780,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['MTU / L2 MTU', 'Максимальный размер пакета / кадра на интерфейсе.', 'На Cisco IOS XR и Junos MTU указывается с учётом 14 байт L2-заголовка.'],
         ['MPLS MTU', 'Допустимый размер пакета со стеком меток.', 'Для L3VPN (2 метки) должен быть не меньше 1508 байт.'],
         ['MTU mismatch', 'Несовпадение вместимости на участках пути.', 'Симптом: ping и мелкие страницы работают, скачивание файлов зависает.'],
-        ['PMTUD / DF', 'Поиск MTU пути с флагом Don’t Fragment.', 'Опирается на возврат сообщений ICMP Type 3 Code 4 (в IOS XR пишется donnotfrag).'],
+        /* === ОПИСАНИЕ ФЛАГА DF В СЛОВАРЕ ТЕРМИНОВ === */
+         ['PMTUD / DF', 'Поиск MTU пути с флагом Don’t Fragment.', 'Опирается на возврат сообщений ICMP Type 3 Code 4 (в IOS XR пишется dont-fragment).'],
         ['PMTUD black hole', 'Отброс больших пакетов без возврата ICMP.', 'Происходит на L2-коммутаторах или при блокировке ICMP на межсетевых экранах.'],
         ['TCP MSS / Clamping', 'Максимальный сегмент данных TCP (1460 при MTU 1500).', 'MSS Clamping (1452) решает проблему для TCP как временная мера.']
       ]
