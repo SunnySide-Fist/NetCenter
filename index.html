@@ -2812,6 +2812,84 @@ display mac-address vsi CLIENT-VSI`)}
   ]
 });
 
+   D({
+  id: 'wifi-karma',
+  s: 'mpls',
+  title: 'Корпоративный Wi-Fi с авторизацией (ПО «The Karma»): схемы на базе L3VPN и MikroTik',
+  sum: 'Три типовые схемы организации Wi-Fi для бизнеса (на базе MikroTik и контроллера UniFi), назначение MPLS L3VPN (VPN0627 и VPN0628), проверка SSTP-туннеля и требования к режиму Bridge.',
+  kw: ['Wi-Fi', 'SMS', 'звонок', 'авторизация', 'Captive Portal', 'The Karma', 'Karma', 'VPN0627', 'VPN0628', 'UniFi', 'Ubiquiti', 'SSTP', 'Bridge', 'MikroTik Wi-Fi', 'гостевой Wi-Fi'],
+  ch: [
+    ['Зачем это в разделе MPLS и 3 схемы организации услуги', `
+      <h4>Как услуга связана с MPLS L3VPN</h4>
+      <p>Услуга «Wi-Fi для бизнеса с авторизацией» (ПО <b>«The Karma»</b>) позволяет клиенту раздавать гостевой Wi-Fi с обязательной идентификацией пользователей по звонку или SMS (<span class="term" data-term="Captive Portal">Captive Portal</span>). В зависимости от типа оборудования на объекте используются <b>три схемы</b>, одна из которых напрямую построена на двух отдельных корпоративных <b>MPLS L3VPN</b>:</p>
+      ${T(['Схема', 'Оборудование на объекте', 'Как проходит трафик и управление'], [
+        ['<b>Схема 1. На базе MikroTik</b><br>(с раздачей по локальной сети)', 'Роутер MikroTik + точки доступа клиента (или встроенный Wi-Fi)', 'Абоненты подключаются к Wi-Fi; MikroTik перехватывает запросы для авторизации и общается с порталом через шифрованный <span class="term" data-term="SSTP">SSTP</span>-туннель (порт <code>443</code>).'],
+        ['<b>Схема 2. На базе MikroTik</b><br>(выделенный порт <code>access</code>)', 'Роутер MikroTik (порт <code>etherX</code> в режиме <code>access</code>) + точки доступа', 'Трафик гостевого Wi-Fi заводится в выделенный порт MikroTik; все точки доступа за этим портом обязаны работать в режиме моста (<span class="term" data-term="Bridge">Bridge</span>).'],
+        ['<b>Схема 3. На базе контроллера UniFi</b><br>(без роутера MikroTik)', 'Точки доступа Ubiquiti UniFi + сеть оператора (<span class="term" data-term="PE">PE</span>)', 'Вместо роутера MikroTik на сети оператора поднимаются <b>два MPLS L3VPN</b>: <b><code>VPN0627</code></b> (для гостевого трафика и портала) и <b><code>VPN0628</code></b> (для управления точками доступа с контроллера).']
+      ])}
+    `],
+    ['Схема на базе UniFi: два MPLS L3VPN (VPN0627 и VPN0628)', `
+      <h4>Назначение сервисных VRF</h4>
+      <p>При подключении точек доступа Ubiquiti UniFi без установки клиентского MikroTik инженер проверяет два отдельных <span class="term" data-term="VRF">VRF</span> на граничном маршрутизаторе <span class="term" data-term="PE">PE</span>:</p>
+      ${T(['Имя VRF', 'Назначение', 'Что проверять при диагностике'], [
+        ['<b><code>VPN0627</code></b>', 'Пользовательский трафик абонентов Wi-Fi (интернет и переадресация на страницу авторизации)', 'Наличие сабинтерфейса/VLAN клиента в <code>VPN0627</code>, получение IP-адресов абонентами и наличие динамического <span class="term" data-term="ARP">ARP</span> (флаг <code>D</code>).'],
+        ['<b><code>VPN0628</code></b>', 'Управляющий сегмент точек доступа UniFi (связь с контроллером <code>192.168.10.127:8443</code>)', 'Доступность самой точки доступа по IP в <code>VPN0628</code>, наличие записи ARP и связность до контроллера управления.']
+      ])}
+      <h4>Команды проверки VRF на граничном PE</h4>
+      ${C('Huawei VRP (PE)', `
+// 1. Проверка пользовательского трафика и ARP в VPN0627
+display arp vpn-instance VPN0627
+display ip routing-table vpn-instance VPN0627
+// 2. Проверка управления точками UniFi в VPN0628 и доступности контроллера
+display arp vpn-instance VPN0628
+ping -vpn-instance VPN0628 192.168.10.127`)}
+      ${C('Cisco IOS XE (PE)', `
+// 1. Проверка пользовательского трафика в VPN0627
+show ip arp vrf VPN0627
+show ip route vrf VPN0627
+// 2. Проверка управления точками в VPN0628
+show ip arp vrf VPN0628
+ping vrf VPN0628 192.168.10.127`)}
+      ${C('Cisco IOS XR (PE)', `
+// 1. Проверка пользовательского трафика в VPN0627
+show arp vrf VPN0627
+show route vrf VPN0627
+// 2. Проверка управления точками в VPN0628
+show arp vrf VPN0628
+ping vrf VPN0628 192.168.10.127`)}
+    `],
+    ['Схема на базе MikroTik: проверка SSTP-туннеля и режима Bridge', `
+      <h4>Критическое требование: точки доступа только в режиме Bridge</h4>
+      ${N('crit', 'Почему точки доступа за MikroTik должны работать в режиме Bridge (мост)', '<p>Авторизация абонента в ПО «The Karma» привязывается к <b>MAC-адресу устройства пользователя</b> (телефона/ноутбука). Если клиентская точка доступа или дополнительный Wi-Fi роутер за MikroTik работает в режиме маршрутизатора (<b>Router / NAT</b>), MikroTik видит только один общий MAC-адрес самой точки доступа — авторизация по SMS/звонку работать не будет!</p>')}
+
+      <h4>Команды проверки MikroTik в схеме с авторизацией</h4>
+      ${C('MikroTik RouterOS', `
+// 1. Проверка статуса управляющего SSTP-туннеля (должен быть флаг R — Running)
+/interface sstp-client print detail
+// 2. Проверка выдачи IP-адресов гостям по DHCP и реальных MAC-адресов абонентов
+/ip dhcp-server lease print
+// 3. Проверка Bridge и портов доступа
+/interface bridge port print
+// 4. Проверка правил переадресации (Hotspot / Firewall NAT)
+/ip hotspot active print
+/ip firewall nat print`)}
+      ${R('<p>В выводе <code>/interface sstp-client print</code> туннель должен иметь флаг <b>R</b> (Running), а в <code>/ip dhcp-server lease print</code> должны отображаться уникальные MAC-адреса телефонов абонентов (а не один MAC точки доступа).</p>')}
+    `],
+    ['Типовые неисправности и пошаговый алгоритм проверки', `
+      <h4>Что делать при обращении клиента по Wi-Fi с авторизацией</h4>
+      ${T(['Симптом', 'Причина', 'Как проверить и исправить'], [
+        ['Устройства подключаются к Wi-Fi, но не открывается страница авторизации (SMS/звонок)', 'Упал управляющий <code>SSTP</code>-туннель на MikroTik или не проходит DNS-запрос до портала', 'Проверить <code>/interface sstp-client print</code> (флаг <code>R</code>), наличие интернета на WAN-порту MikroTik и DNS-серверы в DHCP'],
+        ['Авторизация проходит у одного устройства, а остальные пускает без СМС (или никого не пускает)', 'Точка доступа за MikroTik работает в режиме <b>Router (NAT)</b> вместо <b>Bridge</b>', 'Проверить <code>/ip dhcp-server lease print</code> — если виден только 1 MAC точки доступа, перевести точку доступа в режим моста (Bridge)'],
+        ['В схеме с UniFi точки доступа не выходят на связь (Offline в контроллере)', 'Не поднят или не прописан <code>VPN0628</code> на порту доступа / PE', 'Проверить <code>display arp vpn-instance VPN0628</code> и пинг до <code>192.168.10.127</code> из <code>VPN0628</code>'],
+        ['В схеме с UniFi точки в сети, но гости не получают IP или нет страницы портала', 'Не поднят <code>VPN0627</code> на сабинтерфейсе/VLAN клиента', 'Проверить привязку VLAN клиента к <code>VPN0627</code> и наличие ARP (флаг <code>D</code>)']
+      ])}
+    `]
+  ],
+  src: [
+    ['Внутренняя база знаний компании — Услуги с СМС авторизацией (ПО «The Karma»)', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'схемы на базе MikroTik (SSTP, Bridge) и UniFi (VPN0627, VPN0628)']
+  ]
+});
+
 D({
   id: 'mpls-ospf',
   s: 'mpls',
@@ -3244,6 +3322,19 @@ Object.assign(window.NC_TERMS, {
     detail: 'Позволяет гибко сопоставлять клиентский трафик по VLAN (s-vid / c-vid) и выполнять модификацию тегов (rewrite inbound tag) перед отправкой в псевдопровод xconnect peer.'
   }
 });
+   Object.assign(window.NC_TERMS, {
+  'SSTP': {
+    title: 'SSTP — Secure Socket Tunneling Protocol',
+    simple: 'Шифрованный VPN-туннель поверх HTTPS (TCP порт 443).',
+    detail: 'Используется на клиентских роутерах MikroTik в схеме Wi-Fi с авторизацией «The Karma» для связи с управляющим VPN-сервером и передачи данных авторизации абонентов.'
+  },
+  'Captive Portal': {
+    title: 'Captive Portal (Страница авторизации Wi-Fi)',
+    simple: 'Веб-страница переадресации для идентификации абонента по звонку или SMS.',
+    detail: 'Перехватывает первые HTTP/HTTPS-запросы неавторизованного пользователя в гостевой Wi-Fi сети и открывает доступ в интернет только после подтверждения номера телефона.'
+  }
+});
+
    Object.assign(window.NC_TERMS, {
   'EXSTART': {
     title: 'OSPF EXSTART / EXCHANGE',
@@ -8279,14 +8370,20 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
         ['VSI / H-VPLS', 'Виртуальный коммутатор на ядре CX600 для многоточечного L2VPN.', 'В отличие от L2VC, изучает MAC-адреса клиента (display mac-address vsi) и объединяет 3+ площадок.'],
         ['Split-Horizon', 'Запрет пересылки кадров между равноправными туннелями ядра в VSI.', 'Предотвращает образование L2-петель и широковещательного шторма в H-VPLS.'],
         ['Баг MTU на Huawei Q9', 'Сброс параметра MTU в строке mpls l2vc при изменении MTU интерфейса.', 'На Q9 сначала задаётся mpls l2vc ... mtu, и только потом mtu 1600 на самом интерфейсе Vlanif.'],
-        ['ECMP на HP A5800', 'Ограничение работы L2VC поверх равнозначных маршрутов.', 'HP A5800 не поднимает L2VC при одинаковой стоимости OSPF-путей до Loopback — нужно изменить ospf cost.'],
-        ['OSPF ExStart vs Loading', 'Зависание OSPF при несовпадении интерфейсного (ExStart) или канального (Loading) MTU.', 'ExStart — разный MTU на маршрутизаторах; Loading — промежуточный L2-свитч режет пакеты > 1500 байт.'],
-        ['OSPF P2P vs Broadcast', 'Ловушка несовпадения типа сети на стыке двух маршрутизаторов.', 'Соседство поднимается в Full, но граф SPF строится с ошибкой и маршруты в таблицу не попадают.'],
-        ['ping multicast 224.0.0.5', 'Тест прохождения OSPF Hello-пакетов через транзитный L2-участок.', 'Запускается с обоих концов стыка; если ходит в одну сторону — сосед висит в Init.']
+         ['ECMP на HP A5800', 'Ограничение работы L2VC поверх равнозначных маршрутов.', 'HP A5800 не поднимает L2VC при одинаковой стоимости OSPF-путей до Loopback — нужно изменить ospf cost.']
+      ]
+    },
+    {
+      title: 'OSPF в ядре MPLS и Wi-Fi с авторизацией («The Karma»)',
+      rows: [
+        ['OSPF ExStart / Exchange', 'Зависание соседства OSPF при обмене описаниями баз данных (DBD).', 'Главный признак несовпадения IP MTU на двух концах канала (на Huawei проверяйте ospf mtu-enable).'],
+        ['OSPF Init / 2-Way', 'Односторонняя видимость Hello (Init) или выбор DR/BDR (2-Way).', 'Init указывает на обрыв одного направления или ACL на 224.0.0.5; 2-Way — норма между DROther.'],
+        ['VPN0627 и VPN0628', 'Два сервисных MPLS L3VPN для схемы Wi-Fi на контроллере UniFi.', 'VPN0627 переносит гостевой трафик и страницу авторизации; VPN0628 — управление точками до 192.168.10.127:8443.'],
+        ['SSTP-туннель (The Karma)', 'Шифрованный VPN-туннель поверх TCP/443 с клиентского MikroTik.', 'Обеспечивает связь роутера с порталом авторизации; при диагностике должен иметь флаг R (Running).'],
+        ['Режим Bridge на точках Wi-Fi', 'Прозрачная передача MAC-адресов телефонов гостей до MikroTik.', 'Если точка доступа за MikroTik работает в режиме Router (NAT), авторизация по SMS/звонку ломается.']
       ]
     }
   ];
-
 
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const rawCommands = [
@@ -8372,6 +8469,19 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
     // Сверка IP шлюза компании и маршрутизации подсети клиента
     ['Huawei VRP', 'display ip interface {IF}', 'Проверка IP-адреса шлюза нашей компании и маски подсети на сабинтерфейсе PE.', 'VRF, ACL и маршрутизация', 'huawei'],
     ['Cisco IOS XE', 'show ip interface {IF}', 'Проверка IP-адреса шлюза компании, маски и привязки к VRF на сабинтерфейсе PE.', 'VRF, ACL и маршрутизация', 'cisco'],
+   // OSPF (мультивендор)
+    ['Huawei VRP', 'display ospf peer brief', 'Краткий статус соседей OSPF (проверка состояния Full vs ExStart).', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Huawei VRP', 'display ospf error', 'Счётчики ошибок OSPF (несовпадение Area, MTU, масок, таймеров).', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Cisco IOS XE', 'show ip ospf neighbor', 'Статус соседей OSPF и роль DR/BDR на ASR 1000 / Catalyst.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XR', 'show ospf neighbor', 'Статус соседей OSPF на ASR 9000.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Juniper Junos', 'show ospf neighbor extensive', 'Детальный статус соседей OSPF (состояния ExStart, Init, Area) на Juniper.', 'VRF, ACL и маршрутизация', 'juniper'],
+    ['MikroTik RouterOS', '/routing ospf neighbor print', 'Статус соседей OSPF на маршрутизаторах MikroTik (v6 / v7).', 'VRF, ACL и маршрутизация', 'mikrotik'],
+    // Wi-Fi с авторизацией ПО «The Karma» (L3VPN и MikroTik)
+    ['Huawei VRP', 'display arp vpn-instance VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 (схема UniFi).', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Huawei VRP', 'ping -vpn-instance VPN0628 192.168.10.127', 'Проверка доступности контроллера точек UniFi в управляющей VRF VPN0628.', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Cisco IOS XE', 'show ip arp vrf VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 на ASR 1000.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['MikroTik RouterOS', '/interface sstp-client print detail', 'Проверка управляющего SSTP-туннеля (флаг R) для услуги Wi-Fi «The Karma».', 'Интерфейсы и L2', 'mikrotik'],
+    ['MikroTik RouterOS', '/ip dhcp-server lease print', 'Проверка выдачи IP и уникальных MAC-адресов гостей (контроль режима Bridge).', 'Интерфейсы и L2', 'mikrotik'],
      
     // Оптика (DDM), логи и система
     ['Huawei VRP', 'display transceiver diagnosis interface {IF}', 'Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги).', 'Оптика (DDM), логи и система', 'huawei'],
