@@ -2812,116 +2812,101 @@ display mac-address vsi CLIENT-VSI`)}
   ]
 });
 
-   D({
+D({
   id: 'mpls-ospf',
   s: 'mpls',
-  title: 'OSPF в транспортной сети и ядре: диагностика соседств, MTU и P2P/Broadcast',
-  sum: 'Роль OSPF на магистральном, городском и уровне ядра, условия поднятия соседства, проверка мультикаста 224.0.0.5/6, разница зависания в ExStart/Exchange и Loading, ловушка P2P vs Broadcast и типовая конфигурация Huawei VRP.',
-  kw: ['OSPF', 'display ospf peer', 'display ospf interface', 'ExStart', 'Exchange', 'Loading', 'Full', 'Init', '224.0.0.5', '224.0.0.6', 'ping multicast', 'p2p', 'broadcast', 'ospf network-type', 'ospf cost', 'Router ID', 'Area 0.0.0.0', 'LSA', 'pim sm', 'mpls ldp'],
+  title: 'OSPF в ядре MPLS и на стыках с клиентами: состояния, MTU и траблшутинг',
+  sum: 'Роль OSPF для LDP и L2VC, таблица состояний соседства (Init, 2-Way, ExStart, Full), мультивендорная диагностика (Huawei, Cisco IOS XE/XR, Juniper, MikroTik, HP Comware) и разбор причин падения.',
+  kw: ['OSPF', 'Area 0', 'EXSTART', 'EXCHANGE', '2-WAY', 'INIT', 'FULL', 'DR', 'BDR', 'ospf mtu-enable', 'mtu-ignore', 'LSA', 'соседство OSPF', 'не поднимается OSPF', 'Loopback0'],
   ch: [
-    ['Теория: как работает OSPF и зачем он нужен в сети компании', `
-      <h4>Роль OSPF в транспортной сети</h4>
-      <p><span class="term" data-term="OSPF">OSPF</span> (RFC 2328) — протокол внутренней динамической маршрутизации, который на сети компании используется как основной протокол маршрутизации на <b>магистральном, городском и уровне ядра</b>, а также для резервирования клиентских каналов с помощью MPLS (в частности, при установке коммутаторов HP / Q53).</p>
-      <h4>Принцип работы простым языком</h4>
-      ${OL([
-        '<b>Обнаружение соседей:</b> маршрутизаторы периодически рассылают служебные <code>Hello</code>-пакеты на мультикаст-адреса <code>224.0.0.5</code> и <code>224.0.0.6</code>.',
-        '<b>Обмен картой сети (<span class="term" data-term="LSA">LSA</span>):</b> установив соседство, каждый маршрутизатор рассылает объявления <code>LSA</code> со списком своих подсетей и подключённых соседей.',
-        '<b>Расчёт кратчайшего пути (SPF):</b> на основе единой базы топологии каждый маршрутизатор запускает алгоритм Дейкстры и строит дерево кратчайших путей до всех узлов (включая <code>Loopback0</code>, без которых не работают <span class="term" data-term="LDP">LDP</span>, <span class="term" data-term="MP-BGP">MP-BGP</span> и <span class="term" data-term="L2VC">L2VC</span>).'
+    ['Теория: зачем нужен OSPF в MPLS и как устанавливается соседство', `
+      <h4>Зачем OSPF нужен в MPLS L3VPN и L2VPN</h4>
+      <p><span class="term" data-term="OSPF">OSPF</span> — основной протокол внутренней маршрутизации (IGP) в ядре оператора. Именно он разносит <code>/32</code>-маршруты до адресов <code>Loopback0</code> всех граничных (<span class="term" data-term="PE">PE</span>) и транзитных (<span class="term" data-term="P">P</span>) узлов в <span class="term" data-term="Area 0">Area 0</span>. Если OSPF на участке ядра падает — пропадает маршрут до <code>Loopback0</code>, рушится <span class="term" data-term="LDP">LDP</span>-туннель и перестают работать все клиентские каналы <b>L3VPN</b> и <b>L2VC</b>.</p>
+      <h4>Этапы установления соседства OSPF</h4>
+      ${T(['Состояние', 'Что происходит', 'Если соседство застряло на этом шаге'], [
+        ['<code>Down</code>', 'Hello-пакеты от соседа не получены', 'Нет линка L1/L2, неверный VLAN, OSPF не включён на интерфейсе, разные подсети/маски или блокировка multicast <code>224.0.0.5</code>'],
+        ['<code>Init</code>', 'Получен Hello от соседа, но свой Router-ID в нём не виден', 'Односторонняя связь (одно волокно обрыв/ошибка Rx-Tx), фильтруется входящий/исходящий OSPF на ACL или не совпадают таймеры Hello/Dead'],
+        ['<code>2-Way</code>', 'Двусторонняя связь есть, выбран <span class="term" data-term="DR / BDR">DR / BDR</span>', 'Норма для соседства между двумя <code>DROther</code> в одном VLAN. Если это единственный линк — проверьте приоритет (у обоих <code>priority 0</code>)'],
+        ['<span class="term" data-term="EXSTART">ExStart / Exchange</span>', 'Согласование Master/Slave и обмен заголовками базы (DBD)', '<b>95% случаев — несовпадение IP MTU</b> на концах канала (или потери крупных пакетов на транспорте), реже — дубликат <code>Router-ID</code>'],
+        ['<code>Loading</code>', 'Запрос и загрузка недостающих записей (LSR / LSU)', 'Повреждение пакетов (CRC), ошибки памяти или несовместимый тип области (Stub / NSSA)'],
+        ['<code>Full</code>', 'Базы маршрутов (LSDB) полностью синхронизированы', '<b>Штатное рабочее состояние</b>. Маршруты OSPF добавляются в таблицу маршрутизации']
       ])}
+      ${N('crit', 'Особенность проверки MTU в многовендорной сети (Huawei vs Cisco/Juniper/MikroTik)', '<p>На <b>Cisco IOS/IOS XR, Juniper Junos и MikroTik</b> проверка MTU в пакетах DBD включена по умолчанию — при разном MTU соседство зависнет в <code>EXSTART</code>. На <b>Huawei VRP</b> эта проверка по умолчанию <b>отключена</b> (включается командой <code>ospf mtu-enable</code>). Поэтому при стыке Huawei (MTU 1500) и Cisco (MTU 9000) соседство может перейти в <code>Full</code>, но крупные клиентские пакеты будут теряться!</p>')}
     `],
-    ['Условия поднятия OSPF и пошаговая диагностика', `
-      <h4>Что должно совпасть на стыке двух маршрутизаторов</h4>
-      <p>Чтобы соседство OSPF поднялось и попало в вывод <code>display ospf peer brief</code>, должны одновременно выполняться 4 уровня требований:</p>
-      ${OL([
-        '<b>L1-связность:</b> физический линк между маршрутизаторами должен быть в состоянии <code>UP / UP</code>.',
-        '<b>L2-связность:</b> на стыках в основном используются <code>Vlanif</code>-интерфейсы, поэтому проверьте настройки портов (<code>access/trunk</code>, номер <span class="term" data-term="VLAN">VLAN</span>), особенно при прохождении через транзитный L2-коммутатор или сеть стороннего оператора.',
-        '<b>L3-связность:</b> на интерфейсах соседних маршрутизаторов должны быть настроены уникальные IP-адреса из одной подсети.',
-        '<b>Совпадение параметров OSPF на интерфейсе:</b> должны совпадать <code>Hello</code>-интервал, <code>Dead</code>-интервал, <span class="term" data-term="Area ID">Area ID</span> и метод аутентификации/ключ, а <span class="term" data-term="Router ID">Router ID</span> должен <b>различаться</b> (если чего-то из этого не хватает, сосед вообще не появится в списке <code>display ospf peer brief</code>).'
-      ])}
-
-      <h4>Проверка мультикаст-связности (224.0.0.5 и 224.0.0.6)</h4>
-      <p>Так как <code>Hello</code>-пакеты рассылаются мультикастом, его прохождение через транзитный L2-участок — обязательное условие работы OSPF:</p>
-      ${C('Huawei VRP', `
-// Проверка прохождения OSPF-мультикаста через конкретный интерфейс (запускать с обоих концов!)
-ping multicast -i Vlanif997 224.0.0.5
-ping multicast -i Vlanif997 224.0.0.6`)}
-      ${N('info', 'Как читать результат ping multicast', '<p>При мультикаст-пинге запрос идёт мультикастом в одну сторону, а ответ возвращается юникастом — поэтому тест запускают <b>с обоих концов</b>. Если мультикаст не ходит вообще, соседа не будет видно; если ходит только в одну сторону, сосед застрянет в состоянии <code>Init</code>.</p>')}
-
-      <h4>Команды проверки OSPF по платформам</h4>
-      ${C('Huawei VRP', `
-// 1. Краткий список соседей OSPF и их текущие состояния (Full / ExStart / Loading / Init)
+    ['Мультивендорные команды диагностики OSPF', `
+      <h4>Проверка соседей, интерфейсов и базы маршрутов по платформам</h4>
+      ${C('Huawei VRP (NE40E / CX600 / AR / S)', `
+// 1. Краткий список соседей OSPF (проверяем состояние Full)
 display ospf peer brief
-// 2. Проверка, включён ли OSPF на интерфейсе и какой у него тип сети (P2P / Broadcast)
-display ospf interface Vlanif997
-// 3. Детальные таймеры Hello/Dead, Area ID, Router ID и аутентификация
-display ospf interface verbose`)}
-      ${C('Cisco IOS XE / IOS XR', `
-// Список соседей OSPF и проверка параметров интерфейса
+// 2. Детали соседства и причины последнего сброса
+display ospf peer
+// 3. Параметры OSPF на интерфейсе (Area, Cost, таймеры, mtu-enable)
+display ospf interface GigabitEthernet0/0/1
+// 4. Счётчики ошибок OSPF (несовпадение Area, MTU, масок, таймеров)
+display ospf error`)}
+      ${C('Cisco IOS XE (ASR 1000 / Catalyst)', `
+// 1. Состояние соседей OSPF и роль DR/BDR
 show ip ospf neighbor
+// 2. Детали соседа (время работы, причины перестроений)
+show ip ospf neighbor detail
+// 3. Параметры OSPF на интерфейсе (MTU, таймеры, Network Type)
 show ip ospf interface GigabitEthernet0/0/1`)}
-      ${N('note', 'Если интерфейса нет в выводе display ospf interface', '<p>Это означает, что на данном интерфейсе OSPF не включён. Проверьте конфигурацию процесса <code>ospf 1</code>: указана ли подсеть интерфейса в команде <code>network X.Y.Z.W A.B.C.D</code> (wildcard-маска) внутри нужной <code>area</code>.</p>')}
+      ${C('Cisco IOS XR (ASR 9000)', `
+// 1. Сводка соседей OSPF
+show ospf neighbor
+// 2. Детальная информация о соседях и статусе DBD
+show ospf neighbor detail
+// 3. Параметры OSPF на интерфейсе
+show ospf interface TenGigE0/0/0/1`)}
+      ${C('Juniper Junos', `
+// 1. Список соседей OSPF и текущее состояние
+show ospf neighbor
+// 2. Подробная диагностика (состояние EXSTART, таймеры, Area)
+show ospf neighbor extensive
+// 3. Проверка параметров OSPF на интерфейсе
+show ospf interface ge-0/0/1 detail`)}
+      ${C('MikroTik RouterOS (v6 / v7)', `
+// RouterOS v7: проверка соседей и интерфейсов OSPF
+/routing ospf neighbor print
+/routing ospf interface print detail
+// RouterOS v6 (устаревший синтаксис):
+/routing ospf neighbor print status`)}
+      ${C('HP Comware (A5800)', `
+// 1. Список соседей OSPF
+display ospf peer brief
+// 2. Статистика ошибок OSPF (несовпадение MTU, Area ID, таймеров)
+display ospf error`)}
     `],
-    ['Диагностика состояний OSPF: ExStart, Loading и ловушка P2P/Broadcast', `
-      <h4>Интерактивный разбор состояний в display ospf peer brief</h4>
+    ['Интерактивный разбор вывода OSPF и типовые неисправности', `
+      <h4>Интерактивный разбор: норма (Full) и сбой MTU (ExStart)</h4>
       <div class="term-box" data-no-term-link>
         <div class="term-bar">
           <span class="term-dots"><i></i><i></i><i></i></span>
-          <span class="term-title">CORE-HUAWEI-VRP — OSPF Neighbor &amp; Interface Check</span>
+          <span class="term-title">CORE-PE1 — OSPF Neighbor Diagnostics</span>
           <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
         </div>
-        <pre class="term-body"><span class="term-prompt">&lt;CORE-SW&gt;</span> display ospf peer brief
-<span class="term-dim">Area Id          Interface        Neighbor id      State</span>
-0.0.0.0          Vlanif997        10.254.254.10    <span class="arp-tok t-ok" tabindex="0" data-tip="ospf-full">Full</span>
-0.0.0.0          Vlanif998        10.254.254.11    <span class="arp-tok t-crit" tabindex="0" data-tip="ospf-exstart">ExStart</span>
-0.0.0.0          Vlanif999        10.254.254.12    <span class="arp-tok t-warn" tabindex="0" data-tip="ospf-loading">Loading</span>
-0.0.0.0          Vlanif1000       10.254.254.13    <span class="arp-tok t-warn" tabindex="0" data-tip="ospf-init">Init</span>
-
-<span class="term-prompt">&lt;CORE-SW&gt;</span> display ospf interface Vlanif997
-<span class="term-dim">Interface: 10.10.97.1 (Vlanif997)  Cost: 10  State: P-2-P  Type: </span><span class="arp-tok t-info" tabindex="0" data-tip="ospf-nettype">P2P</span></pre>
+        <pre class="term-body"><span class="term-prompt">&lt;CX600-CORE&gt;</span> display ospf peer brief
+<span class="term-dim">OSPF Process 1 with Router ID 10.255.0.1</span>
+<span class="term-dim">Area Id          Interface                        Neighbor id      State</span>
+0.0.0.0          Eth-Trunk1.100                   10.255.0.2       <span class="arp-tok t-ok" tabindex="0" data-tip="ospf-full">Full</span>
+0.0.0.0          GigabitEthernet1/0/5             10.255.0.14      <span class="arp-tok t-crit" tabindex="0" data-tip="ospf-exstart">ExStart</span>
+0.0.0.0          GigabitEthernet1/0/9             10.255.0.22      <span class="arp-tok t-warn" tabindex="0" data-tip="ospf-init">Init</span></pre>
       </div>
 
-      <h4>Почему OSPF зависает в ExStart/Exchange или Loading (разница MTU!)</h4>
-      ${T(['Состояние соседа', 'Причина', 'Как устранить'], [
-        ['<code>Init</code>', 'Односторонняя слышимость: мы получаем <code>Hello</code> от соседа, но он не получает наши', 'Проверить <code>ping multicast</code> с обоих концов, ACL/фильтрацию протокола IP 89 или мультикаста на L2'],
-        ['<code>ExStart</code> или <code>Exchange</code>', '<b>Различается интерфейсный MTU</b> на самих маршрутизаторах (и включена проверка MTU)', 'Выровнять <code>mtu</code> на интерфейсах обоих маршрутизаторов'],
-        ['<code>Loading</code>', '<b>Канальный MTU</b> транзитного коммутатора или транспорта ниже установленного на маршрутизаторах (мелкие Hello проходят, крупные пакеты LSA — нет)', 'Включить jumbo-кадры / увеличить MTU на промежуточном L2-коммутаторе или снизить MTU на стыке'],
-        ['<code>Full</code>, но маршрутов в таблице нет!', '<b>Несовпадение типа сети (<code>P2P</code> vs <code>Broadcast</code>)</b> на двух концах стыка', 'Привести тип интерфейса к единому виду (<code>ospf network-type p2p</code> с обеих сторон)']
+      <h4>Чек-лист при падении или флапах OSPF</h4>
+      ${OL([
+        '<b>Проверьте состояние L1/L2 и ping:</b> убедитесь, что линк UP, нет потерь пакетов (CRC) и соседний IP пингуется напрямую.',
+        '<b>Проверьте счётчики ошибок OSPF (<code>display ospf error</code>):</b> счётчики <code>Bad Area ID</code>, <code>Bad Netmask</code>, <code>Bad Hello Interval</code> или <code>Bad MTU</code> сразу покажут причину.',
+        '<b>Сверьте IP MTU на обоих концах:</b> если сосед висит в <code>ExStart</code>, выровняйте MTU на обоих интерфейсах (с учётом того, что IOS XR и Junos прибавляют 14 байт L2-заголовка).',
+        '<b>Проверьте согласование типа сети (Network Type):</b> на одном конце не должно быть <code>Broadcast</code>, а на другом <code>Point-to-Point</code> (маршруты не попадут в FIB).'
       ])}
-
-      ${N('crit', 'Скрытая ловушка: соседство Full, но граф сети несвязный (P2P vs Broadcast)', '<p>В OSPF есть два основных типа интерфейса: <b>P2P</b> и <b>Broadcast</b>. Если на одном маршрутизаторе задан <code>P2P</code>, а на соседнем оставлен <code>Broadcast</code>, соседство <b>всё равно перейдёт в состояние Full</b> (внешне всё выглядит исправно!), но при расчёте дерева кратчайших путей произойдёт ошибка, граф сети окажется несвязным и <b>маршруты в таблицу маршрутизации не попадут</b>. Всегда проверяйте строку <code>Type:</code> в <code>display ospf interface</code>!</p>')}
-    `],
-    ['Типовая конфигурация Huawei VRP и важные зависимости сервисов', `
-      <h4>Эталонный шаблон настройки OSPF + MPLS + PIM на Huawei VRP</h4>
-      ${C('Huawei VRP (Шаблон)', `
-// 1. Общая секция процесса OSPF
-ospf 1
- silent-interface Vlanif7
- area 0.0.0.0
-  network <подсеть управления>
-  network <подсеть loopback>
-  network <подсеть на интерфейсе в сторону соседа 1>
-  network <подсеть на интерфейсе в сторону соседа 2>
-#
-// 2. Настройка магистрального интерфейса в сторону соседа
-interface Vlanif997
- description <сосед>
- mtu <размер>
- ip address <подсеть>
- pim sm
- ospf cost <стоимость>
- ospf network-type p2p
- mpls
- mpls ldp`)}
-
-      ${N('warn', 'Почему в шаблоне интерфейса обязательно нужны pim sm, mpls и mpls ldp', '<p>Команды <code>pim sm</code>, <code>mpls</code> и <code>mpls ldp</code> формально не относятся к OSPF, но без них после переключения трафика на этот линк перестанут работать <b>IP-TV (для юридических лиц)</b>, <b>MPLS L3VPN/L2VC</b> и остальные сервисы — причём не только на данном узле, но и на всех узлах, которые находятся «за ним»!</p>')}
-      ${N('note', 'Правила настройки ospf cost (симметричность и ECMP)', '<ul><li><b>Меньше стоимость — выше приоритет:</b> параметр <code>ospf cost</code> определяет приоритет линка для исходящего трафика. Чтобы избежать асимметрии маршрутов, стоимость необходимо настраивать <b>симметрично с обеих сторон</b> канала.</li><li><b>Помните про HP A5800 и Q8:</b> эти коммутаторы плохо работают с <span class="term" data-term="ECMP">ECMP</span> (несколькими путями одинаковой стоимости), поэтому для резервного канала обязательно задавайте более высокий <code>ospf cost</code>.</li></ul>')}
     `]
   ],
   src: [
-    rfc(2328, 'OSPF Version 2 — состояния соседств, LSA, проверка MTU и типы сетей P2P/Broadcast'),
-SRC.huaweiVrp('OSPF Configuration Guide & Command Reference (display ospf peer, interface, network-type, cost)'),
-['Внутренняя база знаний компании — Раздел «Трактат об OSPF»', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'диагностика мультикаста 224.0.0.5/6, разница ExStart и Loading, несовпадение P2P/Broadcast и шаблон интерфейса']
-]
+    rfc(2328, 'OSPF Version 2 — машина состояний соседства и проверка MTU в DBD'),
+    SRC.huaweiVrp('NE40E / CX600 Configuration Guide: OSPF (ospf mtu-enable, display ospf error)'),
+    ['Внутренняя база знаний компании — Трактат об OSPF', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'диагностика соседств OSPF в сети оператора']
+  ]
 });
 
    D({
@@ -3259,6 +3244,34 @@ Object.assign(window.NC_TERMS, {
     detail: 'Позволяет гибко сопоставлять клиентский трафик по VLAN (s-vid / c-vid) и выполнять модификацию тегов (rewrite inbound tag) перед отправкой в псевдопровод xconnect peer.'
   }
 });
+   Object.assign(window.NC_TERMS, {
+  'EXSTART': {
+    title: 'OSPF EXSTART / EXCHANGE',
+    simple: 'Состояние зависания соседства OSPF при обмене описаниями баз данных (DBD).',
+    detail: 'Классический признак несовпадения IP MTU на двух концах канала или потери крупных пакетов на транспорте. Соседи видят друг друга (2-WAY), но не могут согласовать БД маршрутов.'
+  },
+  'DR / BDR': {
+    title: 'DR / BDR — Designated Router / Backup DR',
+    simple: 'Выделенный и резервный маршрутизаторы в широковещательном сегменте Ethernet (Broadcast).',
+    detail: 'Выбираются для сокращения числа соседств в одном VLAN. Если оба роутера имеют приоритет 0 (drother), соседство навсегда останется в состоянии 2-WAY.'
+  },
+  'Area 0': {
+    title: 'OSPF Area 0 (Backbone Area)',
+    simple: 'Магистральная область OSPF, через которую связываются все остальные области.',
+    detail: 'В MPLS-сети оператора Loopback-адреса всех PE и P-маршрутизаторов обычно находятся в Area 0 для построения транспортных туннелей LDP.'
+  },
+  'SSTP': {
+    title: 'SSTP — Secure Socket Tunneling Protocol',
+    simple: 'Шифрованный VPN-туннель поверх HTTPS (TCP порт 443).',
+    detail: 'Используется на клиентских роутерах MikroTik в схеме Wi-Fi с авторизацией «The Karma» для связи с управляющим VPN-сервером и передачи данных авторизации абонентов.'
+  },
+  'Captive Portal': {
+    title: 'Captive Portal (Страница авторизации Wi-Fi)',
+    simple: 'Веб-страница переадресации для идентификации абонента по звонку или SMS.',
+    detail: 'Перехватывает первые HTTP/HTTPS-запросы неавторизованного пользователя в гостевой Wi-Fi сети и открывает доступ в интернет только после подтверждения номера телефона.'
+  }
+});
+
    Object.assign(window.NC_TERMS, {
   'LSA': {
     title: 'LSA — Link-State Advertisement',
