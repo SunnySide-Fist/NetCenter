@@ -2703,7 +2703,7 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
       ${N('crit', 'Важные особенности оборудования: Huawei Q9 и HP A5800', '<ul><li><b>Баг порядка команд MTU на Huawei Q9:</b> на коммутаторах серии Q9 (Quidway S5300/S5700) сначала задаётся команда <code>mpls l2vc &lt;IP&gt; &lt;VC-ID&gt; mtu 1500</code>, и только <b>потом</b> — <code>mtu 1600</code> на самом интерфейсе <code>Vlanif</code>. Если сделать наоборот (сначала изменить MTU интерфейса), ОС сотрёт параметр <code>mtu</code> из строки <code>mpls l2vc</code>, и туннель не поднимется из-за несовпадения MTU!</li><li><b>Ограничение ECMP на HP A5800:</b> коммутаторы HP A5800 не поддерживают работу L2VC поверх маршрутов с одинаковой стоимостью (<span class="term" data-term="ECMP">ECMP</span>). Если до удалённого Loopback есть два равнозначных пути OSPF, необходимо изменить стоимость (<code>ospf cost</code>) на одном из интерфейсов.</li></ul>')}
     `],
     ['Практическая диагностика L2VC и интерактивный разбор вывода', `
-      <h4>Команды проверки L2VC и удалённого LDP (Huawei VRP)</h4>
+            <h4>Команды проверки L2VC (Pseudowire) и удалённого LDP по платформам</h4>
       ${C('Huawei VRP (Q8 / Q9 / CX600)', `
 // 1. Проверка статуса виртуального канала L2VC (AC status, VC ID, VC type, MTU, метки)
 display mpls l2vc 1180070
@@ -2715,6 +2715,31 @@ display mpls lsp include 10.254.254.118 32`)}
 // Проверка статуса псевдопровода L2VC и клиентского service-instance
 display mpls l2vc verbose
 display l2vpn service-instance interface GigabitEthernet1/0/10`)}
+      ${C('Cisco IOS XE (ASR 1000)', `
+// 1. Проверка статуса псевдопровода EoMPLS / L2VPN (VC ID, состояние, метки, MTU)
+show mpls l2transport vc 1180070 detail
+// 2. Проверка целевой LDP-сессии (Targeted LDP) до удалённого PE
+show mpls ldp neighbor 10.254.254.118
+// 3. Проверка транспортного LSP до Loopback0 соседа
+show mpls forwarding-table 10.254.254.118 32`)}
+      ${C('Cisco IOS XR (ASR 9000)', `
+// 1. Проверка статуса L2VPN xconnect / pseudowire
+show l2vpn xconnect detail
+// 2. Проверка LDP-соседства (включая Targeted LDP)
+show mpls ldp neighbor 10.254.254.118 brief
+// 3. Проверка транспортного LSP в LFIB
+show mpls forwarding prefix 10.254.254.118/32`)}
+      ${C('Juniper Junos', `
+// 1. Проверка статуса L2-канала (Kompella / Martini L2circuit)
+show l2circuit connections extensive
+// 2. Проверка LDP-сессий (включая extended/targeted)
+show ldp session 10.254.254.118`)}
+      ${C('MikroTik RouterOS', `
+// 1. Проверка статуса VPLS / L2-туннеля (флаг R — Running)
+/interface vpls print detail
+// 2. Проверка LDP-соседей и таблицы меток
+/mpls ldp neighbor print
+/mpls forwarding-table print`)}
 
       <h4>Интерактивный разбор вывода display mpls l2vc и display mpls ldp session</h4>
       <div class="term-box" data-no-term-link>
