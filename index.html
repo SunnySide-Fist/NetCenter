@@ -1567,7 +1567,7 @@ D({
         ['Что проверяем на PE', '<span class="term" data-term="ARP">ARP</span> клиента (флаг <code>D</code>), таблицу маршрутизации VRF, <span class="term" data-term="BGP">BGP</span>', 'Только статус L2-туннеля (pseudowire/VPLS) и счётчики кадров'],
         ['Что проверяем на доступе', 'Порт, <span class="term" data-term="VLAN">VLAN</span> и <span class="term" data-term="MAC-таблица">MAC-адрес</span> роутера клиента', 'MAC-адреса обеих площадок клиента и совпадение тегов <span class="term" data-term="VLAN">VLAN</span> / <span class="term" data-term="QinQ">QinQ</span>']
       ])}
-      ${N('info', 'Что на практике называют «L3 в L2»', '<p>Это схема, когда <b>L3-стык</b> (например, IP-связность между роутером клиента <span class="term" data-term="CE">CE</span> и шлюзом оператора <span class="term" data-term="PE">PE</span>, либо <span class="term" data-term="BGP">BGP</span>-сессия) проброшен поверх <b>L2-транспорта</b> (через коммутаторы доступа <span class="term" data-term="Raisecom">Raisecom</span>/<span class="term" data-term="SNR">SNR</span>, теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span> или арендованный L2-канал стороннего оператора). Промежуточные L2-железки не видят IP-адресов — для них это просто Ethernet-кадры, поэтому при сбое мы сначала проверяем прохождение MAC-адреса по L2-цепочке, а затем ARP и IP на L3.</p>')}
+            ${N('info', 'Что на практике называют «L3 в L2» и как работает L2VC', '<p><b>«L3 в L2»</b> — это схема, когда <b>L3-стык</b> (например, IP-связность между роутером клиента <span class="term" data-term="CE">CE</span> и шлюзом оператора <span class="term" data-term="PE">PE</span>, либо <span class="term" data-term="BGP">BGP</span>-сессия) проброшен поверх <b>L2-транспорта</b> (через коммутаторы доступа <span class="term" data-term="Raisecom">Raisecom</span>/<span class="term" data-term="SNR">SNR</span>, теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span> или MPLS L2VC). Промежуточные L2-устройства не видят IP-адресов — для них это просто Ethernet-кадры.</p><p>Если у клиента услуга <b>MPLS L2VPN (код S)</b>, оператор строит прозрачный «виртуальный патч-корд» (<code>L2VC</code> или <code>VSI</code>) через MPLS-ядро: MAC-адреса клиента на транзитных коммутаторах в VLAN туннеля <b>не изучаются</b>, а диагностика идёт по статусу псевдопровода (<code>AC status</code>) и модификации тегов VLAN. Подробный разбор: ' + L('mpls-l2vpn', 'MPLS L2VPN: диагностика L2VC, VSI и тегов VLAN') + '.</p>')}
 
       <!-- БЛОК 1.4: ПОШАГОВЫЙ ПУТЬ ПАКЕТА -->
       <h4>Путь пакета в L3VPN</h4>
@@ -2554,8 +2554,47 @@ show ip interface GigabitEthernet0/0/1
 show ip route
 show ip route vrf CUSTOMER-A
 show ip route 198.51.100.0 255.255.255.0`)}
-      ${N('info', 'Как различить адреса', '<p>Адрес инфраструктуры оператора обычно принадлежит сети управления или транспортной сети оператора. Адрес клиента назначается в его VRF или на клиентском интерфейсе. Точное разграничение зависит от схемы адресации компании и должно подтверждаться внутренней документацией.</p>')}
-      ${N('warn', 'Обратный маршрут', '<p>Наличие маршрута в одну сторону не гарантирует прохождение трафика. Проверяйте обратный маршрут, исходящий интерфейс, next-hop, VRF, ACL, NAT и MTU.</p>')}
+            <h4>Как проверить: где IP нашей компании, а какой IP передаётся клиенту</h4>
+      <p>При подключении корпоративного клиента по L3 выделяется стыковая подсеть (обычно <code>/30</code> или <code>/31</code>) между нашим граничным маршрутизатором (<span class="term" data-term="PE">PE</span>) и роутером клиента (<span class="term" data-term="CE">CE</span>), а поверх неё при необходимости маршрутизируется клиентская локальная подсеть (например, <code>/24</code> или <code>/29</code>).</p>
+      ${T(['Роль IP-адреса', 'Где настроен', 'Как отличить на оборудовании (Huawei / Cisco / MikroTik)'], [
+        ['<b>IP шлюза нашей компании</b>', 'На сабинтерфейсе PE внутри клиентской <span class="term" data-term="VRF">VRF</span>', 'В <code>display arp</code> имеет флаг <code>I -</code> (Interface); в <code>display ip interface</code> указан как <code>Internet Address</code>'],
+        ['<b>Стыковой IP клиента (WAN)</b>', 'На WAN-интерфейсе роутера клиента (<span class="term" data-term="CE">CE</span>)', 'Соседний адрес из той же подсети <code>/30</code> или <code>/31</code>; в <code>display arp</code> имеет флаг <code>D-0</code> (Dynamic)'],
+        ['<b>Выделенная LAN-подсеть клиента</b>', 'За роутером клиента (CE)', 'В таблице маршрутизации VRF на PE прописана статикой или по BGP через <code>NextHop = стыковой IP клиента</code>']
+      ])}
+
+      <h4>Команды сверки IP нашей компании и адреса клиента</h4>
+      ${C('Huawei VRP (PE)', `
+// 1. Смотрим IP-адрес шлюза нашей компании на сабинтерфейсе и привязку к VRF
+display ip interface Eth-Trunk1.2502
+// 2. Сравниваем IP шлюза (флаг I) и стыковой IP клиента (флаг D) в ARP
+display arp vpn-instance CUSTOMER-A
+// 3. Проверяем, какая дополнительная подсеть клиента маршрутизируется через его стыковой IP
+display ip routing-table vpn-instance CUSTOMER-A`)}
+      ${C('Cisco IOS XE (PE)', `
+// 1. IP шлюза нашей компании и VRF на сабинтерфейсе
+show ip interface TenGigabitEthernet0/0/1.2502
+// 2. Стыковой IP клиента в ARP и маршруты в VRF
+show ip arp vrf CUSTOMER-A
+show ip route vrf CUSTOMER-A`)}
+      ${C('MikroTik RouterOS (CE клиента)', `
+// Проверяем, какой IP настроен на WAN-порту клиента и куда смотрит шлюз по умолчанию
+/ip address print
+/ip route print detail where dst-address=0.0.0.0/0`)}
+
+      <h4>Пример вывода на PE: стык /30 и клиентская подсеть (Huawei VRP)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">PE1-HUAWEI-NE40E — IP &amp; Routing Verification</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">&lt;PE1-CORE&gt;</span> display ip routing-table vpn-instance CUSTOMER-A
+<span class="term-dim">Destination/Mask    Proto   Pre  Cost      NextHop         Interface</span>
+<span class="arp-tok t-info" tabindex="0" data-tip="gw-ip">198.51.100.8/30</span>     Direct  0    0         198.51.100.9    Eth-Trunk1.2502
+<span class="arp-tok t-info" tabindex="0" data-tip="gw-ip">198.51.100.9/32</span>     Direct  0    0         127.0.0.1       Eth-Trunk1.2502
+<span class="arp-tok t-ok" tabindex="0" data-tip="cli-ip">203.0.113.0/24</span>      Static  60   0         <span class="arp-tok t-ok" tabindex="0" data-tip="cli-ip">198.51.100.10</span>   Eth-Trunk1.2502</pre>
+      </div>
+      ${N('warn', 'Обратный маршрут и неверная маска', '<p>Если на CE клиента задана неверная маска (например, <code>/24</code> вместо <code>/30</code>), клиент может пинговать свой шлюз, но терять связь с другими подсетями из-за попытки слать ARP напрямую вместо шлюза. Всегда сверяйте маску на PE и на CE, а также проверяйте обратный маршрут.</p>')}
     `],
     ['Проверка связности', `
       <h4>Базовые проверки</h4>
@@ -3755,12 +3794,13 @@ D({
           </div>
         </div>
 
-        <div style="background:#0B1324;border:1px solid rgba(67,137,245,.45);border-left:4px solid #4389F5;border-radius:10px;padding:13px">
+                <div style="background:#0B1324;border:1px solid rgba(67,137,245,.45);border-left:4px solid #4389F5;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Канал L2 (код S) — нет связности между точками</div>
-          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Маршрутизации и ARP на PE нет. Ищите MAC-адреса клиента на портах <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span> (Raisecom / Eltex / SNR) и проверяйте теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>.</p>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> ARP на PE нет. Проверьте статус псевдопровода <code>display mpls l2vc</code> (<code>AC status: up</code>, совпадение <code>VC ID</code> и <code>MTU</code>), либо отследите MAC на портах <span class="term" data-term="UNI">UNI</span>/<span class="term" data-term="NNI">NNI</span> и теги <span class="term" data-term="VLAN">VLAN</span>/<span class="term" data-term="QinQ">QinQ</span>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button class="tool" type="button" data-faq-symptom="raisecom">↓ Ответ по стыку L2</button>
+            <a class="tool" href="#" data-doc="mpls-l2vpn">→ MPLS L2VPN (L2VC / VSI)</a>
             <a class="tool" href="#" data-doc="l2-diagnostics">→ Диагностика L2</a>
+            <button class="tool" type="button" data-faq-symptom="raisecom">↓ Ответ по стыку L2</button>
           </div>
         </div>
 
