@@ -8108,11 +8108,24 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
         ['Eth-Trunk (Huawei LAG)', 'Агрегированный Ethernet-интерфейс из нескольких физических портов.', 'Если один член перешёл в Unselected или имеет CRC, связность сохраняется, но возникают потери в пик.'],
         ['BFD', 'Bidirectional Forwarding Detection — сверхбыстрое обнаружение обрыва (десятки мс).', 'Мгновенно отключает маршрут или соседство BGP/OSPF/LSP при обрыве на промежуточном транспорте.'],
         ['RSVP-TE', 'Протокол сигнализации туннелей MPLS Traffic Engineering.', 'Позволяет задавать явный путь и быстрое резервирование FRR; добавляет дополнительную метку в стек.'],
-        ['Рекурсия next-hop', 'Разрешение BGP next-hop (loopback удалённого PE) через IGP и LSP.', 'Если в FIB нет активного LSP до next-hop, маршрут из MP-BGP не будет пересылать трафик.'],
-        ['QoS / Traffic Policy', 'Ограничение скорости (CAR/шейпер) и очереди планировщика на порту.', 'Рост Discard в display qos queue statistics указывает на превышение полосы или перегрузку буферов.']
+        ['Рекурсия next-hop', 'Разрешение BGP next-hop (loopback удалённого PE) через IGP и LSP.', 'Если в FIB нет активного LSP до next-hop, маршрут из MP-BGP не будет пересылать трафик.']
+      ['QoS / Traffic Policy', 'Ограничение скорости (CAR/шейпер) и очереди планировщика на порту.', 'Рост Discard в display qos queue statistics указывает на превышение полосы или перегрузку буферов.']
+      ]
+    },
+    {
+      title: 'MPLS L2VPN: L2VC, VSI и теги VLAN',
+      rows: [
+        ['L2VC (Pseudowire)', 'Виртуальный L2-канал «точка — точка» поверх MPLS-ядра.', 'Передаёт Ethernet-кадры клиента прозрачно; MAC-адреса на транзитных коммутаторах в VLAN туннеля не изучаются.'],
+        ['VC ID (шаблон XXXYYYY)', 'Уникальный идентификатор L2VC (октет IP доступа + 4 цифры VLAN).', 'Должен строго совпадать на обоих концах туннеля (наряду с VC type и MTU), иначе AC status будет down.'],
+        ['Attachment Circuit (AC)', 'Клиентский физический порт или Vlanif, заведённый в L2VC.', 'Если клиентский порт или VLAN на доступе в состоянии Down, статус AC status в display mpls l2vc также упадёт в Down.'],
+        ['VSI / H-VPLS', 'Виртуальный коммутатор на ядре CX600 для многоточечного L2VPN.', 'В отличие от L2VC, изучает MAC-адреса клиента (display mac-address vsi) и объединяет 3+ площадок.'],
+        ['Split-Horizon', 'Запрет пересылки кадров между равноправными туннелями ядра в VSI.', 'Предотвращает образование L2-петель и широковещательного шторма в H-VPLS.'],
+        ['Баг MTU на Huawei Q9', 'Сброс параметра MTU в строке mpls l2vc при изменении MTU интерфейса.', 'На Q9 сначала задаётся mpls l2vc ... mtu, и только потом mtu 1600 на самом интерфейсе Vlanif.'],
+        ['ECMP на HP A5800', 'Ограничение работы L2VC поверх равнозначных маршрутов.', 'HP A5800 не поднимает L2VC при одинаковой стоимости OSPF-путей до Loopback — нужно изменить ospf cost.']
       ]
     }
   ];
+
 
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const rawCommands = [
@@ -8181,11 +8194,19 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
     ['Cisco IOS XR', 'show cef vrf {VRF} {DST}/32 detail', 'Проверка стека меток в таблице пересылки FIB (IOS XR).', 'BGP и MPLS L3VPN', 'cisco'],
     ['Huawei VRP', 'ping lsp -c 3 -s 1500 ip {DST} 32', 'MPLS LSP ping для проверки транспортного туннеля до PE.', 'BGP и MPLS L3VPN', 'huawei'],
     ['Cisco IOS XE / XR', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
-   ['Huawei VRP', 'display mpls l2vc {VLAN}', 'Проверка статуса виртуального L2-канала (AC status, VC ID, VC type, MTU и метки).', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Huawei VRP', 'display mpls ldp session', 'Проверка локальных и удалённых (remote-peer) сессий LDP для L2VC и L3VPN.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Huawei VRP', 'display vsi name {VRF} verbose', 'Состояние виртуального коммутатора VSI и peer-туннелей (H-VPLS) на CX600.', 'BGP и MPLS L3VPN', 'huawei'],
-    ['Huawei VRP', 'display mac-address vsi {VRF}', 'Просмотр MAC-адресов клиента, изученных внутри многоточечного VSI.', 'BGP и MPLS L3VPN', 'huawei'],
-
+         // MPLS L2VPN (L2VC, VSI, Pseudowire) по вендорам
+    ['Huawei VRP', 'display mpls l2vc {VLAN}', 'Статус виртуального L2-канала (AC status, VC ID, VC type, MTU и метки) на Q8/Q9/CX600.', 'MPLS L2VPN (L2VC и VSI)', 'huawei'],
+    ['Huawei VRP', 'display mpls ldp session', 'Локальные и удалённые (remote-peer) сессии LDP для L2VC и L3VPN.', 'MPLS L2VPN (L2VC и VSI)', 'huawei'],
+    ['Huawei VRP', 'display vsi name {VRF} verbose', 'Состояние виртуального коммутатора VSI и peer-туннелей (H-VPLS) на CX600.', 'MPLS L2VPN (L2VC и VSI)', 'huawei'],
+    ['Huawei VRP', 'display mac-address vsi {VRF}', 'Просмотр MAC-адресов клиента, изученных внутри многоточечного VSI.', 'MPLS L2VPN (L2VC и VSI)', 'huawei'],
+    ['Cisco IOS XE', 'show mpls l2transport vc {VLAN} detail', 'Статус псевдопровода EoMPLS / L2VPN (состояние AC, VC ID, метки, MTU) на ASR 1000.', 'MPLS L2VPN (L2VC и VSI)', 'cisco'],
+    ['Cisco IOS XR', 'show l2vpn xconnect detail', 'Статус L2VPN xconnect / pseudowire и согласование MTU на ASR 9000.', 'MPLS L2VPN (L2VC и VSI)', 'cisco'],
+    ['Juniper Junos', 'show l2circuit connections extensive', 'Проверка состояния L2-канала (Martini L2circuit) и причин его падения.', 'MPLS L2VPN (L2VC и VSI)', 'juniper'],
+    ['MikroTik RouterOS', '/interface vpls print detail', 'Проверка статуса VPLS / L2-туннеля (флаг R — Running) на маршрутизаторе MikroTik.', 'MPLS L2VPN (L2VC и VSI)', 'mikrotik'],
+    // Сверка IP шлюза компании и маршрутизации подсети клиента
+    ['Huawei VRP', 'display ip interface {IF}', 'Проверка IP-адреса шлюза нашей компании и маски подсети на сабинтерфейсе PE.', 'VRF, ACL и маршрутизация', 'huawei'],
+    ['Cisco IOS XE', 'show ip interface {IF}', 'Проверка IP-адреса шлюза компании, маски и привязки к VRF на сабинтерфейсе PE.', 'VRF, ACL и маршрутизация', 'cisco'],
+     
     // Оптика (DDM), логи и система
     ['Huawei VRP', 'display transceiver diagnosis interface {IF}', 'Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги).', 'Оптика (DDM), логи и система', 'huawei'],
     ['Huawei VRP', 'display optical-module extend information interface {IF}', 'Паспортные данные трансивера (тип, длина волны, дальность, серийный номер).', 'Оптика (DDM), логи и система', 'huawei'],
@@ -8328,6 +8349,7 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
           <button type="button" class="ref-vbtn" data-vfilter="snr">SNR</button>
           <button type="button" class="ref-vbtn" data-vfilter="raisecom">Raisecom</button>
           <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
+          <button type="button" class="ref-vbtn" data-vfilter="juniper">Juniper</button>
         </div>
       </div>
       <div class="ref-vars" title="Введите параметры из заявки — все команды ниже обновятся автоматически">
@@ -8352,6 +8374,7 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
     'VRF, ACL и маршрутизация',
     'Связь и проверка MTU',
     'BGP и MPLS L3VPN',
+    'MPLS L2VPN (L2VC и VSI)',
     'Ядро и система (Huawei VRP)',
     'Оптика (DDM), логи и система'
   ];
@@ -9344,9 +9367,9 @@ window.NC_DECISION_TREE = function (container) {
         { type: 'doc', doc: 'mpls-faq', faq: 'нужный Bridge', label: '❓ FAQ: Поиск порта в Bridge' }
       ]
     },
-        res_l2_service: {
+      res_l2_service: {
       sev: 'info',
-      verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Если канал построен через MPLS L2VPN — проверьте <code>display mpls l2vc</code> (<code>AC status: up</code>, совпадение <code>VC ID</code> и <code>MTU</code>). На участке доступа отследите MAC клиента на портах UNI ↔ NNI и проверьте модификацию тегов VLAN.',
+      verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Если канал построен через MPLS L2VPN — проверьте <code>display mpls l2vc</code> (<code>AC status: up</code>, совпадение <code>VC ID</code>, <code>VC type</code> и <code>MTU</code>). На участке доступа отследите MAC клиента на портах UNI ↔ NNI и проверьте правила модификации тегов VLAN (Q8/Q9/CX600/HP).',
       actions: [
         { type: 'doc', doc: 'mpls-l2vpn', label: '📖 MPLS L2VPN (L2VC, VSI, теги VLAN)' },
         { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2: VLAN, MAC, Bridge' },
