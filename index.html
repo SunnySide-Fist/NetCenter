@@ -9704,8 +9704,8 @@ window.NC_DECISION_TREE = function (container) {
         { type: 'doc', doc: 'cisco-asr-basics', label: '📖 Cisco ASR (проверка ACL и CGNAT)' },
         { type: 'doc', doc: 'verification', label: '📖 Проверка результата и закрытие' }
       ]
-    }
-         res_wifi_karma: {
+    },
+      res_wifi_karma: {
       sev: 'info',
       verdict: '<b>Ветка 9 · Гостевой Wi-Fi с авторизацией (ПО «The Karma»):</b> при работе через MikroTik проверьте статус управляющего <code>SSTP</code>-туннеля (флаг <code>R</code>) и убедитесь, что точки доступа переведены в режим <b>Bridge</b>. При включении через UniFi проверьте два L3VPN: <code>VPN0627</code> (трафик) и <code>VPN0628</code> (управление до <code>192.168.10.127</code>).',
       actions: [
