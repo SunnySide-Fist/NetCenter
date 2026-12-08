@@ -2656,6 +2656,138 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
 });
 
    D({
+  id: 'mpls-l2vpn',
+  s: 'mpls',
+  title: 'MPLS L2VPN: диагностика L2VC, VSI и модификация VLAN-тегов',
+  sum: 'Принцип работы L2VC и VSI (H-VPLS), структура кадра с метками, 6 условий поднятия L2VC, расчёт VC ID, интерактивный разбор display mpls l2vc и таблица работы с VLAN на Huawei Q8, Q9, CX600 и HP A5800.',
+  kw: ['L2VPN', 'L2VC', 'VSI', 'VPLS', 'H-VPLS', 'VC ID', 'Attachment Circuit', 'AC status', 'display mpls l2vc', 'display vsi', 'Q8', 'Q9', 'CX600', 'HP A5800', 'Split-Horizon', 'Service-Instance', 'код S', 'L2 канал', 'модификация VLAN'],
+  ch: [
+    ['Теория: как устроен MPLS L2VPN (простым языком и структура кадра)', `
+      <h4>L2VC на пальцах: виртуальный патч-корд через всю страну</h4>
+      <p>Если в <b>L3VPN</b> маршрутизатор оператора принимает IP-пакеты клиента и сам маршрутизирует их между офисами, то в <span class="term" data-term="L2VPN">MPLS L2VPN</span> (услуги с кодом <b>S</b>) сеть оператора работает как <b>длинный прозрачный виртуальный патч-корд</b> (<span class="term" data-term="L2VC">L2VC</span>) или распределённый виртуальный коммутатор (<span class="term" data-term="VSI">VSI</span>).</p>
+      ${UL([
+        'Клиентский Ethernet-кадр (со всеми его внутренними тегами <span class="term" data-term="VLAN">VLAN</span> и MAC-адресами) заходит в порт доступа (<span class="term" data-term="Attachment Circuit">Attachment Circuit</span>) на одном краю сети и в неизменном виде (или с заданной заменой тега) выходит из порта на другом краю.',
+        '<b>Важное отличие при диагностике:</b> на транзитных узлах в транспортном VLAN туннеля MAC-адреса клиента <b>не изучаются</b>. Весь трафик упаковывается в MPLS-туннель между <span class="term" data-term="Loopback">Loopback0</span> граничных узлов.'
+      ])}
+
+      <h4>Структура кадра в MPLS-ядре</h4>
+      <p>Чтобы пронести L2-кадр клиента через транспортное ядро, граничный узел добавляет к нему две метки MPLS (по 4 байта каждая) и внешний транспортный Ethernet-заголовок:</p>
+      ${T(['Поле кадра', 'Размер', 'Назначение'], [
+        ['Внешний Ethernet-заголовок', '14 байт (+4 с тегом)', 'Доставка кадра до следующего узла по физическому стыку в ядре'],
+        ['Транспортная метка (<span class="term" data-term="LDP">LDP</span> / TE)', '4 байта', 'Ведёт пакет через транзитные P-маршрутизаторы до удалённого PE'],
+        ['Сервисная метка (VC Label)', '4 байта', 'Указывает удалённому PE, в какой именно клиентский порт / VLAN выгрузить кадр'],
+        ['Исходный Ethernet-кадр клиента', '64–1518+ байт', 'MAC назначения/источника клиента, теги 802.1Q и полезная нагрузка']
+      ])}
+      ${N('info', 'Следствие для MTU', '<p>Две MPLS-метки (8 байт) + внутренний заголовок Ethernet клиента (14 байт, а с тегом VLAN — 18 байт) увеличивают размер кадра в ядре до <b>1522–1530 байт</b>. Поэтому на всех стыках ядра MTU должен быть не ниже 1530–1600 байт (обычно 9000).</p>')}
+    `],
+    ['6 условий поднятия L2VC и корпоративный шаблон VC ID', `
+      <h4>Что должно совпасть, чтобы L2VC перешёл в состояние UP</h4>
+      <p>Виртуальный канал <span class="term" data-term="L2VC">L2VC</span> поднимется только при одновременном выполнении шести условий на обоих концах:</p>
+      ${OL([
+        '<b>IP-связность между Loopback0:</b> граничные узлы должны видеть <code>/32</code>-маршруты до <code>Loopback0</code> друг друга в глобальной таблице маршрутизации (через <span class="term" data-term="OSPF">OSPF</span> / IS-IS).',
+        '<b>Транспортный MPLS LSP:</b> до удалённого <code>Loopback0</code> должен быть построен рабочий туннель (<span class="term" data-term="LSP">LSP</span>) по LDP или MPLS TE.',
+        '<b>Удалённая LDP-сессия (Remote Peer):</b> между <code>Loopback0</code> двух узлов должна установиться целевая сессия <code>mpls ldp remote-peer</code> (состояние <code>Operational</code>) для обмена сервисными VC-метками.',
+        '<b>Одинаковый <span class="term" data-term="VC ID">VC ID</span> с обеих сторон:</b> числовой идентификатор туннеля должен строго совпадать на обоих узлах.',
+        '<b>Одинаковый тип инкапсуляции (VC Type):</b> с обеих сторон должен быть задан один тип (например, <code>VLAN</code> или <code>Ethernet</code>). При несовпадении туннель не поднимется.',
+        '<b>Совпадение MTU и состояние AC:</b> настроенный <code>MTU</code> туннеля должен совпадать на обоих концах, а клиентские интерфейсы (<span class="term" data-term="Attachment Circuit">Attachment Circuit</span>) должны быть в состоянии <code>UP</code>.'
+      ])}
+
+      <h4>Корпоративный шаблон расчёта VC ID (XXXYYYY)</h4>
+      <p>В сети компании для исключения дублирования идентификаторов <code>VC ID</code> формируется по единому правилу <b><code>XXXYYYY</code></b>:</p>
+      ${T(['Часть шаблона', 'Откуда берётся', 'Пример расчёта'], [
+        ['<code>XXX</code> (первые 3 цифры)', 'Последний октет IP-адреса управления коммутатора доступа (Q8 / Q9 / HP)', 'IP узла <code>10.254.254.118</code> → <code>118</code>'],
+        ['<code>YYYY</code> (4 цифры с ведущими нулями)', 'Номер клиентского VLAN (дополняется нулями до 4 знаков)', 'VLAN <code>70</code> → <code>0070</code> (а VLAN <code>2502</code> → <code>2502</code>)'],
+        ['<b>Итоговый VC ID</b>', 'Склейка <code>XXX</code> + <code>YYYY</code>', '<b><code>1180070</code></b> (указывается одинаково на доступе и на CX600)']
+      ])}
+
+      ${N('crit', 'Важные особенности оборудования: Huawei Q9 и HP A5800', '<ul><li><b>Баг порядка команд MTU на Huawei Q9:</b> на коммутаторах серии Q9 (Quidway S5300/S5700) сначала задаётся команда <code>mpls l2vc &lt;IP&gt; &lt;VC-ID&gt; mtu 1500</code>, и только <b>потом</b> — <code>mtu 1600</code> на самом интерфейсе <code>Vlanif</code>. Если сделать наоборот (сначала изменить MTU интерфейса), ОС сотрёт параметр <code>mtu</code> из строки <code>mpls l2vc</code>, и туннель не поднимется из-за несовпадения MTU!</li><li><b>Ограничение ECMP на HP A5800:</b> коммутаторы HP A5800 не поддерживают работу L2VC поверх маршрутов с одинаковой стоимостью (<span class="term" data-term="ECMP">ECMP</span>). Если до удалённого Loopback есть два равнозначных пути OSPF, необходимо изменить стоимость (<code>ospf cost</code>) на одном из интерфейсов.</li></ul>')}
+    `],
+    ['Практическая диагностика L2VC и интерактивный разбор вывода', `
+      <h4>Команды проверки L2VC и удалённого LDP (Huawei VRP)</h4>
+      ${C('Huawei VRP (Q8 / Q9 / CX600)', `
+// 1. Проверка статуса виртуального канала L2VC (AC status, VC ID, VC type, MTU, метки)
+display mpls l2vc 1180070
+// 2. Проверка целевой LDP-сессии до удалённого PE (состояние Operational)
+display mpls ldp session
+// 3. Проверка транспортного LSP до Loopback0 удалённого PE
+display mpls lsp include 10.254.254.118 32`)}
+      ${C('HP Comware (A5800)', `
+// Проверка статуса псевдопровода L2VC и клиентского service-instance
+display mpls l2vc verbose
+display l2vpn service-instance interface GigabitEthernet1/0/10`)}
+
+      <h4>Интерактивный разбор вывода display mpls l2vc и display mpls ldp session</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">CX600-X8-CORE — MPLS L2VC &amp; LDP Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">&lt;CX8_Vlad&gt;</span> display mpls l2vc 1180070
+ *client interface       : Eth-Trunk1.70 is <span class="arp-tok t-ok" tabindex="0" data-tip="l2vc-ac-if">up</span>
+  session state          : <span class="arp-tok t-ok" tabindex="0" data-tip="l2vc-sess">up</span>
+  AC status              : <span class="arp-tok t-ok" tabindex="0" data-tip="l2vc-ac">up</span>
+  VC state               : up
+  VC ID                  : <span class="arp-tok t-info" tabindex="0" data-tip="l2vc-vcid">1180070</span>
+  VC type                : <span class="arp-tok t-info" tabindex="0" data-tip="l2vc-vctype">VLAN</span>
+  destination            : 10.254.254.118
+  local group ID         : 0             remote group ID      : 0
+  local VC label         : 16395         remote VC label      : 16388
+  local AC OAM State     : up
+  local PSN OAM State    : up
+  local forwarding state : forwarding    remote forwarding state: forwarding
+  local VC MTU           : <span class="arp-tok t-warn" tabindex="0" data-tip="l2vc-mtu">1500</span>          remote VC MTU        : 1500
+
+<span class="term-prompt">&lt;Q8_IKI&gt;</span> display mpls ldp session
+<span class="term-dim">PeerID             Status      LAM  SsnRole  FT  MD5  KA-Sent/Rcv</span>
+10.254.254.118:0   <span class="arp-tok t-ok" tabindex="0" data-tip="l2vc-ldp">Operational</span> DU   Passive  Off Off  6498/6498</pre>
+      </div>
+
+      <h4>Типовые причины сбоев L2VC</h4>
+            ${T(['Что видно в display mpls l2vc', 'Причина', 'Что сделать'], [
+        ['<code>AC status : down</code>, но <code>client interface : up</code>', 'Не совпадает <code>VC ID</code>, <code>VC type</code> или <code>MTU</code> с удалённой стороной, либо нет <code>Operational</code> сессии LDP', 'Сверить вывод <code>display mpls l2vc</code> на обоих концах: <code>VC ID</code>, <code>VC type</code> и <code>local/remote VC MTU</code>'],
+        ['<code>client interface : down</code>', 'Упал физический порт клиента (AC) или нет ни одного активного порта в клиентском VLAN на коммутаторе доступа', 'Проверить линк на абонентском порту (<span class="term" data-term="UNI">UNI</span>) и привязку к VLAN'],
+        ['<code>AC status : up</code>, но трафик между точками не идёт', 'Несоответствие тегов VLAN на входе/выходе (одна сторона шлёт tagged, другая ждёт untagged) или блокировка порта', 'Проверить правила модификации тегов VLAN на обоих концах (см. следующую главу) и MAC-таблицу на порту доступа']
+      ])}
+    `],
+    ['Модификация VLAN-тегов по платформам (Q8, Q9, CX600, HP A5800)', `
+      <h4>Сводная таблица работы с VLAN и режимами L2VC</h4>
+      <p>Разные модели коммутаторов и маршрутизаторов в сети по-разному обрабатывают теги 802.1Q при передаче кадров в L2VC:</p>
+      ${T(['Платформа', 'Поддержка смены VLAN-тега', 'Режим L2VC и особенности настройки'], [
+        ['<b>Huawei Q8</b><br>(Quidway S2300/S3300)', '<b>Не поддерживается</b> (передаёт кадры прозрачно с исходным тегом)', 'На <code>Vlanif</code> работает только в режиме <code>encapsulation vlan</code>. Чтобы пропустить трафик без изменения тегов (в т. ч. QinQ), на порту доступа включают <code>port link-type dot1q-tunnel</code> (или <code>vlan-vpn enable</code>), а <code>L2VC</code> поднимают в режиме <code>ethernet</code>.'],
+        ['<b>Huawei Q9</b><br>(Quidway S5300/S5700)', 'Только снятие внешнего тега на выходе (в режиме trunk)', 'На <code>Vlanif</code> работает только с trunk-портами (<code>encapsulation vlan</code>). Если клиентский порт работает в режиме <code>access</code> — <code>Vlanif</code> использовать нельзя: порт переводят в L3-режим командой <code>undo portswitch</code> и вешают <code>L2VC</code> напрямую на физический интерфейс (режим <code>ethernet</code>).'],
+        ['<b>Huawei CX600</b><br>(Ядро / агрегация)', '<b>Полная поддержка</b> (push, pop, swap одиночных и двойных тегов)', 'Поддерживает симметричный и асимметричный QinQ (<code>qinq stacking</code> / <code>qinq mapping</code>), а также <code>vlan-type dot1q</code> на сабинтерфейсах <code>Eth-Trunk</code>. Позволяет стыковать разные VLAN на разных концах канала.'],
+        ['<b>HP A5800</b><br>(Comware)', '<b>Полная поддержка</b> через <code>service-instance</code>', 'На физическом порту создаётся <code>service-instance</code>, где задаётся фильтр входящих тегов (<code>encapsulation s-vid ...</code>) и правило перезаписи тега (<code>rewrite inbound tag ...</code>), после чего привязывается псевдопровод <code>xconnect peer</code>.']
+      ])}
+      ${N('note', 'Практический вывод для 1-й линии', '<p>Если на одном конце канала стоит старый коммутатор <b>Q8</b> (который не умеет менять номер VLAN), то номер VLAN со стороны клиента на Q8 должен совпадать с тем VLAN, который ожидается на противоположном конце (либо замену тега должен выполнять маршрутизатор ядра <b>CX600</b> или коммутатор <b>HP A5800</b>).</p>')}
+    `],
+    ['VSI и H-VPLS: многоточечный L2VPN на ядре CX600', `
+      <h4>Зачем нужен VSI вместо L2VC</h4>
+      <p>Если клиенту нужно объединить <b>три и более площадок</b> в единую локальную L2-сеть (как будто все офисы включены в один общий коммутатор), вместо набора каналов «точка-точка» (<span class="term" data-term="L2VC">L2VC</span>) на маршрутизаторах ядра <b>CX600</b> настраивается виртуальный коммутатор — <span class="term" data-term="VSI">VSI (Virtual Switch Instance)</span>.</p>
+      ${UL([
+        '<b>Изучение MAC-адресов:</b> в отличие от L2VC, внутри <code>VSI</code> маршрутизатор CX600 ведёт полноценную таблицу MAC-адресов клиента (<code>display mac-address vsi &lt;VSI-NAME&gt;</code>) и пересылает кадры между всеми подключёнными точками.',
+        '<b>Иерархия <span class="term" data-term="H-VPLS">H-VPLS</span>:</b> периферийные коммутаторы доступа (Q8/Q9/HP) подключаются к ядру CX600 обычными каналами <code>L2VC</code> (как <code>spoke</code>-туннели), а узлы ядра CX600 связываются между собой в <code>VSI</code> как <code>core</code>-туннели.',
+        '<b>Защита от петель (<span class="term" data-term="Split-Horizon">Split-Horizon</span>):</b> на магистральных связях внутри <code>VSI</code> работает правило <code>split-horizon</code> — трафик, пришедший из одного core-туннеля, не передаётся в другой core-туннель, что исключает широковещательный шторм.'
+      ])}
+
+      <h4>Команды проверки VSI на Huawei CX600</h4>
+      ${C('Huawei VRP (CX600)', `
+// 1. Общее состояние VSI, список peer-туннелей и привязанных интерфейсов
+display vsi name CLIENT-VSI verbose
+// 2. Таблица MAC-адресов клиента, изученных внутри VSI
+display mac-address vsi CLIENT-VSI`)}
+      ${R('<p>В выводе <code>display vsi verbose</code> статус VSI и всех активных <code>Peer</code>-туннелей должен быть <code>up</code>, а в <code>display mac-address vsi</code> должны отображаться MAC-адреса оборудования клиента с разных площадок.</p>')}
+    `]
+  ],
+  src: [
+    rfc(4447, 'Pseudowire Setup and Maintenance Using the Label Distribution Protocol (LDP)'),
+    rfc(4762, 'Virtual Private LAN Service (VPLS) Using Label Distribution Protocol (LDP) Signaling'),
+    SRC.huaweiVrp('CX600 / S5700 / S3300 Configuration Guide: MPLS L2VPN (Martini L2VC, VPLS / H-VPLS, QinQ)'),
+    ['Внутренняя база знаний компании — Раздел MPLS L2VPN (L2VC, VSI, модификация VLAN на Q8/Q9/CX600/HP A5800)', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'корпоративный шаблон VC ID (XXXYYYY), особенности MTU на Q9 и ECMP на HP A5800']
+  ]
+});
+
+   D({
   id: 'mikrotik-basics',
   s: 'mpls',
   title: 'MikroTik RouterOS: базовая диагностика',
@@ -2951,6 +3083,43 @@ Object.assign(window.NC_TERMS, {
     title: 'CGNAT — Carrier-Grade NAT',
     simple: 'Операторская трансляция сетевых адресов (NAT444).',
     detail: 'Используется операторами для трансляции «серых» абонентских адресов (например, из диапазона 100.64.0.0/10) в пул публичных IPv4-адресов. На Cisco ASR 1000 реализуется аппаратно; при диагностике проверяют сессии трансляции и ACL.'
+  }
+});
+   Object.assign(window.NC_TERMS, {
+  'L2VC': {
+    title: 'L2VC — Layer 2 Virtual Circuit (Pseudowire)',
+    simple: 'Виртуальный L2-канал «точка — точка» поверх MPLS-сети.',
+    detail: 'Инкапсулирует Ethernet-кадры клиента в MPLS-пакет с двумя метками (транспортная + сервисная VC-метка) и передаёт их между двумя PE-маршрутизаторами без изучения MAC-адресов в транспортном VLAN ядра.'
+  },
+  'VC ID': {
+    title: 'VC ID — Virtual Circuit Identifier',
+    simple: 'Уникальный числовой идентификатор виртуального L2-канала.',
+    detail: 'Должен строго совпадать на обоих концах L2VC (в паре с типом инкапсуляции VLAN/Ethernet). В корпоративной сети часто формируется по шаблону XXXYYYY (октет IP устройства доступа + номер VLAN).'
+  },
+  'Attachment Circuit': {
+    title: 'AC — Attachment Circuit (Линия присоединения)',
+    simple: 'Физический порт или логический VLAN-интерфейс, которым клиент подключён к PE.',
+    detail: 'Состояние L2VC зависит от состояния AC: если клиентский порт или Vlanif находится в состоянии Down, статус AC status в display mpls l2vc также перейдёт в Down.'
+  },
+  'VSI': {
+    title: 'VSI — Virtual Switch Instance',
+    simple: 'Виртуальный коммутатор на PE-маршрутизаторе для многоточечного L2VPN (VPLS).',
+    detail: 'В отличие от L2VC (точка-точка), VSI объединяет несколько точек подключения клиента в единый широковещательный L2-домен, изучает MAC-адреса и поддерживает резервирование через H-VPLS.'
+  },
+  'H-VPLS': {
+    title: 'H-VPLS — Hierarchical VPLS',
+    simple: 'Иерархическая схема построения VPLS для масштабирования и резервирования.',
+    detail: 'Позволяет подключать периферийные коммутаторы доступа (Q8/Q9/HP) к ядру (CX600) по схеме L2VC «точка-точка», а на узлах ядра объединять их в единый VSI с защитой от петель через Split-Horizon.'
+  },
+  'Split-Horizon': {
+    title: 'Split-Horizon (Горизонт расщепления)',
+    simple: 'Правило запрета пересылки кадров между равноправными туннелями одного уровня.',
+    detail: 'В VSI/H-VPLS предотвращает образование L2-петель в полносвязном ядре: кадр, полученный из одного core-туннеля (peer), не отправляется в другой core-туннель.'
+  },
+  'Service-Instance': {
+    title: 'Service-Instance (HP Comware / H3C)',
+    simple: 'Логический сервисный экземпляр на порту коммутатора HP A5800 для привязки трафика к L2VC.',
+    detail: 'Позволяет гибко сопоставлять клиентский трафик по VLAN (s-vid / c-vid) и выполнять модификацию тегов (rewrite inbound tag) перед отправкой в псевдопровод xconnect peer.'
   }
 });
 
@@ -7987,6 +8156,10 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
     ['Cisco IOS XR', 'show cef vrf {VRF} {DST}/32 detail', 'Проверка стека меток в таблице пересылки FIB (IOS XR).', 'BGP и MPLS L3VPN', 'cisco'],
     ['Huawei VRP', 'ping lsp -c 3 -s 1500 ip {DST} 32', 'MPLS LSP ping для проверки транспортного туннеля до PE.', 'BGP и MPLS L3VPN', 'huawei'],
     ['Cisco IOS XE / XR', 'traceroute mpls ipv4 {DST}/32', 'Трассировка MPLS LSP с отображением MRU на каждом транзитом узле.', 'BGP и MPLS L3VPN', 'cisco'],
+   ['Huawei VRP', 'display mpls l2vc {VLAN}', 'Проверка статуса виртуального L2-канала (AC status, VC ID, VC type, MTU и метки).', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Huawei VRP', 'display mpls ldp session', 'Проверка локальных и удалённых (remote-peer) сессий LDP для L2VC и L3VPN.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Huawei VRP', 'display vsi name {VRF} verbose', 'Состояние виртуального коммутатора VSI и peer-туннелей (H-VPLS) на CX600.', 'BGP и MPLS L3VPN', 'huawei'],
+    ['Huawei VRP', 'display mac-address vsi {VRF}', 'Просмотр MAC-адресов клиента, изученных внутри многоточечного VSI.', 'BGP и MPLS L3VPN', 'huawei'],
 
     // Оптика (DDM), логи и система
     ['Huawei VRP', 'display transceiver diagnosis interface {IF}', 'Показатели DDM оптического модуля (Rx/Tx Power, температура, пороги).', 'Оптика (DDM), логи и система', 'huawei'],
@@ -8930,11 +9103,55 @@ const THEORY_RE = /^(Теоретическая часть|Теория|Базо
       desc: 'Физический порт успешно прошёл согласование LACP и участвует в балансировке трафика.',
       bad: '<b>При потере пакетов у части абонентов:</b> проверьте счётчики CRC и MTU на каждом Selected-порту.'
     },
-    'hw-trunk-unsel': {
+        'hw-trunk-unsel': {
       title: 'Статус участника: Unselected',
       badge: 'Критично · Линия выпала из агрегата', cls: 'b-crit',
       desc: 'Физический порт исключён из балансировки (несовпадение параметров LACP, обрыв одного направления или ошибка на порту).',
       bad: '<b>Последствие:</b> пропускная способность канала снижена, при пиковой нагрузке появятся потери (drops).'
+    },
+
+    /* --- Подсказки для интерактивного разбора L2VC / LDP --- */
+    'l2vc-ac-if': {
+      title: 'Client interface: Eth-Trunk1.70 is up',
+      badge: 'Благоприятно · Порт клиента активен', cls: 'b-ok',
+      desc: 'Логический интерфейс или физический порт доступа (Attachment Circuit), через который подключён клиент, находится в рабочем состоянии.',
+      bad: '<b>Если down:</b> упал физический линк в сторону клиента или на коммутаторе доступа нет активных портов в этом VLAN.'
+    },
+    'l2vc-sess': {
+      title: 'Session state: up (Удалённая LDP-сессия)',
+      badge: 'Благоприятно · Сигнализация ОК', cls: 'b-ok',
+      desc: 'Целевая сессия mpls ldp remote-peer до Loopback0 удалённого PE установлена и обменивается сервисными VC-метками.',
+      bad: '<b>Если down:</b> нет маршрута до Loopback0 соседа, не настроен remote-peer или на HP A5800 сработало ограничение ECMP.'
+    },
+    'l2vc-ac': {
+      title: 'AC status: up — главный индикатор работы L2VC',
+      badge: 'Благоприятно · Туннель поднят', cls: 'b-ok',
+      desc: 'Подтверждает, что все 6 условий выполнены: порт клиента UP, сессия LDP работает, а VC ID, VC type и MTU совпали с обеих сторон.',
+      bad: '<b>Если AC status : down при up на интерфейсе:</b> проверьте совпадение VC ID, VC type (VLAN/Ethernet) и MTU на обоих концах.'
+    },
+    'l2vc-vcid': {
+      title: 'VC ID: 1180070 (шаблон XXXYYYY)',
+      badge: 'Инфо · Идентификатор канала', cls: 'b-info',
+      desc: 'Сформирован из последнего октета IP узла доступа (118) и номера VLAN (0070). Должен быть идентичным на обоих узлах.',
+      bad: '<b>При опечатке в одной цифре:</b> туннель останется в состоянии down.'
+    },
+    'l2vc-vctype': {
+      title: 'VC type: VLAN (тип инкапсуляции)',
+      badge: 'Инфо · Режим туннеля', cls: 'b-info',
+      desc: 'Показывает тип псевдопровода (VLAN или Ethernet). На Q8 при прозрачной передаче тегов используется Ethernet, на Vlanif — VLAN.',
+      bad: '<b>При несовпадении (VLAN с одной стороны и Ethernet с другой):</b> L2VC не поднимется.'
+    },
+    'l2vc-mtu': {
+      title: 'Local / Remote VC MTU: 1500',
+      badge: 'Предупреждение · Должны совпадать', cls: 'b-warn',
+      desc: 'Значение MTU псевдопровода должно быть одинаковым на обоих концах. На Huawei Q9 сначала задаётся mpls l2vc ... mtu, и только потом mtu на интерфейсе!',
+      bad: '<b>Если Local MTU ≠ Remote MTU:</b> L2VC перейдёт в состояние down.'
+    },
+    'l2vc-ldp': {
+      title: 'LDP Peer Status: Operational',
+      badge: 'Благоприятно · Соседство LDP активно', cls: 'b-ok',
+      desc: 'Удалённая сессия LDP до Loopback0 соседа работает штатно, метки распределяются.',
+      bad: '<b>Если сессии нет в списке:</b> не прописан mpls ldp remote-peer или фильтруется TCP/UDP порт 646.'
     }
   };
 
@@ -9102,10 +9319,11 @@ window.NC_DECISION_TREE = function (container) {
         { type: 'doc', doc: 'mpls-faq', faq: 'нужный Bridge', label: '❓ FAQ: Поиск порта в Bridge' }
       ]
     },
-    res_l2_service: {
+        res_l2_service: {
       sev: 'info',
-      verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Отследите MAC-адреса обеих площадок клиента по цепочке портов UNI ↔ NNI на демаркаторах Raisecom, коммутаторах Eltex/SNR и проверьте теги VLAN / QinQ.',
+      verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Если канал построен через MPLS L2VPN — проверьте <code>display mpls l2vc</code> (<code>AC status: up</code>, совпадение <code>VC ID</code> и <code>MTU</code>). На участке доступа отследите MAC клиента на портах UNI ↔ NNI и проверьте модификацию тегов VLAN.',
       actions: [
+        { type: 'doc', doc: 'mpls-l2vpn', label: '📖 MPLS L2VPN (L2VC, VSI, теги VLAN)' },
         { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2: VLAN, MAC, Bridge' },
         { type: 'doc', doc: 'raisecom-basics', label: '📖 Raisecom: базовая диагностика' },
         { type: 'doc', doc: 'mpls-faq', faq: 'Канал L2', label: '❓ FAQ: Нет связности в L2-канале' }
