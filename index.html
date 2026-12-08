@@ -8473,10 +8473,14 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Cisco IOS XR', 'show ospf neighbor', 'Статус соседей OSPF на ASR 9000.', 'VRF, ACL и маршрутизация', 'cisco'],
     ['Juniper Junos', 'show ospf neighbor extensive', 'Детальный статус соседей OSPF (состояния ExStart, Init, Area) на Juniper.', 'VRF, ACL и маршрутизация', 'juniper'],
     ['MikroTik RouterOS', '/routing ospf neighbor print', 'Статус соседей OSPF на маршрутизаторах MikroTik (v6 / v7).', 'VRF, ACL и маршрутизация', 'mikrotik'],
-    // Wi-Fi с авторизацией ПО «The Karma» (L3VPN и MikroTik)
-    ['Huawei VRP', 'display arp vpn-instance VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 (схема UniFi).', 'VRF, ACL и маршрутизация', 'huawei'],
+   // Wi-Fi с авторизацией ПО «The Karma» (L3VPN и MikroTik)
+    ['Huawei VRP', 'display arp vpn-instance VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 (вариант с UniFi).', 'VRF, ACL и маршрутизация', 'huawei'],
     ['Huawei VRP', 'ping -vpn-instance VPN0628 192.168.10.127', 'Проверка доступности контроллера точек UniFi в управляющей VRF VPN0628.', 'VRF, ACL и маршрутизация', 'huawei'],
     ['Cisco IOS XE', 'show ip arp vrf VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 на ASR 1000.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Cisco IOS XR', 'show arp vrf VPN0627', 'Проверка гостевого трафика Wi-Fi и ARP в VRF VPN0627 на ASR 9000.', 'VRF, ACL и маршрутизация', 'cisco'],
+    ['Juniper Junos', 'show route table VPN0627.inet.0', 'Проверка маршрутов гостевого трафика Wi-Fi в routing-instance VPN0627.', 'VRF, ACL и маршрутизация', 'juniper'],
+    ['MikroTik RouterOS', '/ip vrf print', 'Список VRF (VPN0627 / VPN0628) на маршрутизаторах MikroTik RouterOS v7.', 'VRF, ACL и маршрутизация', 'mikrotik'],
+    ['MikroTik RouterOS', '/ping 192.168.10.127 vrf=VPN0628 count=4', 'Проверка доступности контроллера точек UniFi из управляющей VRF на MikroTik.', 'VRF, ACL и маршрутизация', 'mikrotik'],
     ['MikroTik RouterOS', '/interface sstp-client print detail', 'Проверка управляющего SSTP-туннеля (флаг R) для услуги Wi-Fi «The Karma».', 'Интерфейсы и L2', 'mikrotik'],
     ['MikroTik RouterOS', '/ip dhcp-server lease print', 'Проверка выдачи IP и уникальных MAC-адресов гостей (контроль режима Bridge).', 'Интерфейсы и L2', 'mikrotik'],
      
@@ -9611,12 +9615,13 @@ window.NC_DECISION_TREE = function (container) {
         { label: 'Нет, наша сеть доступа', cls: 'yes', next: 'res_own_access' }
       ]
     },
-    l3_symptom: {
+   l3_symptom: {
       q: 'Шаг 4. Что именно происходит с услугой при наличии ARP (D)?',
       hint: 'Уточните характер сбоя или тип клиентского роутера (CE).',
       opts: [
         { label: 'Пинг идёт, но 1С / файлы / сайты висят', cls: '', next: 'res_mtu_bgp' },
         { label: 'У клиента MikroTik (или резерв на LTE)', cls: '', next: 'res_mikrotik' },
+        { label: 'Гостевой Wi-Fi с авторизацией (SMS/звонок, Karma)', cls: '', next: 'res_wifi_karma' },
         { label: 'Связь есть, но идут потери / обрывы / низкая скорость', cls: '', next: 'res_flaps_loss' },
         { label: 'Интернет через BRAS / CGNAT не открывает страницы', cls: '', next: 'res_bras_cgnat' }
       ]
@@ -9698,6 +9703,14 @@ window.NC_DECISION_TREE = function (container) {
       actions: [
         { type: 'doc', doc: 'cisco-asr-basics', label: '📖 Cisco ASR (проверка ACL и CGNAT)' },
         { type: 'doc', doc: 'verification', label: '📖 Проверка результата и закрытие' }
+      ]
+    }
+         res_wifi_karma: {
+      sev: 'info',
+      verdict: '<b>Ветка 9 · Гостевой Wi-Fi с авторизацией (ПО «The Karma»):</b> при работе через MikroTik проверьте статус управляющего <code>SSTP</code>-туннеля (флаг <code>R</code>) и убедитесь, что точки доступа переведены в режим <b>Bridge</b>. При включении через UniFi проверьте два L3VPN: <code>VPN0627</code> (трафик) и <code>VPN0628</code> (управление до <code>192.168.10.127</code>).',
+      actions: [
+        { type: 'doc', doc: 'wifi-karma', label: '📖 Wi-Fi с авторизацией (ПО «The Karma»)' },
+        { type: 'doc', doc: 'mikrotik-basics', label: '📖 MikroTik RouterOS (Bridge и DHCP)' }
       ]
     }
   };
