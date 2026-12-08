@@ -2812,11 +2812,11 @@ display mac-address vsi CLIENT-VSI`)}
   ]
 });
 
-   D({
+D({
   id: 'wifi-karma',
   s: 'mpls',
-  title: 'Корпоративный Wi-Fi с авторизацией (ПО «The Karma»): схемы на базе L3VPN и MikroTik',
-  sum: 'Три типовые схемы организации Wi-Fi для бизнеса (на базе MikroTik и контроллера UniFi), назначение MPLS L3VPN (VPN0627 и VPN0628), проверка SSTP-туннеля и требования к режиму Bridge.',
+  title: 'Корпоративный Wi-Fi с авторизацией (ПО «The Karma»): диагностика L3VPN и MikroTik',
+  sum: 'Варианты организации Wi-Fi для бизнеса (на базе MikroTik и контроллера UniFi), назначение MPLS L3VPN (VPN0627 и VPN0628), проверка SSTP-туннеля и требования к режиму Bridge.',
   kw: ['Wi-Fi', 'SMS', 'звонок', 'авторизация', 'Captive Portal', 'The Karma', 'Karma', 'VPN0627', 'VPN0628', 'UniFi', 'Ubiquiti', 'SSTP', 'Bridge', 'MikroTik Wi-Fi', 'гостевой Wi-Fi'],
   ch: [
     ['Зачем это в разделе MPLS и 3 схемы организации услуги', `
@@ -2835,7 +2835,7 @@ display mac-address vsi CLIENT-VSI`)}
         ['<b><code>VPN0627</code></b>', 'Пользовательский трафик абонентов Wi-Fi (интернет и переадресация на страницу авторизации)', 'Наличие сабинтерфейса/VLAN клиента в <code>VPN0627</code>, получение IP-адресов абонентами и наличие динамического <span class="term" data-term="ARP">ARP</span> (флаг <code>D</code>).'],
         ['<b><code>VPN0628</code></b>', 'Управляющий сегмент точек доступа UniFi (связь с контроллером <code>192.168.10.127:8443</code>)', 'Доступность самой точки доступа по IP в <code>VPN0628</code>, наличие записи ARP и связность до контроллера управления.']
       ])}
-      <h4>Команды проверки VRF на граничном PE</h4>
+      <h4>Команды проверки VRF (VPN0627 / VPN0628) по платформам</h4>
       ${C('Huawei VRP (PE)', `
 // 1. Проверка пользовательского трафика и ARP в VPN0627
 display arp vpn-instance VPN0627
@@ -2857,22 +2857,19 @@ show route vrf VPN0627
 // 2. Проверка управления точками в VPN0628
 show arp vrf VPN0628
 ping vrf VPN0628 192.168.10.127`)}
-    `],
-    ['Схема на базе MikroTik: проверка SSTP-туннеля и режима Bridge', `
-      <h4>Критическое требование: точки доступа только в режиме Bridge</h4>
-      ${N('crit', 'Почему точки доступа за MikroTik должны работать в режиме Bridge (мост)', '<p>Авторизация абонента в ПО «The Karma» привязывается к <b>MAC-адресу устройства пользователя</b> (телефона/ноутбука). Если клиентская точка доступа или дополнительный Wi-Fi роутер за MikroTik работает в режиме маршрутизатора (<b>Router / NAT</b>), MikroTik видит только один общий MAC-адрес самой точки доступа — авторизация по SMS/звонку работать не будет!</p>')}
-
-      <h4>Команды проверки MikroTik в схеме с авторизацией</h4>
-      ${C('MikroTik RouterOS', `
-// 1. Проверка статуса управляющего SSTP-туннеля (должен быть флаг R — Running)
-/interface sstp-client print detail
-// 2. Проверка выдачи IP-адресов гостям по DHCP и реальных MAC-адресов абонентов
-/ip dhcp-server lease print
-// 3. Проверка Bridge и портов доступа
-/interface bridge port print
-// 4. Проверка правил переадресации (Hotspot / Firewall NAT)
-/ip hotspot active print
-/ip firewall nat print`)}
+      ${C('MikroTik RouterOS (v7 / v6)', `
+// 1. Проверка списка VRF (VPN0627 и VPN0628) и таблицы маршрутизации
+/ip vrf print
+/ip route print where routing-table=VPN0627
+// 2. Проверка ARP и доступности контроллера UniFi из управляющей VRF
+/ip arp print
+/ping 192.168.10.127 vrf=VPN0628 count=4`)}
+      ${C('Juniper Junos', `
+// 1. Проверка ARP и маршрутов в routing-instance VPN0627
+show arp vpn VPN0627
+show route table VPN0627.inet.0
+// 2. Проверка доступности контроллера из VPN0628
+ping 192.168.10.127 routing-instance VPN0628 count 4`)}
       ${R('<p>В выводе <code>/interface sstp-client print</code> туннель должен иметь флаг <b>R</b> (Running), а в <code>/ip dhcp-server lease print</code> должны отображаться уникальные MAC-адреса телефонов абонентов (а не один MAC точки доступа).</p>')}
     `],
     ['Типовые неисправности и пошаговый алгоритм проверки', `
@@ -6804,8 +6801,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
        ЛОГИКА РЕЖИМА «КРАТКО (ТОЛЬКО ПРАКТИКА)» ВНУТРИ СТАТЬИ
        Скрывает вводные теоретические главы и автоматически разворачивает практику
        ========================================================================= */
-    /* === СПИСОК ТЕОРЕТИЧЕСКИХ ГЛАВ, КОТОРЫЕ СКРЫВАЮТСЯ В РЕЖИМЕ «КРАТКО (ТОЛЬКО ПРАКТИКА)» === */
-const THEORY_RE = /^(Теоретическая часть|Теория|Базовые понятия|Метки и PHP|Основы технологии|Когда применять тему|Общий принцип и правило)/i;
+        /* === СПИСОК ТЕОРЕТИЧЕСКИХ ГЛАВ, КОТОРЫЕ СКРЫВАЮТСЯ В РЕЖИМЕ «КРАТКО (ТОЛЬКО ПРАКТИКА)» === */
+    const THEORY_RE = /^(Теоретическая часть|Теория|Базовые понятия|Метки и PHP|Основы технологии|Когда применять тему|Общий принцип и правило|Зачем это в разделе|6 условий поднятия|Модификация VLAN-тегов)/i;
     chs.forEach(ch => {
       const titleText = ch.querySelector('.ch-h span')?.textContent.trim() || '';
       if (THEORY_RE.test(titleText)) ch.classList.add('theory-ch');
