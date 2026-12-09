@@ -6747,42 +6747,45 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     /* =========================================================================
        РАСЧЁТ ШАГА В БАЗОВОМ МАРШРУТЕ 1-Й ЛИНИИ (STEPPER + СЛЕДУЮЩАЯ ТЕМА)
        ========================================================================= */
-    const stepIdx = L1_ROUTE.indexOf(d.id);
+    const routeList = L1_ROUTES[d.s] || [];
+    const stepIdx = routeList.indexOf(d.id);
     const stepperHtml = stepIdx !== -1 ? `
       <div class="track-bar">
         <div class="track-top">
-          <span>🟢 Базовый маршрут 1-й линии · Шаг ${stepIdx + 1} из ${L1_ROUTE.length}</span>
-          <span>${Math.round(((stepIdx + 1) / L1_ROUTE.length) * 100)}% маршрута</span>
+          <span>🟢 Базовый маршрут 1-й линии · Шаг ${stepIdx + 1} из ${routeList.length}</span>
+          <span>${Math.round(((stepIdx + 1) / routeList.length) * 100)}% маршрута</span>
         </div>
-        <div class="track-dots" aria-hidden="true">
-          ${L1_ROUTE.map((_, idx) => `<span class="${idx < stepIdx ? 'done' : idx === stepIdx ? 'cur' : ''}"></span>`).join('')}
+        <div class="track-dots" style="grid-template-columns:repeat(${routeList.length},1fr)" aria-hidden="true">
+          ${routeList.map((_, idx) => `<span class="${idx < stepIdx ? 'done' : idx === stepIdx ? 'cur' : ''}"></span>`).join('')}
         </div>
       </div>` : '';
 
-    const nextDocId = (stepIdx !== -1 && stepIdx + 1 < L1_ROUTE.length) ? L1_ROUTE[stepIdx + 1] : null;
+    const nextDocId = (stepIdx !== -1 && stepIdx + 1 < routeList.length) ? routeList[stepIdx + 1] : null;
     const nextDoc = nextDocId ? docById[nextDocId] : null;
+    const finishNextId = d.s === 'gpon' ? 'gpon-roles' : 'mpls-case';
+    const finishNextLabel = d.s === 'gpon' ? 'Перейти к углублённым темам' : 'Открыть кейс MTU';
     const nextStepHtml = nextDoc ? `
       <div class="next-step-box">
         <div class="next-step-meta">
-          <div class="next-step-kicker">Следующий шаг обучения (${stepIdx + 2} из ${L1_ROUTE.length})</div>
+          <div class="next-step-kicker">Следующий шаг обучения (${stepIdx + 2} из ${routeList.length})</div>
           <div class="next-step-title">${escHtml(nextDoc.title)}</div>
         </div>
         <button type="button" class="next-step-btn" data-doc="${escHtml(nextDoc.id)}">
           <span>Перейти к теме</span>
           ${icon('arrow')}
         </button>
-      </div>` : (stepIdx === L1_ROUTE.length - 1 ? `
+      </div>` : (stepIdx === routeList.length - 1 ? `
       <div class="next-step-box">
         <div class="next-step-meta">
-          <div class="next-step-kicker">Базовый маршрут 1-й линии пройден (8 из 8)</div>
-          <div class="next-step-title">Вы изучили все базовые темы. Можно переходить к углублённым кейсам 2-й линии.</div>
+          <div class="next-step-kicker">Базовый маршрут 1-й линии пройден (${routeList.length} из ${routeList.length})</div>
+          <div class="next-step-title">Вы изучили все базовые темы раздела. Можно переходить к углублённым темам 2-й линии.</div>
         </div>
-        <button type="button" class="next-step-btn" data-doc="mpls-case">
-          <span>Открыть кейс MTU</span>
+        <button type="button" class="next-step-btn" data-doc="${finishNextId}">
+          <span>${finishNextLabel}</span>
           ${icon('arrow')}
         </button>
       </div>` : '');
-
+     
     scroller.innerHTML = `
       <div class="doc-sec">Раздел ${s.num} · ${d.faq ? 'Вопросы инженера' : 'Тема ' + pad2(d.n)}</div>
       <h2 class="doc-title" id="docTitle">${escHtml(d.title)}</h2>
@@ -8639,7 +8642,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display mpls te tunnel', 'Состояние туннелей MPLS Traffic Engineering (RSVP-TE).', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display ip vpn-instance verbose', 'Параметры VRF: Route Distinguisher (RD), Route Target (import/export) и интерфейсы.', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display traffic policy statistics interface {IF}', 'Счётчики срабатывания правил и отбросов в политике трафика на порту.', 'Ядро и система (Huawei VRP)', 'huawei'],
-    ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei']
+    ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei'],
 
          // GPON: OLT, ONT и оптика
     ['Huawei VRP', 'display ont info {PORT} {VLAN}', 'Состояние ONT (Run state, Config/Match state, Last down cause) в режиме interface gpon.', 'GPON (OLT и ONT)', 'huawei'],
