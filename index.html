@@ -4547,6 +4547,37 @@ show pon power attenuation gpon-onu_1/2/1:5
 show pon power onu-rx gpon-onu_1/2/1:5
 show pon power olt-rx gpon-onu_1/2/1:5`)}
 ${R('<p>Rx на ONT (нисходящий, 1490 нм) и Rx на OLT от ONT (восходящий, 1310 нм) находятся в пределах класса оптики (для B+: не ниже −27 дБм на ONT и −28 дБм на OLT, не выше −8 дБм). Затухание сопоставимо с соседними ONT того же сплиттера.</p>')}
+<h4>Интерактивный разбор выводов OLT: Huawei MA5800 и ZTE C300</h4>
+<div class="term-box" data-no-term-link>
+  <div class="term-bar">
+    <span class="term-dots"><i></i><i></i><i></i></span>
+    <span class="term-title">OLT-HUAWEI-MA5800 — GPON ONT Diagnostics</span>
+    <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+  </div>
+  <pre class="term-body"><span class="term-prompt">MA5800(config-if-gpon-0/1)#</span> display ont info 0 5
+  Run state               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-online">online</span>
+  Config state            : normal
+  Match state             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-match">match</span>
+  Last down cause         : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-hw-dg">dying-gasp</span>
+
+<span class="term-prompt">MA5800(config-if-gpon-0/1)#</span> display ont optical-info 0 5
+  Rx optical power(dBm)                  : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-rx">-19.52</span>
+  Tx optical power(dBm)                  : 2.31
+  OLT Rx ONT optical power(dBm)          : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-oltrx">-21.30</span></pre>
+</div>
+
+<div class="term-box" data-no-term-link>
+  <div class="term-bar">
+    <span class="term-dots"><i></i><i></i><i></i></span>
+    <span class="term-title">OLT-ZTE-C300 — GPON ONU Diagnostics</span>
+    <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+  </div>
+  <pre class="term-body"><span class="term-prompt">ZTE-C300#</span> show pon power attenuation gpon-onu_1/2/1:5
+           OLT                  ONU              Attenuation
+--------------------------------------------------------------------------
+ up      Rx :<span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-uprx">-29.120(dbm)</span>     Tx:2.010(dbm)        31.130(dB)
+ down    Tx :5.900(dbm)       Rx:<span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-dnrx">-27.800(dbm)</span>      <span class="arp-tok t-warn" tabindex="0" data-tip="gp-zte-att">33.700(dB)</span></pre>
+</div>
 ${T(['Наблюдение', 'Вывод'], [
   ['Rx ONT существенно хуже соседей на том же сплиттере', 'Дефект на участке «сплиттер — абонент»'],
   ['Хуже у всех ONT порта', 'Магистраль, сплиттер первого каскада, модуль OLT'],
@@ -6852,7 +6883,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <span>Проверка результата</span>
         </button>
       </div>
-      ${['troubleshooting-method', 'mpls-channel'].includes(d.id) ? '<div class="dtree" id="ncDecisionTree"></div>' : ''}
+      ${['troubleshooting-method', 'mpls-channel', 'gpon-case'].includes(d.id) ? '<div class="dtree" id="ncDecisionTree"></div>' : ''}
       <div class="chapters">
         ${d.ch.map((c, i) => chapterHtml(c[0], c[1], i, false)).join('')}
         ${srcHtml ? chapterHtml(d.faq ? 'Источники для самостоятельной проверки ответов' : 'Источники и документация', srcHtml, d.ch.length, false) : ''}
@@ -6996,9 +7027,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
        ========================================================================= */
     const dtBox = $('#ncDecisionTree', scroller);
     if (dtBox && window.NC_DECISION_TREE) {
-      window.NC_DECISION_TREE(dtBox);
+      window.NC_DECISION_TREE(dtBox, d.s);
     }
-  }
 
   function openDoc(id, from, query, anchor) {
     const aliases = { 'mpls-calc': 'mpls-mtu', 'mpls-mss': 'mpls-mtu', 'mpls-pmtud': 'mpls-mtu', 'mpls-bigpkt': 'mpls-mtu' };
@@ -9792,11 +9822,61 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       desc: 'Мы получаем Hello от соседа, но сосед не видит наши Hello-пакеты.',
       bad: '<b>Проверка:</b> запустите ping multicast -i <IF> 224.0.0.5 с обоих концов стыка.'
     },
-    'ospf-nettype': {
+        'ospf-nettype': {
       title: 'OSPF Interface Type: P2P',
       badge: 'Инфо · Должен совпадать у обоих соседей', cls: 'b-info',
       desc: 'Режим точка-точка (ospf network-type p2p) ускоряет сходимость на стыках двух маршрутизаторов и не выбирает DR/BDR.',
       bad: '<b>Критично:</b> при несовпадении P2P и Broadcast соседство поднимется в Full, но маршруты в FIB не установятся.'
+    },
+
+    /* --- Подсказки для GPON (Huawei MA5800 и ZTE C300) --- */
+    'gp-hw-online': {
+      title: 'Run state: online (фаза O5)',
+      badge: 'Благоприятно · ONT зарегистрирована', cls: 'b-ok',
+      desc: 'Терминал прошёл ранжирование и находится в рабочем состоянии O5. Если при этом нет интернета — проверяйте VLAN/service-port и PPPoE/DHCP.',
+      bad: '<b>Если offline:</b> смотрите строку Last down cause (LOS или dying-gasp) и соседей по порту.'
+    },
+    'gp-hw-match': {
+      title: 'Match state: match',
+      badge: 'Благоприятно · Профиль совместим', cls: 'b-ok',
+      desc: 'Аппаратные возможности ONT полностью совпадают с назначенным профилем (srvprofile).',
+      bad: '<b>Если mismatch:</b> профиль на OLT не подходит к модели терминала (например, указано больше портов, чем есть на ONT).'
+    },
+    'gp-hw-dg': {
+      title: 'Last down cause: dying-gasp',
+      badge: 'Инфо · Отключение питания ONT', cls: 'b-warn',
+      desc: 'При последнем отключении ONT успела передать сигнал о пропадании напряжения 220 В. Показывает причину прошлого разрыва.',
+      bad: '<b>Если ONT сейчас offline с dying-gasp:</b> у абонента нет электричества или неисправен блок питания.'
+    },
+    'gp-hw-rx': {
+      title: 'Rx optical power: −19.52 dBm (1490 нм)',
+      badge: 'Благоприятно · Норма Class B+', cls: 'b-ok',
+      desc: 'Уровень нисходящего сигнала на входе ONT. Эталонный диапазон Class B+: от −8 до −25 дБм (предел чувствительности −27 дБм).',
+      bad: '<b>Если ниже −25 дБм или выше −8 дБм:</b> ищите лишние потери (грязный коннектор, изгиб) или оптическую перегрузку.'
+    },
+    'gp-hw-oltrx': {
+      title: 'OLT Rx ONT optical power: −21.30 dBm (1310 нм)',
+      badge: 'Благоприятно · Обратный сигнал ОК', cls: 'b-ok',
+      desc: 'Мощность восходящего сигнала от ONT, принимаемая портом OLT. Порог чувствительности OLT Class B+ равен −28 дБм.',
+      bad: '<b>Если Rx ONT в норме, а OLT Rx низкий:</b> деградация передатчика самой ONT или односторонний дефект соединения.'
+    },
+    'gp-zte-uprx': {
+      title: 'ZTE Upstream OLT Rx: −29.120 dBm',
+      badge: 'Критично · Ниже порога OLT (−28 dBm)', cls: 'b-crit',
+      desc: 'Восходящий сигнал от ONU приходит на порт OLT слишком слабым — возможны потери пакетов и обрывы регистрации.',
+      bad: '<b>Что делать:</b> сравнить с соседними ONU этого порта и проверить коннекторы/дроп-кабель.'
+    },
+    'gp-zte-dnrx': {
+      title: 'ZTE Downstream ONU Rx: −27.800 dBm',
+      badge: 'Критично · Ниже чувствительности (−27 dBm)', cls: 'b-crit',
+      desc: 'Уровень принимаемого сигнала на абонентском ONU вышел за границу чувствительности Class B+ (−27 дБм).',
+      bad: '<b>Что делать:</b> выезд на линию для очистки торцов коннекторов, устранения изгибов или сварки.'
+    },
+    'gp-zte-att': {
+      title: 'Attenuation: 33.700 dB (выше нормы 28 dB)',
+      badge: 'Критично · Превышен бюджет B+', cls: 'b-crit',
+      desc: 'Суммарное затухание линии превышает максимальный бюджет класса B+ (28 дБ) более чем на 5 дБ.',
+      bad: '<b>Причина:</b> загрязнение коннектора, макроизгиб волокна или стыковка APC с UPC.'
     }
   };
 
@@ -9869,8 +9949,86 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
    ДЕРЕВО РЕШЕНИЙ («БЫСТРАЯ ЛОКАЛИЗАЦИЯ») — 8 ДИАГНОСТИЧЕСКИХ ВЕТОК
    Маршрутизирует инженера в нужную тему, вопрос FAQ, инструмент или отчёт
    ========================================================================= */
-window.NC_DECISION_TREE = function (container) {
-  const NODES = {
+window.NC_DECISION_TREE = function (container, secId) {
+  const NODES = secId === 'gpon' ? {
+    start: {
+      q: 'Шаг 1. Сколько терминалов ONT в статусе offline на этом PON-порту OLT?',
+      hint: 'Проверьте на OLT: display ont info 0/1 0 all (Huawei) или show gpon onu state gpon-olt_1/2/1 (ZTE).',
+      opts: [
+        { label: 'Offline только 1 абонент', cls: 'yes', next: 'gp_ont_state' },
+        { label: 'Offline все или группа ONT на порту', cls: 'no', next: 'gp_res_group' }
+      ]
+    },
+    gp_ont_state: {
+      q: 'Шаг 2. В каком статусе находится ONT проверяемого абонента на OLT?',
+      hint: 'Смотрим Run state / Phase State и список неавторизованных терминалов (autofind / uncfg).',
+      opts: [
+        { label: 'Offline (причина dying-gasp)', cls: '', next: 'gp_res_power' },
+        { label: 'Offline (причина LOS / LOSi)', cls: 'no', next: 'gp_res_los' },
+        { label: 'Виден в списке autofind / uncfg', cls: '', next: 'gp_res_autofind' },
+        { label: 'Online (O5), но интернета нет', cls: 'yes', next: 'gp_online_check' }
+      ]
+    },
+    gp_online_check: {
+      q: 'Шаг 3. Какие уровни оптического сигнала Rx Power на ONT и OLT?',
+      hint: 'Норма для Class B+: от −8 до −25 дБм. Ниже −25 дБм — малый запас; выше −8 дБм — перегрузка.',
+      opts: [
+        { label: 'В норме (−8 … −25 дБм)', cls: 'yes', next: 'gp_res_service' },
+        { label: 'Слабый (< −25 дБм) или перегрузка (> −8)', cls: 'no', next: 'gp_res_signal' }
+      ]
+    },
+    gp_res_group: {
+      sev: 'crit',
+      verdict: '<b>Ветка 1 · Групповая авария на PON-порту / сплиттере:</b> одновременно недоступны все или большинство ONT порта (либо массовый <code>dying-gasp</code> при отключении электричества в доме). Индивидуальный выезд к абоненту не нужен — передавайте тикет в эксплуатацию ODN/OLT.',
+      actions: [
+        { type: 'doc', doc: 'gpon-alarms', label: '📖 Аварии GPON и проверка порта OLT' },
+        { type: 'doc', doc: 'gpon-faq', faq: 'групповая', label: '❓ FAQ: Групповая авария' },
+        { type: 'verify', mode: 'clarify', check: 'field', label: '⚠️ Сформировать эскалацию в эксплуатацию' }
+      ]
+    },
+    gp_res_power: {
+      sev: 'warn',
+      verdict: '<b>Ветка 2 · Пропало электропитание у абонента (dying-gasp):</b> перед отключением ONT передала сигнал о потере питания 220 В. Попросите абонента проверить розетку, кнопку включения и блок питания терминала.',
+      actions: [
+        { type: 'doc', doc: 'gpon-faq', faq: 'dying-gasp', label: '❓ FAQ: dying-gasp vs LOS' },
+        { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить проверку питания у клиента' }
+      ]
+    },
+    gp_res_los: {
+      sev: 'crit',
+      verdict: '<b>Ветка 3 · Потеря оптического сигнала у одного абонента (LOS):</b> обрыв дроп-кабеля, отсоединён или сильно согнут оптический патч-корд в квартире, либо загрязнён коннектор. Попросите проверить патч-корд без выдёргивания коннектора; при сохранении LOS — оформляйте выезд.',
+      actions: [
+        { type: 'doc', doc: 'gpon-odn', label: '📖 Оптическая линия ODN и диагностика' },
+        { type: 'tool', tool: 'console', arg: 'gpon:los', label: '🎛 Инженерный пульт (сценарий LOS)' },
+        { type: 'verify', mode: 'clarify', check: 'field', label: '⚠️ Оформить выезд на линию' }
+      ]
+    },
+    gp_res_autofind: {
+      sev: 'info',
+      verdict: '<b>Ветка 4 · ONT не авторизован (виден в autofind / uncfg):</b> оптическая линия исправна, но серийный номер (SN) или пароль не совпадает с привязкой на OLT (обычно после замены ONT). Обновите привязку SN по регламенту.',
+      actions: [
+        { type: 'doc', doc: 'gpon-roles', label: '📖 Регистрация ONT и причины отказов' },
+        { type: 'doc', doc: 'gpon-faq', faq: 'автообнаружении', label: '❓ FAQ: ONT в автообнаружении' }
+      ]
+    },
+    gp_res_signal: {
+      sev: 'warn',
+      verdict: '<b>Ветка 5 · Критический уровень сигнала (малый запас или перегрузка):</b> сравните Rx с соседними ONT этого же порта. Разница ≥ 3 дБ указывает на грязный коннектор, изгиб дропа или несовместимость APC/UPC.',
+      actions: [
+        { type: 'doc', doc: 'gpon-power', label: '📖 Уровни Rx/Tx и бюджет мощности' },
+        { type: 'tool', tool: 'calc', arg: 'optic', label: '🧮 Калькулятор оптического бюджета' },
+        { type: 'tool', tool: 'analyzer', arg: 'gpon-zte', label: '🔍 Анализатор выводов OLT' }
+      ]
+    },
+    gp_res_service: {
+      sev: 'info',
+      verdict: '<b>Ветка 6 · Оптика и регистрация O5 в норме, но сервиса нет:</b> проверьте <code>service-port</code> и VLAN на OLT, наличие MAC-адреса абонента, статус WAN-сессии (PPPoE/DHCP) и линк на медных портах ONT.',
+      actions: [
+        { type: 'doc', doc: 'gpon-config', label: '📖 Проверка конфигурации ONT и сервиса' },
+        { type: 'doc', doc: 'gpon-verify', label: '📖 Проверка после восстановления GPON' }
+      ]
+    }
+  } : {
     start: {
       q: 'Шаг 1. Заходит ли на операторское оборудование (PE / узел агрегации) по авто-телнету?',
       hint: 'Проверяем доступность управления до узла оператора (Cisco ASR / Huawei NE40E / коммутатор агрегации).',
