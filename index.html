@@ -6393,25 +6393,41 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   }
 
   /* =========================================================================
-     РАЗДЕЛЕНИЕ ТЕМ MPLS ПО УРОВНЯМ ПОДГОТОВКИ (БАЗА / УГЛУБЛЁННО)
-     Задаёт порядок маршрута для новичка и фильтр для опытного инженера
+     РАЗДЕЛЕНИЕ ТЕМ MPLS И GPON ПО УРОВНЯМ ПОДГОТОВКИ (БАЗА / УГЛУБЛЁННО)
      ========================================================================= */
-  const L1_ROUTE = [
-    'mpls-basics',
-    'troubleshooting-method',
-    'mpls-channel',
-    'access-equipment',
-    'mikrotik-basics',
-    'raisecom-basics',
-    'verification',
-    'mpls-faq'
-  ];
-  const L1_SET = new Set(L1_ROUTE);
-  const docLevel = d => (d.s !== 'mpls' ? 'all' : (L1_SET.has(d.id) ? 'l1' : 'l2'));
+  const L1_ROUTES = {
+    mpls: [
+      'mpls-basics',
+      'troubleshooting-method',
+      'mpls-channel',
+      'access-equipment',
+      'mikrotik-basics',
+      'raisecom-basics',
+      'verification',
+      'mpls-faq'
+    ],
+    gpon: [
+      'gpon-case',
+      'gpon-basics',
+      'gpon-alarms',
+      'gpon-config',
+      'gpon-verify',
+      'gpon-faq'
+    ]
+  };
+  const L1_SETS = {
+    mpls: new Set(L1_ROUTES.mpls),
+    gpon: new Set(L1_ROUTES.gpon)
+  };
+  const hasLevels = secId => Boolean(L1_SETS[secId]);
+  const docLevel = d => (!hasLevels(d.s) ? 'all' : (L1_SETS[d.s].has(d.id) ? 'l1' : 'l2'));
 
   function topicRow(d) {
-    const tag = ['mpls-basics', 'troubleshooting-method'].includes(d.id) ? '' : d.primary ? '<span class="k">Кейс</span>' : d.faq ? '<span class="k faq">FAQ</span>' : '';
-    const lvl = d.s === 'mpls'
+    const tag = ['mpls-basics', 'troubleshooting-method'].includes(d.id)
+      ? ''
+      : d.primary ? '<span class="k">Кейс</span>'
+      : d.faq ? '<span class="k faq">FAQ</span>' : '';
+    const lvl = hasLevels(d.s)
       ? (docLevel(d) === 'l1' ? '<span class="lvl-tag l1">База</span>' : '<span class="lvl-tag l2">Углублённо</span>')
       : '';
     return `<button class="topic" type="button" data-open="${d.id}" data-lvl="${docLevel(d)}">
@@ -6432,10 +6448,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ['Возможные вопросы инженера', docs.filter(d => d.faq)]
     ];
 
-       /* Панель фильтрации по уровню подготовки со счётчиками тем на кнопках */
-    const l1Count = id === 'mpls' ? docs.filter(d => docLevel(d) === 'l1').length : 0;
-    const l2Count = id === 'mpls' ? docs.filter(d => docLevel(d) === 'l2').length : 0;
-    const levelBarHtml = id === 'mpls' ? `
+    /* Панель фильтрации по уровню подготовки для MPLS и GPON */
+    const l1Count = hasLevels(id) ? docs.filter(d => docLevel(d) === 'l1').length : 0;
+    const l2Count = hasLevels(id) ? docs.filter(d => docLevel(d) === 'l2').length : 0;
+    const levelBarHtml = hasLevels(id) ? `
       <div class="lvl-bar" id="lvlBar">
         <div class="lvl-tabs" role="tablist" aria-label="Уровень подготовки">
           <button type="button" class="lvl-btn on" data-lvl-filter="all">Все темы (${docs.length})</button>
@@ -6445,9 +6461,11 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <span class="lvl-hint" id="lvlHint">Полный список материалов раздела</span>
       </div>` : '';
 
-    /* Заметная кнопка вызова шпаргалки команд и терминов в шапке раздела */
+    /* Кнопка вызова шпаргалки команд в шапке раздела (MPLS и GPON) */
     const cheatBtnHtml = id === 'mpls'
-      ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands">${icon('scripts')}<span>Шпаргалка команд (VRF / IP / VLAN)</span></button>`
+      ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands" data-ref-sec="mpls">${icon('scripts')}<span>Шпаргалка команд (VRF / IP / VLAN)</span></button>`
+      : id === 'gpon'
+      ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands" data-ref-sec="gpon">${icon('scripts')}<span>Шпаргалка команд GPON (OLT / ONT)</span></button>`
       : '';
 
     app.innerHTML = `
@@ -6481,26 +6499,33 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const inp = $('#secQ');
     let activeLvl = 'all';
 
-    /* Отрисовка списка тем в зависимости от выбранного уровня (Новичок / Опытный / Все) */
+    const L1_HINTS = {
+      mpls: 'Маршрут: Основы MPLS → Методология L1–L7 → Канал и ARP → Доступ → Проверка',
+      gpon: 'Маршрут: Диагностика отсутствия линка → Основы GPON → Аварии LOS → Конфигурация ONT → Проверка'
+    };
+    const L2_HINTS = {
+      mpls: 'Сложные кейсы: MTU/PMTUD, BGP VPNv4, ядро Huawei NE40E, Cisco ASR и L2-защиты',
+      gpon: 'Углублённо: регистрация ONT, повреждения ODN/сплиттеров, бюджет мощности и периодические обрывы'
+    };
+
     const renderFilteredList = () => {
       const box = $('#topicList');
       const hintEl = $('#lvlHint');
-      if (id !== 'mpls' || activeLvl === 'all') {
+      if (!hasLevels(id) || activeLvl === 'all') {
         box.innerHTML = defaultListHtml;
         if (hintEl) hintEl.textContent = 'Полный список материалов раздела';
         return;
       }
       if (activeLvl === 'l1') {
-        // Для новичка выстраиваем темы по шагам базового маршрута
-        const ordered = L1_ROUTE.map(docId => docById[docId]).filter(Boolean);
+        const ordered = L1_ROUTES[id].map(docId => docById[docId]).filter(Boolean);
         box.innerHTML = `<div class="topic-group">Пошаговый маршрут первой линии (${ordered.length})</div><div class="topics">${ordered.map(topicRow).join('')}</div>`;
-        if (hintEl) hintEl.textContent = 'Маршрут: Основы MPLS → Методология L1–L7 → Канал и ARP → Доступ → Проверка';
+        if (hintEl) hintEl.textContent = L1_HINTS[id];
         return;
       }
       if (activeLvl === 'l2') {
         const l2Docs = docs.filter(d => docLevel(d) === 'l2');
-        box.innerHTML = `<div class="topic-group">Углублённая диагностика и ядро (${l2Docs.length})</div><div class="topics">${l2Docs.map(topicRow).join('')}</div>`;
-        if (hintEl) hintEl.textContent = 'Сложные кейсы: MTU/PMTUD, BGP VPNv4, ядро Huawei NE40E, Cisco ASR и L2-защиты';
+        box.innerHTML = `<div class="topic-group">Углублённая диагностика и выезд (${l2Docs.length})</div><div class="topics">${l2Docs.map(topicRow).join('')}</div>`;
+        if (hintEl) hintEl.textContent = L2_HINTS[id];
       }
     };
 
@@ -6524,7 +6549,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         const box = $('#topicList');
         if (q.length < 2) { renderFilteredList(); return; }
         let { results } = search(q, id);
-        if (id === 'mpls' && activeLvl !== 'all') {
+        if (hasLevels(id) && activeLvl !== 'all') {
           results = results.filter(r => docLevel(r.d) === activeLvl);
         }
         box.innerHTML = results.length
@@ -8615,6 +8640,19 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display ip vpn-instance verbose', 'Параметры VRF: Route Distinguisher (RD), Route Target (import/export) и интерфейсы.', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display traffic policy statistics interface {IF}', 'Счётчики срабатывания правил и отбросов в политике трафика на порту.', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei']
+
+         // GPON: OLT, ONT и оптика
+    ['Huawei VRP', 'display ont info {PORT} {VLAN}', 'Состояние ONT (Run state, Config/Match state, Last down cause) в режиме interface gpon.', 'GPON (OLT и ONT)', 'huawei'],
+    ['Huawei VRP', 'display ont optical-info {PORT} {VLAN}', 'Уровни оптического сигнала Rx/Tx на ONT и Rx на OLT (в режиме interface gpon).', 'GPON (OLT и ONT)', 'huawei'],
+    ['Huawei VRP', 'display ont autofind all', 'Поиск всех неавторизованных ONT на портах OLT Huawei MA5600T/MA5800.', 'GPON (OLT и ONT)', 'huawei'],
+    ['Huawei VRP', 'display ont register-info {PORT} {VLAN}', 'История регистраций и отключений ONT (поиск периодических обрывов).', 'GPON (OLT и ONT)', 'huawei'],
+    ['Huawei VRP', 'display ont wan-info 0/1 {PORT} {VLAN}', 'Статус WAN-подключения ONT (PPPoE/DHCP) и полученный IP-адрес.', 'GPON (OLT и ONT)', 'huawei'],
+    ['ZTE C300', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту ZTE (working, LOS, DyingGasp).', 'GPON (OLT и ONT)', 'zte'],
+    ['ZTE C300', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{VLAN}', 'Детальная информация, серийный номер и причина отключения ONU.', 'GPON (OLT и ONT)', 'zte'],
+    ['ZTE C300', 'show pon power attenuation gpon-onu_1/2/{PORT}:{VLAN}', 'Уровни сигнала Rx/Tx и затухание линии в обе стороны на ZTE C300.', 'GPON (OLT и ONT)', 'zte'],
+    ['ZTE C300', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'GPON (OLT и ONT)', 'zte'],
+    ['Eltex LTP-4X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) абонентских ONT на OLT Eltex.', 'GPON (OLT и ONT)', 'eltex'],
+    ['Eltex LTP-4X', 'show interface ont {PORT} state', 'Детальное состояние ONT (статус, версия ПО, причина отключения, уровни).', 'GPON (OLT и ONT)', 'eltex'],
   ];
 
   // Преобразование массивов в объекты
@@ -8687,6 +8725,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .ref-vtag.v-raisecom{color:#86efac;background:rgba(34,197,94,.12)}
     #mplsReferenceOverlay .ref-vtag.v-eltex{color:#c4b5fd;background:rgba(139,92,246,.14)}
     #mplsReferenceOverlay .ref-vtag.v-snr{color:#5eead4;background:rgba(20,184,166,.12)}
+    #mplsReferenceOverlay .ref-vtag.v-zte{color:#93c5fd;background:rgba(59,130,246,.14)}
     #mplsReferenceOverlay .mpls-qcmd code{font:13px/1.4 var(--mono,Consolas,monospace);color:#f1f5f9;white-space:pre}
     #mplsReferenceOverlay .mpls-qcmd-desc{grid-column:1 / 2;color:#94a3b8;font-size:12.5px;line-height:1.4}
     #mplsReferenceOverlay .mpls-qcmd-copy{grid-column:2 / 3;grid-row:1 / 3;border:1px solid #334155;border-radius:6px;padding:6px 10px;background:#162036;color:#cbd5e1;font:600 11px inherit;cursor:pointer;white-space:nowrap}
@@ -8735,6 +8774,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button type="button" class="ref-vbtn" data-vfilter="raisecom">Raisecom</button>
           <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
           <button type="button" class="ref-vbtn" data-vfilter="juniper">Juniper</button>
+          <button type="button" class="ref-vbtn" data-vfilter="zte">ZTE OLT</button>
         </div>
       </div>
       <div class="ref-vars" title="Введите параметры из заявки — все команды ниже обновятся автоматически">
@@ -8879,11 +8919,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (openButton) {
       event.preventDefault();
       const isTerms = openButton.dataset.openMplsReference === 'terms';
+      const sec = openButton.dataset.refSec || '';
       selectTab(isTerms ? 'terms' : 'commands');
-      overlay.classList.add('open');
-      if (window.matchMedia('(hover: none)').matches && window.NCX && window.NCX.toast) {
-        window.NCX.toast(isTerms ? 'Открыт словарь терминов' : 'Открыта шпаргалка команд');
+      if (!isTerms) {
+        commandSearch.value = sec === 'gpon' ? 'GPON' : '';
+        activeVendor = 'all';
+        overlay.querySelectorAll('[data-vfilter]').forEach(b => b.classList.toggle('on', b.dataset.vfilter === 'all'));
+        renderQuickCommands();
       }
+      overlay.classList.add('open');
     }
   });
 
