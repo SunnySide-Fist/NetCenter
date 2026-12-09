@@ -2693,7 +2693,7 @@ traceroute vrf CUSTOMER-A 198.51.100.10`)}
       ])}
 
       <h4>Корпоративный шаблон расчёта VC ID (XXXYYYY)</h4>
-      <p>В сети компании для исключения дублирования идентификаторов <code>VC ID</code> формируется по единому правилу <b><code>XXXYYYY</code></b>:</p>
+      <p>В сети компании для исключения дублирования идентификаторов <code>VC ID</code> формируется по единому правилу <b><code>XXXYYYY</code></b>: <button class="tool inline-tool" type="button" data-tool="calc" data-arg="vcid">🧮 Открыть калькулятор VC ID</button></p>
       ${T(['Часть шаблона', 'Откуда берётся', 'Пример расчёта'], [
         ['<code>XXX</code> (первые 3 цифры)', 'Последний октет IP-адреса управления коммутатора доступа (Q8 / Q9 / HP)', 'IP узла <code>10.254.254.118</code> → <code>118</code>'],
         ['<code>YYYY</code> (4 цифры с ведущими нулями)', 'Номер клиентского VLAN (дополняется нулями до 4 знаков)', 'VLAN <code>70</code> → <code>0070</code> (а VLAN <code>2502</code> → <code>2502</code>)'],
@@ -7441,7 +7441,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (Math.abs(to - from) < 1e-9 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) el.textContent = fmt(to, d);
     else requestAnimationFrame(step);
   }
-  const CALC_MODES = [['mtu', 'MPLS MTU'], ['mss', 'TCP MSS'], ['optic', 'GPON Optical Budget'], ['subnet', 'IP / Subnet']];
+   const CALC_MODES = [['mtu', 'MPLS MTU'], ['mss', 'TCP MSS'], ['vcid', 'L2VPN VC ID'], ['optic', 'GPON Optical Budget'], ['subnet', 'IP / Subnet']];
   function calcTool(root, arg) {
     let mode = CALC_MODES.some(m => m[0] === arg) ? arg : 'mtu';
     const w = mount(root, 'tool-root calc', `
@@ -7455,7 +7455,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     w.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { mode = b.dataset.mode; render(); } });
     function render() {
       $$('[data-mode]', w).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-      ({ mtu: mtuMode, mss: mssMode, optic: opticMode, subnet: subnetMode })[mode]();
+      ({ mtu: mtuMode, mss: mssMode, vcid: vcidMode, optic: opticMode, subnet: subnetMode })[mode]();
     }
     const layout = (inputs, title) => `
       <div class="calc-grid">
@@ -7559,6 +7559,114 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         $('[data-formula]', main).textContent = `MSS = ${mtu} (MTU)${over ? ` − ${over} (доп. заголовки)` : ''} − ${iph} (IPv${v6 ? 6 : 4}) − 20 (TCP) = ${mss} байт`;
         $('[data-explain]', main).innerHTML = `<p>MSS — объём данных TCP в сегменте без заголовков IP и TCP (RFC 9293, RFC 6691). При MTU 1500: IPv4 — 1460 байт, IPv6 — 1440 байт. Значение используется в <code>ip tcp adjust-mss</code> (Cisco) и <code>tcp adjust-mss</code> (Huawei AR) на устройстве, через которое проходят SYN обоих направлений.</p><p class="muted">Опции TCP (например, Timestamps) не уменьшают объявляемый MSS, но уменьшают объём данных в каждом сегменте. Метки MPLS учитывайте, только если MSS clamping применяется как временная мера при недостаточном MTU ядра.</p>`;
       }, () => { def(); main.oninput(); });
+    }
+
+         /* --- L2VPN VC ID (шаблон XXXYYYY) --- */
+    function vcidMode() {
+      main.innerHTML = layout(`
+        ${grp('blue', 'Прямой расчёт (IP узла + VLAN → VC ID)', `<div class="cf-row">
+          <label class="cf"><span>IP управления узла доступа (Q8 / Q9 / HP)</span><input type="text" data-k="ip" value="10.254.254.118" spellcheck="false" autocomplete="off"></label>
+          ${field('vlan', 'Клиентский VLAN (1–4094)', 70, 'min="1" max="4094"')}
+        </div>`)}
+        ${grp('teal', 'Быстрые примеры', `<div class="chips-in">
+          <button type="button" data-vc-ex="10.254.254.118|70">10.254.254.118 · VLAN 70</button>
+          <button type="button" data-vc-ex="10.254.254.45|2502">10.254.254.45 · VLAN 2502</button>
+          <button type="button" data-vc-ex="10.254.254.9|105">10.254.254.9 · VLAN 105</button>
+        </div>`)}
+        ${grp('violet', 'Обратная расшифровка (VC ID → Октет и VLAN)', `<div class="cf-row">
+          <label class="cf"><span>Существующий VC ID из конфигурации</span><input type="text" data-k="decode" placeholder="например: 1180070" spellcheck="false" autocomplete="off"></label>
+        </div>`)}`, 'Расчётный VC ID (шаблон XXXYYYY)');
+
+      const ipEl = $('[data-k="ip"]', main), vlanEl = $('[data-k="vlan"]', main), decEl = $('[data-k="decode"]', main);
+      const def = () => { ipEl.value = '10.254.254.118'; vlanEl.value = 70; decEl.value = ''; };
+
+      bind(() => {
+        const errs = [];
+        const ipStr = ipEl.value.trim();
+        const octets = ipStr.split('.');
+        const isIpOk = octets.length === 4 && octets.every(o => /^\d+$/.test(o) && +o >= 0 && +o <= 255);
+        const lastOctet = isIpOk ? Number(octets[3]) : null;
+        if (lastOctet === null) errs.push('Введите корректный IPv4-адрес узла (например, 10.254.254.118)');
+        ipEl.classList.toggle('bad', lastOctet === null);
+
+        const [vlan, eVlan] = readNum(vlanEl, 1, 4094, 70, 'VLAN');
+        if (eVlan) errs.push(eVlan);
+
+        const decRaw = decEl.value.trim();
+        let decInfo = '—';
+        let decSub = 'введите 5–7 цифр VC ID';
+        if (decRaw) {
+          if (/^\d{5,7}$/.test(decRaw)) {
+            const dVlan = Number(decRaw.slice(-4));
+            const dOct = Number(decRaw.slice(0, -4));
+            if (dVlan >= 1 && dVlan <= 4094 && dOct <= 255) {
+              decInfo = `.${dOct} / VLAN ${dVlan}`;
+              decSub = `последний октет IP: ${dOct}, клиентский VLAN: ${dVlan}`;
+              decEl.classList.remove('bad');
+            } else {
+              errs.push('Некорректный октет (>255) или номер VLAN (1–4094) в расшифровываемом VC ID');
+              decEl.classList.add('bad');
+            }
+          } else {
+            errs.push('VC ID для расшифровки должен содержать от 5 до 7 цифр (формат XXXYYYY)');
+            decEl.classList.add('bad');
+          }
+        } else {
+          decEl.classList.remove('bad');
+        }
+
+        $('.err', main).textContent = errs.join(' · ');
+
+        const xxx = lastOctet !== null ? String(lastOctet) : '0';
+        const yyyy = String(vlan).padStart(4, '0');
+        const vcid = lastOctet !== null ? `${xxx}${yyyy}` : '—';
+        const peerIp = isIpOk ? ipStr : '10.254.254.118';
+
+        const bigEl = $('[data-big]', main);
+        bigEl.dataset.v = vcid;
+        bigEl.textContent = vcid;
+        $('[data-unit]', main).textContent = '';
+        $('[data-bigsub]', main).innerHTML = lastOctet !== null
+          ? `<span class="pill p-ok">Октет: ${xxx} · VLAN: ${yyyy}</span>`
+          : `<span class="pill p-crit">Проверьте IP узла</span>`;
+        main.querySelector('.big').className = 'big ' + (lastOctet !== null ? 'b-ok' : 'b-crit');
+
+        $('[data-kpis]', main).innerHTML =
+          kpi('XXX (октет IP)', xxx, lastOctet !== null ? `из ${ipStr}` : 'ошибка IP') +
+          kpi('YYYY (VLAN)', yyyy, 'дополнено нулями до 4 знаков') +
+          kpi('Расшифровка VC ID', decInfo, decSub) +
+          `<div class="kpi kpi-wide">
+            <div class="kpi-t">Команды проверки канала на оборудовании</div>
+            <div class="vc-cmds-host" style="margin-top:8px">
+              ${X.cmdBlock('Huawei VRP (Q8 / Q9 / CX600)', `display mpls l2vc ${vcid}\ndisplay mpls ldp session\ndisplay mpls lsp include ${peerIp} 32`, 'show')}
+              ${X.cmdBlock('HP Comware (A5800)', `display mpls l2vc verbose`, 'show')}
+              ${X.cmdBlock('Cisco IOS XE (ASR 1000)', `show mpls l2transport vc ${vcid} detail\nshow mpls ldp neighbor ${peerIp}`, 'show')}
+              ${X.cmdBlock('Cisco IOS XR (ASR 9000)', `show l2vpn xconnect detail\nshow mpls ldp neighbor ${peerIp} brief`, 'show')}
+              ${X.cmdBlock('Juniper Junos', `show l2circuit connections extensive\nshow ldp session ${peerIp}`, 'show')}
+              ${X.cmdBlock('MikroTik RouterOS', `/interface vpls print detail\n/mpls ldp neighbor print`, 'show')}
+            </div>
+          </div>`;
+
+        $('[data-formula]', main).textContent = `VC_ID = <Последний_октет_IP> + <VLAN_4_знака> = ${xxx} + ${yyyy} = ${vcid}`;
+        $('[data-explain]', main).innerHTML = `
+          ${verdict(lastOctet !== null ? 'ok' : 'crit',
+            `<p>Расчётный идентификатор псевдопровода: <b>${vcid}</b> (узел <code>${h(peerIp)}</code>, клиентский VLAN <code>${vlan}</code>).</p>`,
+            '<p>Для поднятия L2VC (<code>AC status: up</code>) значение <code>VC ID</code>, тип инкапсуляции (<code>VLAN</code> / <code>Ethernet</code>) и <code>MTU</code> должны строго совпадать с обеих сторон, а между <code>Loopback0</code> должна работать удалённая сессия LDP (<code>Operational</code>).</p>',
+            ['Проверить <code>AC status : up</code> и совпадение <code>VC ID</code> на обоих концах', 'На Huawei Q9: сначала задаётся <code>mpls l2vc ... mtu</code>, и только потом <code>mtu</code> на <code>Vlanif</code>', 'На HP A5800: L2VC не работает поверх равнозначных маршрутов ECMP — проверьте <code>ospf cost</code>'],
+            'Откройте профильную статью для проверки правил модификации тегов VLAN на Q8, Q9, CX600 и HP A5800.')}
+          <div style="margin-top:10px">${docLinks(['mpls-l2vpn', 'mpls-mtu'])}</div>`;
+
+        X.enhance($('[data-kpis]', main));
+      }, () => { def(); main.oninput(); });
+
+      main.addEventListener('click', e => {
+        const exBtn = e.target.closest('[data-vc-ex]');
+        if (!exBtn) return;
+        const [exIp, exVlan] = exBtn.dataset.vcEx.split('|');
+        ipEl.value = exIp;
+        vlanEl.value = exVlan;
+        main.oninput();
+      });
     }
 
     /* --- GPON Optical Budget --- */
@@ -9647,7 +9755,7 @@ window.NC_DECISION_TREE = function (container) {
         { type: 'verify', mode: 'clarify', check: 'carrier', label: '⚠️ Сформировать возврат на оператора' }
       ]
     },
-    res_own_access: {
+        res_own_access: {
       sev: 'crit',
       verdict: '<b>Ветка 3 · Обрыв на собственной сети доступа или у клиента:</b> проверьте порт и MAC-таблицу на демаркаторе Raisecom / коммутаторе Eltex / SNR (стык L3 → L2). Если на порту UNI нет линка — запросите проверку питания и патч-корда у клиента.',
       actions: [
@@ -9658,6 +9766,7 @@ window.NC_DECISION_TREE = function (container) {
         { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить питание / кабель у клиента' }
       ]
     },
+
     res_mtu_bgp: {
       sev: 'warn',
       verdict: '<b>Ветка 4 · Проблема уровня L3 / MTU / BGP:</b> канальный уровень и ARP в норме. Проверьте прохождение пакета 1500 байт с флагом DF в обе стороны (PMTUD Black Hole / метки MPLS 1508 Б), а также импорт маршрутов в VRF по MP-BGP.',
@@ -9682,11 +9791,13 @@ window.NC_DECISION_TREE = function (container) {
       verdict: '<b>Ветка 6 · Выделенный L2-канал (код S):</b> маршрутизации и ARP на PE нет. Если канал построен через MPLS L2VPN — проверьте <code>display mpls l2vc</code> (<code>AC status: up</code>, совпадение <code>VC ID</code>, <code>VC type</code> и <code>MTU</code>). На участке доступа отследите MAC клиента на портах UNI ↔ NNI и проверьте правила модификации тегов VLAN (Q8/Q9/CX600/HP).',
       actions: [
         { type: 'doc', doc: 'mpls-l2vpn', label: '📖 MPLS L2VPN (L2VC, VSI, теги VLAN)' },
+        { type: 'tool', tool: 'calc', arg: 'vcid', label: '🧮 Калькулятор VC ID' },
         { type: 'doc', doc: 'l2-diagnostics', label: '📖 Диагностика L2: VLAN, MAC, Bridge' },
         { type: 'doc', doc: 'raisecom-basics', label: '📖 Raisecom: базовая диагностика' },
         { type: 'doc', doc: 'mpls-faq', faq: 'Канал L2', label: '❓ FAQ: Нет связности в L2-канале' }
       ]
     },
+
     res_flaps_loss: {
       sev: 'warn',
       verdict: '<b>Ветка 7 · Потери пакетов, флапы или перегрузка:</b> снимите счётчики ошибок в динамике (CRC, Giants, drops), проверьте состояние участников агрегата <code>Eth-Trunk</code> / LAG и отбросы защиты процессора <code>CPCAR</code>.',
