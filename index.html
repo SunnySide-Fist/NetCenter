@@ -8689,27 +8689,17 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   }[ch]));
 
   const overlay = document.createElement('div');
-  overlay.id = 'mplsReferenceOverlay';
+  overlay.id = 'ncTermOverlay';
   overlay.innerHTML =
-    '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
-      '<div class="mpls-ref-top">' +
-        '<div>
-  <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
-    <button type="button" class="ref-vbtn on" data-ref-sec-switch="mpls">01 · MPLS L3VPN</button>
-    <button type="button" class="ref-vbtn" data-ref-sec-switch="gpon">02 · GPON</button>
-    <button type="button" class="ref-vbtn" style="border-style:dashed;color:#93c5fd" data-ref-jump>Перейти к шпаргалкам GPON →</button>
-  </div>
-  <h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco) и доступа</h2>
-</div>' +
-        '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
+    '<div id="ncTermDialog" role="dialog" aria-modal="true" aria-labelledby="ncTermTitle">' +
+      '<h3 id="ncTermTitle"></h3>' +
+      '<div id="ncTermTabs" role="tablist">' +
+        '<button type="button" id="ncTermSimpleTab" class="ncTermTab active" role="tab" aria-selected="true" aria-controls="ncTermSimplePanel">Простое объяснение</button>' +
+        '<button type="button" id="ncTermDetailTab" class="ncTermTab" role="tab" aria-selected="false" aria-controls="ncTermDetailPanel">Подробное</button>' +
       '</div>' +
-      '<div class="mpls-ref-tabs" role="tablist">' +
-        '<button type="button" role="tab" data-ref-tab="commands" aria-selected="true">Быстрые команды</button>' +
-        '<button type="button" role="tab" data-ref-tab="terms" aria-selected="false">Словарь терминов</button>' +
-      '</div>' +
-      '<div class="mpls-ref-pane" data-ref-pane="commands"></div>' +
-      '<div class="mpls-ref-pane" data-ref-pane="terms" hidden></div>' +
-      '<div class="mpls-ref-bottom"><button type="button" class="mpls-ref-close">Закрыть окно</button></div>' +
+      '<div id="ncTermSimplePanel" role="tabpanel" aria-labelledby="ncTermSimpleTab"><p id="ncTermSimple"></p></div>' +
+      '<div id="ncTermDetailPanel" role="tabpanel" aria-labelledby="ncTermDetailTab" hidden><p id="ncTermDetail"></p></div>' +
+      '<button type="button" id="ncTermClose">Закрыть окно</button>' +
     '</div>';
   document.body.appendChild(overlay);
 
