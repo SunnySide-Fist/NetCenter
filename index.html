@@ -6799,9 +6799,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <button class="tool" type="button" data-act="expand">${icon('expand')}Развернуть все</button>
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
         <button class="tool" type="button" data-act="list">${icon('list')}К списку тем</button>
-        ${d.s === 'mpls' ? `
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" data-hint="Шпаргалка команд" aria-label="Шпаргалка команд">${icon('scripts')}</button>
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" data-hint="Словарь терминов" aria-label="Словарь терминов">${icon('mpls')}</button>
+        ${['mpls', 'gpon'].includes(d.s) ? `
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" data-ref-sec="${d.s}" data-hint="Шпаргалка команд (${d.s === 'gpon' ? 'GPON' : 'MPLS'})" aria-label="Шпаргалка команд">${icon('scripts')}</button>
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" data-ref-sec="${d.s}" data-hint="Словарь терминов (${d.s === 'gpon' ? 'GPON' : 'MPLS'})" aria-label="Словарь терминов">${icon(d.s)}</button>
         ` : ''}
         <button class="tool tool-verify" type="button" data-open-verify="${escHtml(d.id)}" title="Проверить результат и сформировать отчёт в заявку">
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
