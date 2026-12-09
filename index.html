@@ -8518,6 +8518,19 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     }
   ];
 
+     const gponTermGroups = [
+    {
+      title: 'Оборудование и оптика GPON',
+      rows: [
+        ['OLT / ONT', 'Станционный терминал оператора / абонентский терминал.', 'Состояние O5 означает полную регистрацию ONT на порту OLT.'],
+        ['Rx Power (B+)', 'Уровень принимаемого сигнала на ONT (норма: −8 … −25 дБм).', 'Чувствительность B+ равна −27 дБм; выше −8 дБм — оптическая перегрузка.'],
+        ['LOS / Dying Gasp', 'Потеря оптического сигнала / пропадание питания ONT.', 'Dying Gasp — нет электричества у абонента; LOS — обрыв/изгиб оптики.'],
+        ['APC vs UPC', 'Угловая полировка 8° (зелёный) vs плоская (синий).', 'В GPON используется APC. Стыковка зелёного и синего коннектора портит торцы!'],
+        ['Rogue ONT', '«Шумящий» терминал, светящий вне своего таймслота.', 'Блокирует работу всех остальных ONT на этом PON-порту.']
+      ]
+    }
+  ];
+
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const rawCommands = [
     // Интерфейсы, порты и L2
@@ -8643,25 +8656,30 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display ip vpn-instance verbose', 'Параметры VRF: Route Distinguisher (RD), Route Target (import/export) и интерфейсы.', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display traffic policy statistics interface {IF}', 'Счётчики срабатывания правил и отбросов в политике трафика на порту.', 'Ядро и система (Huawei VRP)', 'huawei'],
     ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei'],
+  ];
 
-         // GPON: OLT, ONT и оптика
-    ['Huawei VRP', 'display ont info {PORT} {VLAN}', 'Состояние ONT (Run state, Config/Match state, Last down cause) в режиме interface gpon.', 'GPON (OLT и ONT)', 'huawei'],
-    ['Huawei VRP', 'display ont optical-info {PORT} {VLAN}', 'Уровни оптического сигнала Rx/Tx на ONT и Rx на OLT (в режиме interface gpon).', 'GPON (OLT и ONT)', 'huawei'],
-    ['Huawei VRP', 'display ont autofind all', 'Поиск всех неавторизованных ONT на портах OLT Huawei MA5600T/MA5800.', 'GPON (OLT и ONT)', 'huawei'],
-    ['Huawei VRP', 'display ont register-info {PORT} {VLAN}', 'История регистраций и отключений ONT (поиск периодических обрывов).', 'GPON (OLT и ONT)', 'huawei'],
-    ['Huawei VRP', 'display ont wan-info 0/1 {PORT} {VLAN}', 'Статус WAN-подключения ONT (PPPoE/DHCP) и полученный IP-адрес.', 'GPON (OLT и ONT)', 'huawei'],
-    ['ZTE C300', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту ZTE (working, LOS, DyingGasp).', 'GPON (OLT и ONT)', 'zte'],
-    ['ZTE C300', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{VLAN}', 'Детальная информация, серийный номер и причина отключения ONU.', 'GPON (OLT и ONT)', 'zte'],
-    ['ZTE C300', 'show pon power attenuation gpon-onu_1/2/{PORT}:{VLAN}', 'Уровни сигнала Rx/Tx и затухание линии в обе стороны на ZTE C300.', 'GPON (OLT и ONT)', 'zte'],
-    ['ZTE C300', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'GPON (OLT и ONT)', 'zte'],
-    ['Eltex LTP-4X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) абонентских ONT на OLT Eltex.', 'GPON (OLT и ONT)', 'eltex'],
-    ['Eltex LTP-4X', 'show interface ont {PORT} state', 'Детальное состояние ONT (статус, версия ПО, причина отключения, уровни).', 'GPON (OLT и ONT)', 'eltex'],
+     const gponCommands = [
+    ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} all', 'Сводное состояние всех ONT на PON-порту (поиск массовой аварии).', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont info {PORT} {ONT}', 'Детальный статус ONT: Run state, Config/Match state и Last down cause.', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont autofind all', 'Поиск всех неавторизованных ONT на портах OLT.', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont optical-info {PORT} {ONT}', 'Уровни сигнала Rx/Tx на ONT и Rx на OLT (в режиме interface gpon).', 'Уровни оптического сигнала', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont register-info {PORT} {ONT}', 'Журнал регистраций и отключений ONT (поиск периодических обрывов).', 'История и диагностика', 'huawei'],
+    ['ZTE C300', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту (working, LOS, DyingGasp).', 'Состояние ONT и регистрация', 'zte'],
+    ['ZTE C300', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{ONT}', 'Детальная информация, SN и причина отключения ONU.', 'Состояние ONT и регистрация', 'zte'],
+    ['ZTE C300', 'show pon power attenuation gpon-onu_1/2/{PORT}:{ONT}', 'Уровни сигнала Rx/Tx и затухание линии в обе стороны.', 'Уровни оптического сигнала', 'zte'],
+    ['ZTE C300', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'Состояние ONT и регистрация', 'zte'],
+    ['Eltex LTP-4X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) ONT на OLT Eltex.', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X', 'show interface ont {ONT} state', 'Детальное состояние ONT (статус, версия ПО, причина отключения, уровни).', 'Состояние ONT и регистрация', 'eltex']
   ];
 
   // Преобразование массивов в объекты
-  const quickCommands = rawCommands.map(([platform, tpl, desc, group, vendor]) => ({
-    platform, tpl, desc, group, vendor
-  }));
+  const mapCmds = list => list.map(([platform, tpl, desc, group, vendor]) => ({ platform, tpl, desc, group, vendor }));
+  const quickCommandsBySec = {
+    mpls: mapCmds(rawCommands),
+    gpon: mapCmds(gponCommands)
+  };
+  let activeRefSec = 'mpls';
+  let savedScroll = 0;
 
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '\u0027'
@@ -8672,7 +8690,14 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   overlay.innerHTML =
     '<div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">' +
       '<div class="mpls-ref-top">' +
-        '<div><div class="mpls-ref-kicker">ЭР-Телеком · Шпаргалка инженера</div><h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco), доступа и методологии L1–L7</h2></div>' +
+        '<div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+    <button type="button" class="ref-vbtn on" data-ref-sec-switch="mpls">01 · MPLS L3VPN</button>
+    <button type="button" class="ref-vbtn" data-ref-sec-switch="gpon">02 · GPON</button>
+    <button type="button" class="ref-vbtn" style="border-style:dashed;color:#93c5fd" data-ref-jump>Перейти к шпаргалкам GPON →</button>
+  </div>
+  <h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco) и доступа</h2>
+</div>' +
         '<button type="button" class="mpls-ref-x" aria-label="Закрыть">✕</button>' +
       '</div>' +
       '<div class="mpls-ref-tabs" role="tablist">' +
@@ -8830,7 +8855,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const q = commandSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
     renderedList = [];
 
-    const filtered = quickCommands.filter(item => {
+        const currentList = quickCommandsBySec[activeRefSec] || quickCommandsBySec.mpls;
+    const filtered = currentList.filter(item => {
       if (activeVendor !== 'all' && item.vendor !== activeVendor) return false;
       if (!q) return true;
       const expanded = applyVars(item.tpl, item.vendor);
@@ -8878,7 +8904,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
  /* --- Отрисовка таблиц словаря терминов --- */
   function renderTerms() {
     const q = termSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
-    const html = termGroups.map(group => {
+    const currentTermGroups = activeRefSec === 'gpon' ? gponTermGroups : termGroups;
+    const html = currentTermGroups.map(group => {
       const rows = q
         ? group.rows.filter(r => r.join(' ').toLowerCase().replace(/ё/g, 'е').includes(q))
         : group.rows;
@@ -8916,26 +8943,79 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     });
   }
 
-  /* --- Обработчик кнопок вызова справочника из статей --- */
+  const dialogEl = overlay.querySelector('.mpls-ref-dialog');
+  dialogEl.addEventListener('scroll', () => { savedScroll = dialogEl.scrollTop; });
+
+  function switchRefSec(sec, resetScroll = true) {
+    activeRefSec = sec === 'gpon' ? 'gpon' : 'mpls';
+    const isGpon = activeRefSec === 'gpon';
+
+    overlay.querySelector('#mplsRefTitle').textContent = isGpon
+      ? 'Шпаргалка GPON: OLT / ONT, оптика и диагностика линии'
+      : 'Справочник MPLS, ядра (Huawei/Cisco) и доступа';
+
+    const jump = overlay.querySelector('[data-ref-jump]');
+    if (jump) {
+      jump.textContent = isGpon ? '← Перейти к шпаргалкам MPLS' : 'Перейти к шпаргалкам GPON →';
+      jump.dataset.refJump = isGpon ? 'mpls' : 'gpon';
+    }
+
+    overlay.querySelectorAll('[data-ref-sec-switch]').forEach(b => {
+      b.classList.toggle('on', b.dataset.refSecSwitch === activeRefSec);
+    });
+
+    overlay.querySelectorAll('[data-vfilter]').forEach(b => {
+      const v = b.dataset.vfilter;
+      b.style.display = isGpon
+        ? (['all', 'huawei', 'zte', 'eltex'].includes(v) ? '' : 'none')
+        : (v === 'zte' ? 'none' : '');
+    });
+
+    activeVendor = 'all';
+    overlay.querySelectorAll('[data-vfilter]').forEach(b => {
+      b.classList.toggle('on', b.dataset.vfilter === 'all');
+    });
+
+    renderQuickCommands();
+    renderTerms();
+
+    if (resetScroll) {
+      savedScroll = 0;
+      dialogEl.scrollTop = 0;
+    }
+  }
+
+  /* --- Обработчик кнопок вызова справочника из статей и разделов --- */
   document.addEventListener('click', event => {
     const openButton = event.target.closest('[data-open-mpls-reference]');
     if (openButton) {
       event.preventDefault();
       const isTerms = openButton.dataset.openMplsReference === 'terms';
-      const sec = openButton.dataset.refSec || '';
+      const targetSec = openButton.dataset.refSec || activeRefSec || 'mpls';
+      const secChanged = targetSec !== activeRefSec;
+
+      switchRefSec(targetSec, secChanged);
       selectTab(isTerms ? 'terms' : 'commands');
-      if (!isTerms) {
-        commandSearch.value = sec === 'gpon' ? 'GPON' : '';
-        activeVendor = 'all';
-        overlay.querySelectorAll('[data-vfilter]').forEach(b => b.classList.toggle('on', b.dataset.vfilter === 'all'));
-        renderQuickCommands();
-      }
       overlay.classList.add('open');
+
+      if (!secChanged) {
+        requestAnimationFrame(() => { dialogEl.scrollTop = savedScroll; });
+      }
     }
   });
 
   /* --- Обработчики кликов внутри окна (фильтры вендоров, копирование команд, раскрытие строк) --- */
   overlay.addEventListener('click', async event => {
+         const secSwitch = event.target.closest('[data-ref-sec-switch]');
+    if (secSwitch) {
+      switchRefSec(secSwitch.dataset.refSecSwitch, true);
+      return;
+    }
+    const jumpBtn = event.target.closest('[data-ref-jump]');
+    if (jumpBtn) {
+      switchRefSec(jumpBtn.dataset.refJump, true);
+      return;
+    }
     const vbtn = event.target.closest('[data-vfilter]');
     if (vbtn) {
       activeVendor = vbtn.dataset.vfilter;
