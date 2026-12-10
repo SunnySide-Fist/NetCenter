@@ -1729,6 +1729,16 @@ Object.assign(window.NC_TERMS, {
     title: 'LOS — Loss of Signal',
     simple: 'Потеря входного оптического сигнала на порту или абонентском терминале (ONT).',
     detail: 'Возникает при обрыве оптического волокна, отсоединении или сильном загрязнении патч-корда, критическом изгибе кабеля или отключении передатчика на противоположной стороне.'
+  },
+   'DBA Profile': {
+    title: 'DBA Profile (Dynamic Bandwidth Assignment)',
+    simple: 'Профиль динамического выделения восходящей скорости (Upload) в GPON.',
+    detail: 'Определяет гарантированную и максимальную полосу пропускания, которую OLT выделяет абонентскому терминалу ONT для передачи данных в сторону сети (1310 нм). Проверяется командой display dba-profile.'
+  },
+  'GIU': {
+    title: 'Плата GIU (GPON Interface / Uplink Unit)',
+    simple: 'Плата магистральных аплинк-портов (1G/10G Ethernet) на шасси OLT Huawei.',
+    detail: 'Обеспечивает выход трафика всех PON-плат OLT в транспортную сеть и на маршрутизатор PE (обычно установлена в слотах 0/9 или 0/19).'
   }
 });
    
@@ -5330,6 +5340,99 @@ show interface ont 0/15 ports`)}
     itu('988', 'управление ONT и настройка GEM-портов по OMCI'),
     SRC.huaweiOlt('display ont autofind all, ont modify, display service-port'),
     ['Внутренняя база знаний компании — Подключение канала GPON и работа с подрядчиком', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'регламент проверки LOS, поиск в autofind, замена SN через ont modify']
+  ]
+});
+
+   /* =========================================================================
+   НОВАЯ ТЕМА GPON №6: ДИАГНОСТИКА СКОРОСТИ, DBA, TRAFFIC TABLE, BIP/FEC И GIU
+   ========================================================================= */
+D({
+  id: 'gpon-quality', s: 'gpon',
+  title: 'Диагностика скорости, потерь и качества линии GPON: DBA, шейперы, BIP/FEC/HEC и плата GIU',
+  sum: 'Что делать, когда ONT online, но скорость ниже тарифа или идут потери: проверка DBA Profile (Upload), Traffic Table (Download), счётчиков BIP/FEC/HEC, медных портов ONT и платы аплинков GIU.',
+  kw: ['низкая скорость GPON', 'DBA Profile', 'traffic table', 'BIP', 'FEC', 'HEC', 'ont-line-quality', 'ont-eth', 'плата GIU', 'шейпер GPON', 'потери пакетов GPON', 'скорость upload download'],
+  ch: [
+    ['Где ограничивается скорость в GPON (Upload vs Download)', `
+      <!-- БЛОК 1: РАЗДЕЛЕНИЕ ШЕЙПЕРОВ ПО НАПРАВЛЕНИЯМ -->
+      <h4>Два независимых профиля скорости на OLT</h4>
+      <p>Если терминал зарегистрирован (<code>online</code>), уровни сигнала в норме, но абонент жалуется на низкую скорость только на загрузку или только на отдачу, проверьте два отдельных механизма ограничения полосы:</p>
+      ${T(['Направление трафика', 'Где настраивается на Huawei OLT', 'Где настраивается на Eltex OLT', 'Как проверить'], [
+        ['<b>Upload (от клиента в сеть)</b>', '<b><span class="term" data-term="DBA Profile">DBA Profile</span></b> (привязан в <code>line-profile</code> или напрямую к ONT через <code>DBA Profile-ID</code>)', 'Профиль <code>profile dba</code> (параметры <code>bandwidth guaranteed</code> и <code>best-effort</code>)', 'Посмотреть <code>DBA Profile-ID</code> в <code>display ont info</code> и проверить полосу командой <code>display dba-profile profile-id &lt;ID&gt;</code>.'],
+        ['<b>Download (из сети к клиенту)</b>', '<b>Traffic Table IP</b> (задаётся параметрами <code>rx-cttr</code> / <code>tx-cttr</code> внутри <code>service-port</code>)', 'Профиль шейпинга в <code>profile cross-connect</code> или на магистральном порту / BNG', 'Посмотреть индекс в <code>display service-port &lt;ID&gt;</code> и проверить скорость командой <code>display traffic table ip index &lt;ID&gt;</code>.']
+      ])}
+      ${N('info', 'Проверка тарифа на граничном BNG / PE', '<p>Если на OLT в <code>DBA Profile</code> и <code>Traffic Table</code> прописана полная полоса (например, 100 Мбит/с или 1 Гбит/с), ограничение скорости может применяться выше — в RADIUS-профиле сессии на узле <b>BNG/BRAS</b> или в политике <b>QoS</b> на маршрутизаторе <b>PE</b>.</p>')}
+    `],
+    ['Диагностика потерь: счётчики BIP/FEC/HEC, ont-eth и плата GIU', `
+      <!-- БЛОК 2.1: ТРИ ТОЧКИ ПРОВЕРКИ ПОТЕРЬ НА OLT -->
+      <h4>Где искать потери пакетов, если ONT не рвёт линк</h4>
+      <p>Когда ONT остаётся в статусе <code>online</code>, но у клиента «плавает» скорость, прерывается IP-телефония или растут задержки, проверка ведётся по трём уровням:</p>
+      ${OL([
+        '<b>1. Качество оптического тракта (<code>ont-line-quality</code>):</b> счётчики битовых ошибок <b>BIP</b>, коррекции <b>FEC</b> и ошибок заголовков <b>HEC</b> показывают деградацию сигнала (грязный торец коннектора, микроизгиб или перегрузка приёмника) ещё до того, как сработает авария <code>LOS</code>.',
+        '<b>2. Медный Ethernet-стык ONT ↔ Роутер клиента (<code>ont-eth</code>):</b> счётчики <code>CRC</code>, <code>Drop</code> и <code>Jabber</code> на <code>eth-port 1</code> показывают проблемы с витой парой или сетевой картой в квартире абонента.',
+        '<b>3. Плата аплинков OLT (плата <span class="term" data-term="GIU">GIU</span>):</b> если потери наблюдаются сразу у множества абонентов с разных PON-портов, проверьте состояние и загрузку аплинк-портов на плате управления/коммутации <code>GIU</code> (обычно слот <code>0/9</code> или <code>0/19</code>).'
+      ])}
+
+      <!-- БЛОК 2.2: КОМАНДЫ ПРОВЕРКИ ПО ВЕНДОРАМ -->
+      <h4>Команды проверки профилей скорости и счётчиков качества</h4>
+      ${C('Huawei MA5600T / MA5800', `
+// 1. Проверка профилей скорости (Upload — DBA, Download — Traffic Table)
+display dba-profile profile-id 10
+display service-port 180
+display traffic table ip index 12
+// 2. Проверка ошибок оптической линии (BIP, FEC, HEC) — внутри interface gpon 0/1
+config
+interface gpon 0/1
+display statistics ont-line-quality 4 15
+// 3. Проверка ошибок на медном порту ONT (eth-port 1)
+display statistics ont-eth 4 15 ont-port 1
+quit
+// 4. Проверка состояния платы аплинков GIU и её портов (например, слот 0/9)
+display board 0
+display interface giu 0/9/0`)}
+      ${C('Eltex LTP-4X / LTP-8X', `
+// 1. Просмотр назначенного DBA-профиля и кросс-коннекта на ONT
+show running-config interface ont 0/15
+show profile dba all
+// 2. Счётчики ошибок и статистики на PON-порту и ONT
+show interface ont 0/15 counters
+// 3. Загрузка и ошибки на магистральном аплинке OLT
+show interfaces utilization
+show interfaces counters front-port 0`)}
+      ${C('ZTE C300 / C320', `
+// 1. Проверка профилей полосы (T-CONT / GEM) на ONU
+show onu running config gpon-onu_1/2/4:15
+// 2. Счётчики ошибок и FEC на оптическом интерфейсе ONU
+show interface gpon-onu_1/2/4:15`)}
+    `],
+    ['Интерактивный разбор: счётчики качества линии (BIP / FEC / HEC)', `
+      <!-- БЛОК 3: ИНТЕРАКТИВНЫЙ ТЕРМИНАЛ ONT-LINE-QUALITY -->
+      <h4>Интерактивный разбор: статистика ошибок оптического тракта (норма и деградация)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-HUAWEI-MA5800 — Optical Line Quality Statistics</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">MA5800(config-if-gpon-0/1)#</span> display statistics ont-line-quality 4 15
+  <span class="term-dim">// Благоприятный исход (чистая оптика без отражений и затухания):</span>
+  Upstream BIP error packets             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-lq-bip-ok">0</span>
+  Downstream BIP error packets           : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-lq-bip-ok">0</span>
+  Upstream FEC corrected bytes           : <span class="arp-tok t-info" tabindex="0" data-tip="gp-lq-fec-ok">142</span>
+  Downstream FEC uncorrectable codewords : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-lq-fec-bad0">0</span>
+  Upstream HEC error packets             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-lq-hec-ok">0</span>
+
+  <span class="term-dim">// Неблагоприятный исход (грязный коннектор, микроизгиб или перегрузка):</span>
+  Upstream BIP error packets             : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-lq-bip-bad">18492</span>
+  Downstream FEC uncorrectable codewords : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-lq-fec-bad">614</span>
+  Upstream HEC error packets             : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-lq-hec-bad">95</span></pre>
+      </div>
+      ${GPON_HW_NOTE}
+    `]
+  ],
+  src: [
+    itu('984.3', 'механизмы контроля ошибок BIP, FEC (Reed-Solomon) и HEC в GPON'),
+    SRC.huaweiOlt('display statistics ont-line-quality, display statistics ont-eth, display dba-profile, display traffic table'),
+    ['Внутренняя база знаний компании — Диагностика скорости и качества линии GPON (DBA, BIP/FEC/HEC, GIU)', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'разделение шейперов upload/download, счётчики ошибок линии и портов ONT']
   ]
 });
 
@@ -9200,6 +9303,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei MA5600T/MA5800', 'display ont register-info {PORT} {ONT}', 'Журнал регистраций и отключений ONT (поиск периодических обрывов, внутри interface gpon {FRAME}).', 'История и качество линии', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display statistics ont-line-quality {PORT} {ONT}', 'Счётчики ошибок оптической линии (BIP, FEC, HEC, Drop, CRC) внутри interface gpon {FRAME}.', 'История и качество линии', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display board 0', 'Состояние всех плат OLT (включая платы GPON и платы аплинков GIU).', 'История и качество линии', 'huawei']
+    ['Huawei MA5600T/MA5800', 'display statistics ont-eth {PORT} {ONT} ont-port 1', 'Счётчики ошибок на 1-м медном порту ONT (CRC, Drop, Jabber) внутри interface gpon {FRAME}.', 'История и качество линии', 'huawei'],
+ ['Huawei MA5600T/MA5800', 'display interface giu 0/9/0', 'Состояние, загрузка и ошибки магистрального аплинк-порта на плате GIU.', 'История и качество линии', 'huawei']
   ];
 
   // Преобразование массивов в объекты
@@ -10311,6 +10416,49 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     },
 
     /* --- Подсказки для GPON (Huawei MA5800 и ZTE C300) --- */
+
+         'gp-lq-bip-ok': {
+      title: 'BIP error packets: 0 (Ошибок чётности нет)',
+      badge: 'Благоприятно · Оптический тракт чист', cls: 'b-ok',
+      desc: 'Bit Interleaved Parity — контроль целостности кадров на физическом уровне GPON. Нулевое значение означает передачу без битовых искажений.',
+      bad: '<b>Если счётчик растёт:</b> грязный торец коннектора, микроизгиб дропа или слишком слабый/сильный оптический сигнал.'
+    },
+    'gp-lq-fec-ok': {
+      title: 'FEC corrected bytes: 142 (Исправлено коррекцией)',
+      badge: 'Инфо · Штатная работа FEC', cls: 'b-info',
+      desc: 'Механизм упреждающей коррекции ошибок (FEC) автоматически исправляет единичные битовые искажения без потери пакетов.',
+      bad: '<b>Примечание:</b> небольшое число исправленных байт при нулевых uncorrectable codewords — норма для длинных линий.'
+    },
+    'gp-lq-fec-bad0': {
+      title: 'FEC uncorrectable codewords: 0',
+      badge: 'Благоприятно · Потерь кадров нет', cls: 'b-ok',
+      desc: 'Неисправимых блоков FEC нет — ни один кадр не был потерян из-за искажений в оптическом волокне.',
+      bad: '<b>Если значение больше 0 и растёт:</b> коррекция FEC уже не справляется, у клиента идут реальные потери пакетов.'
+    },
+    'gp-lq-hec-ok': {
+      title: 'HEC error packets: 0 (Заголовки GEM исправны)',
+      badge: 'Благоприятно · Синхронизация ОК', cls: 'b-ok',
+      desc: 'Header Error Control проверяет целостность заголовков GEM-кадров. Нулевое значение подтверждает стабильную синхронизацию.',
+      bad: '<b>Если HEC растёт:</b> сбои синхронизации на физическом уровне или шумы от соседнего rogue ONT.'
+    },
+    'gp-lq-bip-bad': {
+      title: 'Upstream BIP error packets: 18492 (Неблагоприятный исход)',
+      badge: 'Критично · Деградация восходящего канала', cls: 'b-crit',
+      desc: 'OLT фиксирует массовые битовые ошибки в потоке от ONT (1310 нм). Вызывает падение скорости upload и разрывы голосовых/TCP-сессий.',
+      bad: '<b>Решение:</b> проверить OLT Rx power, очистить торцы коннекторов на сплиттере и у абонента, проверить радиусы изгиба патч-корда.'
+    },
+    'gp-lq-fec-bad': {
+      title: 'Downstream FEC uncorrectable: 614 (Неблагоприятный исход)',
+      badge: 'Критично · Неисправимые потери на приёме', cls: 'b-crit',
+      desc: 'Ошибки в нисходящем потоке (1490 нм) превысили возможности алгоритма FEC — пакеты отбрасываются.',
+      bad: '<b>Решение:</b> проверить Rx Power на ONT (не ниже ли −27 дБм и нет ли перегрузки выше −8/−14 дБм) и выполнить выезд на линию.'
+    },
+    'gp-lq-hec-bad': {
+      title: 'Upstream HEC error packets: 95 (Неблагоприятный исход)',
+      badge: 'Предупреждение · Ошибки заголовков GEM', cls: 'b-warn',
+      desc: 'Повреждение заголовков кадров на входе OLT. Часто сопровождает рост BIP-ошибок при сильном затухании или отражениях (APC/UPC).',
+      bad: '<b>Решение:</b> проверить тип полировки коннекторов (должен быть только зелёный APC) и чистоту разъёмов.'
+    },
 
          'gp-af-fsp': {
       title: 'F/S/P: 0/1/4 (Порт обнаружения ONT)',
