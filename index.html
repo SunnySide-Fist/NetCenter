@@ -8783,15 +8783,35 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     }
   ];
 
-     const gponTermGroups = [
+       const gponTermGroups = [
     {
-      title: 'Оборудование и оптика GPON',
+      title: 'Архитектура и оборудование GPON',
       rows: [
-        ['OLT / ONT', 'Станционный терминал оператора / абонентский терминал.', 'Состояние O5 означает полную регистрацию ONT на порту OLT.'],
-        ['Rx Power (B+)', 'Уровень принимаемого сигнала на ONT (норма: −8 … −25 дБм).', 'Чувствительность B+ равна −27 дБм; выше −8 дБм — оптическая перегрузка.'],
-        ['LOS / Dying Gasp', 'Потеря оптического сигнала / пропадание питания ONT.', 'Dying Gasp — нет электричества у абонента; LOS — обрыв/изгиб оптики.'],
-        ['APC vs UPC', 'Угловая полировка 8° (зелёный) vs плоская (синий).', 'В GPON используется APC. Стыковка зелёного и синего коннектора портит торцы!'],
-        ['Rogue ONT', '«Шумящий» терминал, светящий вне своего таймслота.', 'Блокирует работу всех остальных ONT на этом PON-порту.']
+        ['OLT / ONT (ONU)', 'Станционный терминал оператора / абонентский терминал в квартире.', 'Состояние O5 (online) означает полную регистрацию ONT на порту OLT.'],
+        ['Сплиттер (ODN)', 'Пассивный оптический делитель без питания (обычно 1:32 или 1:64).', 'Сравнение уровней с соседями по сплиттеру сразу отделяет обрыв у клиента от аварии на магистрали.'],
+        ['Плата GIU', 'Плата аплинков и коммутации (Ethernet Uplink) на OLT Huawei.', 'Через порты GIU (например, 0/9/0) трафик всех абонентов уходит в транспортную сеть и на PE.'],
+        ['APC vs UPC', 'Угловая полировка 8° (зелёный коннектор) vs плоская (синий).', 'В GPON используется только APC (зелёный). Стыковка с синим UPC вызывает затухание и сколы торца.'],
+        ['Rogue ONT', '«Шумящий» терминал, светящий в волокно вне своего таймслота.', 'Забивает приёмник OLT и вызывает массовые обрывы у всех абонентов на этом PON-порту.']
+      ]
+    },
+    {
+      title: 'Оптический сигнал и аварии',
+      rows: [
+        ['Rx Power (Huawei vs Eltex)', 'Уровень принимаемого нисходящего сигнала (1490 нм) на ONT.', 'Норма Huawei: −8 … −29.9 дБм; норма Eltex: −14 … −27 дБм. Оптимальный запас — выше −25 дБм.'],
+        ['OLT Rx ONT Power', 'Уровень восходящего сигнала (1310 нм), принимаемого портом OLT от ONT.', 'Порог чувствительности OLT Class B+ равен −28 дБм. Если Rx ONT в норме, а OLT Rx низкий — дефект передатчика ONT.'],
+        ['LOS / LOSi', 'Loss of Signal — потеря оптического сигнала на ONT или на порту OLT.', 'Причина: обрыв дропа, сильный перегиб патч-корда в квартире или загрязнённый коннектор.'],
+        ['Dying Gasp (DGi)', 'Предсмертное сообщение ONT о пропадании напряжения 220 В.', 'Если Last down cause = dying-gasp и ONT offline — у абонента нет электричества или сгорел блок питания.'],
+        ['BIP / FEC / HEC', 'Счётчики битовых ошибок и коррекции кадров на оптической линии.', 'Рост ошибок в display statistics ont-line-quality при нормальном Rx указывает на грязный торец или отражения.']
+      ]
+    },
+    {
+      title: 'Регистрация, профили и сервис (Huawei OLT)',
+      rows: [
+        ['Autofind / Uncfg', 'Список неавторизованных ONT, обнаруженных портом OLT по оптике.', 'Если терминал виден в display ont autofind all — оптика до него целая, нужно прописать его SN в заготовку.'],
+        ['Столбцы F / S / P и VPI', 'Координаты в таблице MAC на OLT: Frame/Slot/Port и ONT-ID.', 'В выводе display mac-address vlan столбец VPI показывает точный номер ONT-ID абонента.'],
+        ['DBA Profile-ID', 'Профиль динамического выделения восходящей полосы (T-CONT).', 'Определяет скорость Upload от клиента. Если upload ниже тарифа — проверяют DBA Profile-ID.'],
+        ['Service-Port и Traffic Table', 'Привязка GEM-порта ONT к сервисному VLAN и шейперу скорости.', 'Параметр traffic table ip index в service-port задаёт входящую скорость (Download) к клиенту.'],
+        ['Схема «1 VLAN на сплиттер»', 'Общий VLAN на посёлок/дерево PON + подсеть /30 на каждого клиента.', 'Услуги прописываются на 1-й медный порт (eth-port 1) ONT; не путайте номер PON-порта OLT с портом ONT.']
       ]
     }
   ];
@@ -8923,18 +8943,39 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei'],
   ];
 
-     const gponCommands = [
-    ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} all', 'Сводное состояние всех ONT на PON-порту (поиск массовой аварии).', 'Состояние ONT и регистрация', 'huawei'],
-    ['Huawei MA5600T/MA5800', 'display ont info {PORT} {ONT}', 'Детальный статус ONT: Run state, Config/Match state и Last down cause.', 'Состояние ONT и регистрация', 'huawei'],
-    ['Huawei MA5600T/MA5800', 'display ont autofind all', 'Поиск всех неавторизованных ONT на портах OLT.', 'Состояние ONT и регистрация', 'huawei'],
-    ['Huawei MA5600T/MA5800', 'display ont optical-info {PORT} {ONT}', 'Уровни сигнала Rx/Tx на ONT и Rx на OLT (в режиме interface gpon).', 'Уровни оптического сигнала', 'huawei'],
-    ['Huawei MA5600T/MA5800', 'display ont register-info {PORT} {ONT}', 'Журнал регистраций и отключений ONT (поиск периодических обрывов).', 'История и диагностика', 'huawei'],
-    ['ZTE C300', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту (working, LOS, DyingGasp).', 'Состояние ONT и регистрация', 'zte'],
-    ['ZTE C300', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{ONT}', 'Детальная информация, SN и причина отключения ONU.', 'Состояние ONT и регистрация', 'zte'],
-    ['ZTE C300', 'show pon power attenuation gpon-onu_1/2/{PORT}:{ONT}', 'Уровни сигнала Rx/Tx и затухание линии в обе стороны.', 'Уровни оптического сигнала', 'zte'],
-    ['ZTE C300', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'Состояние ONT и регистрация', 'zte'],
-    ['Eltex LTP-4X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) ONT на OLT Eltex.', 'Состояние ONT и регистрация', 'eltex'],
-    ['Eltex LTP-4X', 'show interface ont {ONT} state', 'Детальное состояние ONT (статус, версия ПО, причина отключения, уровни).', 'Состояние ONT и регистрация', 'eltex']
+       const gponCommands = [
+    // 1. Статус ONT, регистрация и замена SN
+    ['Huawei MA5600T/MA5800', 'display ont info 0 all', 'Список всех ONT на шасси с описанием (description) и текущим статусом.', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} all', 'Сводное состояние всех ONT на одном PON-порту (проверка массовой аварии).', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} {ONT}', 'Детальный статус ONT: Control flag, Run state, DBA Profile-ID и Last down cause.', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display ont autofind all', 'Поиск неавторизованных ONT на всех портах (проверка линка при включении с монтажником).', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'ont modify {PORT} {ONT} sn {SN}', 'Замена серийного номера (SN) в заготовке канала (выполняется внутри interface gpon {FRAME}).', 'Состояние ONT и регистрация', 'huawei'],
+    ['ZTE C300 / C320', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту (working, LOS, DyingGasp).', 'Состояние ONT и регистрация', 'zte'],
+    ['ZTE C300 / C320', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{ONT}', 'Детальная информация, SN и причина отключения ONU.', 'Состояние ONT и регистрация', 'zte'],
+    ['ZTE C300 / C320', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'Состояние ONT и регистрация', 'zte'],
+    ['Eltex LTP-4X / LTP-8X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) ONT на PON-портах 0–7.', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'show interface ont {ONT} state', 'Детальный статус ONT (причина отключения, прошивка, уровни сигнала).', 'Состояние ONT и регистрация', 'eltex'],
+
+    // 2. Оптический сигнал (Rx/Tx Power)
+    ['Huawei MA5600T/MA5800', 'display ont optical-info {PORT} {ONT}', 'Уровни сигнала Rx/Tx на ONT и OLT Rx (выполняется внутри interface gpon {FRAME}).', 'Уровни оптического сигнала', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display port state {PORT}', 'Состояние оптического модуля и лазера самого PON-порта OLT (внутри interface gpon {FRAME}).', 'Уровни оптического сигнала', 'huawei'],
+    ['ZTE C300 / C320', 'show pon power attenuation gpon-onu_1/2/{PORT}:{ONT}', 'Уровни сигнала Rx/Tx и затухание линии в обе стороны.', 'Уровни оптического сигнала', 'zte'],
+    ['ZTE C300 / C320', 'show pon power olt-tx gpon-olt_1/2/{PORT}', 'Мощность передатчика PON-порта OLT (проверка при массовом LOS).', 'Уровни оптического сигнала', 'zte'],
+
+    // 3. Медные порты ONT, MAC-таблица и профили (Service-Port / DBA)
+    ['Huawei MA5600T/MA5800', 'display ont port state {PORT} {ONT} eth-port all', 'Состояние медных Ethernet-портов ONT (проверка линка на eth-port 1, внутри interface gpon {FRAME}).', 'Сервис, MAC и профили', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display mac-address vlan {VLAN}', 'Поиск MAC-адреса клиента на OLT (столбцы F/S/P — порт OLT, VPI — номер ONT-ID).', 'Сервис, MAC и профили', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display service-port {SRVP}', 'Проверка привязки VLAN, GEM-порта и шейпера download (traffic table) для потока.', 'Сервис, MAC и профили', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display dba-profile profile-id {DBA}', 'Проверка профиля исходящей скорости (upload) по номеру DBA Profile-ID.', 'Сервис, MAC и профили', 'huawei'],
+    ['ZTE C300 / C320', 'show mac gpon onu gpon-onu_1/2/{PORT}:{ONT}', 'Проверка MAC-адресов абонента, изученных за конкретной ONU.', 'Сервис, MAC и профили', 'zte'],
+    ['ZTE C300 / C320', 'show onu running config gpon-onu_1/2/{PORT}:{ONT}', 'Просмотр назначенных профилей и VLAN на ONU ZTE.', 'Сервис, MAC и профили', 'zte'],
+    ['Eltex LTP-4X / LTP-8X', 'show interfaces mac-address front-port 0', 'Проверка MAC-адресов, уходящих в магистральный аплинк front-port 0.', 'Сервис, MAC и профили', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'show interfaces vlans front-port 0', 'Список VLAN, пропущенных на магистральном аплинке OLT Eltex.', 'Сервис, MAC и профили', 'eltex'],
+
+    // 4. История отключений и диагностика качества линии
+    ['Huawei MA5600T/MA5800', 'display ont register-info {PORT} {ONT}', 'Журнал регистраций и отключений ONT (поиск периодических обрывов, внутри interface gpon {FRAME}).', 'История и качество линии', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display statistics ont-line-quality {PORT} {ONT}', 'Счётчики ошибок оптической линии (BIP, FEC, HEC, Drop, CRC) внутри interface gpon {FRAME}.', 'История и качество линии', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display board 0', 'Состояние всех плат OLT (включая платы GPON и платы аплинков GIU).', 'История и качество линии', 'huawei']
   ];
 
   // Преобразование массивов в объекты
@@ -9070,15 +9111,23 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button type="button" class="ref-vbtn" data-vfilter="zte">ZTE OLT</button>
         </div>
       </div>
-      <div class="ref-vars" title="Введите параметры из заявки — все команды ниже обновятся автоматически">
+            <div class="ref-vars" data-vars-sec="mpls" title="Введите параметры из заявки — все команды MPLS ниже обновятся автоматически">
         <label class="ref-var"><span>VRF клиента</span><input type="text" data-var="VRF" value="CUSTOMER-A"></label>
         <label class="ref-var"><span>IP назначения</span><input type="text" data-var="DST" value="198.51.100.10"></label>
         <label class="ref-var"><span>IP источника</span><input type="text" data-var="SRC" value="192.0.2.1"></label>
         <label class="ref-var"><span>Интерфейс</span><input type="text" data-var="IF" value="GigabitEthernet0/0/1"></label>
-        <label class="ref-var"><span>Порт / ONT ID</span><input type="text" data-var="PORT" value="10"></label>
+        <label class="ref-var"><span>Порт доступа</span><input type="text" data-var="PORT" value="10"></label>
         <label class="ref-var"><span>VLAN ID</span><input type="text" data-var="VLAN" value="2502"></label>
       </div>
-    </div>
+      <div class="ref-vars" data-vars-sec="gpon" hidden title="Введите параметры из заявки — все команды GPON ниже обновятся автоматически">
+        <label class="ref-var"><span>Плата (F/S)</span><input type="text" data-var="FRAME" value="0/1"></label>
+        <label class="ref-var"><span>PON-порт</span><input type="text" data-var="GPORT" value="4"></label>
+        <label class="ref-var"><span>ONT-ID</span><input type="text" data-var="ONT" value="15"></label>
+        <label class="ref-var"><span>Сервисный VLAN</span><input type="text" data-var="GVLAN" value="820"></label>
+        <label class="ref-var"><span>Serial Number (SN)</span><input type="text" data-var="SN" value="48575443A1B2C3D4"></label>
+        <label class="ref-var"><span>SRV-P / DBA ID</span><input type="text" data-var="SRVP" value="180"></label>
+      </div>
+   </div>
     <div class="mpls-copy-status" aria-live="polite" data-copy-status></div>
     <div data-command-results></div>`;
    
@@ -9087,6 +9136,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   let activeVendor = 'all';
 
   const commandGroupOrder = [
+    // Группы MPLS
     'Интерфейсы и L2',
     'MAC-таблицы, VLAN и Bridge',
     'VRF, ACL и маршрутизация',
@@ -9094,15 +9144,32 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     'BGP и MPLS L3VPN',
     'MPLS L2VPN (L2VC и VSI)',
     'Ядро и система (Huawei VRP)',
-    'Оптика (DDM), логи и система'
+    'Оптика (DDM), логи и система',
+    // Группы GPON
+    'Состояние ONT и регистрация',
+    'Уровни оптического сигнала',
+    'Сервис, MAC и профили',
+    'История и качество линии'
   ];
 
-  /* --- Подстановка параметров из полей ввода в шаблоны команд --- */
+  /* --- Подстановка параметров из активной панели (MPLS или GPON) в шаблоны команд --- */
   function applyVars(tpl, vendorKey) {
     const vars = {};
-    commandPane.querySelectorAll('[data-var]').forEach(inp => {
+    commandPane.querySelectorAll('.ref-vars:not([hidden]) [data-var]').forEach(inp => {
       vars[inp.dataset.var] = inp.value.trim() || inp.defaultValue;
     });
+
+    if (activeRefSec === 'gpon') {
+      return String(tpl)
+        .replace(/\{FRAME\}/g, vars.FRAME || '0/1')
+        .replace(/\{PORT\}/g, vars.GPORT || '4')
+        .replace(/\{ONT\}/g, vars.ONT || '15')
+        .replace(/\{VLAN\}/g, vars.GVLAN || '820')
+        .replace(/\{SN\}/g, vars.SN || '48575443A1B2C3D4')
+        .replace(/\{SRVP\}/g, vars.SRVP || '180')
+        .replace(/\{DBA\}/g, vars.SRVP || '10');
+    }
+
     const iface = (vendorKey === 'mikrotik' && /^GigabitEthernet/i.test(vars.IF)) ? 'ether1' : vars.IF;
     return String(tpl)
       .replace(/\{VRF\}/g, vars.VRF)
@@ -9110,9 +9177,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       .replace(/\{SRC\}/g, vars.SRC)
       .replace(/\{IF\}/g, iface)
       .replace(/\{PORT\}/g, vars.PORT)
-      .replace(/\{VLAN\}/g, vars.VLAN)
-      .replace(/\{FRAME\}/g, '0/1')
-      .replace(/\{ONT\}/g, vars.PORT);
+      .replace(/\{VLAN\}/g, vars.VLAN);
   }
 
   let renderedList = [];
@@ -9227,9 +9292,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       jump.dataset.refJump = isGpon ? 'mpls' : 'gpon';
     }
 
-    overlay.querySelectorAll('[data-ref-sec-switch]').forEach(b => {
-      b.classList.toggle('on', b.dataset.refSecSwitch === activeRefSec);
-    });
+     overlay.querySelectorAll('[data-vars-sec]').forEach(box => {
+   box.hidden = box.dataset.varsSec !== activeRefSec;
+ });
 
     overlay.querySelectorAll('[data-vfilter]').forEach(b => {
       const v = b.dataset.vfilter;
