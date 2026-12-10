@@ -4679,8 +4679,8 @@ D({
         '<b>Проверьте статистику ошибок и профили скорости:</b> при потерях или низкой скорости проверьте <code>display statistics ont-line-quality</code>, <code>DBA Profile-ID</code> и <code>service-port</code>.'
       ])}
 
-      <!-- БЛОК 2.2: ПРАКТИЧЕСКИЕ КОМАНДЫ HUAWEI И ELTEX -->
-      <h4>Базовые команды диагностики Huawei MA5600T / MA5800</h4>
+      <!-- БЛОК 2.2: ПРАКТИЧЕСКИЕ КОМАНДЫ ПО ВЕНДОРАМ (АВТОМАТИЧЕСКИЕ ВКЛАДКИ HUAWEI / ELTEX / ZTE) -->
+      <h4>Базовые команды диагностики по производителям</h4>
       ${C('Huawei MA5600T / MA5800', `
 // 1. Список всех ONT на шасси с описанием (description) и текущим статусом
 display ont info 0 all
@@ -4694,36 +4694,52 @@ interface gpon 0/1
 display ont port state 4 15 eth-port all
 display ont optical-info 4 15
 quit`)}
-
-      <h4>Базовые команды диагностики Eltex LTP-4X / LTP-8X</h4>
       ${C('Eltex LTP-4X / LTP-8X', `
 // 1. Список зарегистрированных (online) ONT на портах 0-7
 show interface ont 0-7 online
 // 2. Детальный статус конкретной ONT (причина отключения, прошивка, уровни)
 show interface ont 15 state
-// 3. Проверка MAC-адресов на аплинке OLT
-show interfaces mac-address front-port 0`)}
+// 3. Проверка MAC-адресов и пропущенных VLAN на аплинке OLT
+show interfaces mac-address front-port 0
+show interfaces vlans front-port 0`)}
+      ${C('ZTE C300 / C320', `
+// 1. Сводное состояние всех ONU на PON-порту
+show gpon onu state gpon-olt_1/2/1
+// 2. Детальная информация и причина отключения конкретной ONU
+show gpon onu detail-info gpon-onu_1/2/1:15
+// 3. Проверка MAC-адресов за конкретной ONU и оптических уровней
+show mac gpon onu gpon-onu_1/2/1:15
+show pon power attenuation gpon-onu_1/2/1:15`)}
 
-      <!-- БЛОК 2.3: ИНТЕРАКТИВНЫЙ РАЗБОР ВЫВОДА MAC-ТАБЛИЦЫ НА OLT HUAWEI -->
-      <h4>Интерактивный разбор: поиск ONT по MAC-таблице (столбцы F / S / P / VPI)</h4>
+      <!-- БЛОК 2.3: ПОЛНЫЙ ИНТЕРАКТИВНЫЙ РАЗБОР ВЫВОДА (ВСЕ СТОЛБЦЫ, СТАТУСЫ И НЕБЛАГОПРИЯТНЫЙ ИСХОД) -->
+      <h4>Интерактивный разбор: MAC-таблица и статус ONT (норма и сбой)</h4>
       <div class="term-box" data-no-term-link>
         <div class="term-bar">
           <span class="term-dots"><i></i><i></i><i></i></span>
           <span class="term-title">OLT-HUAWEI-MA5800 — MAC Address Table &amp; ONT Status</span>
-          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
         </div>
         <pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display mac-address vlan 820
 <span class="term-dim">SRV-P  BUNDLE  TYPE     MAC             MAC TYPE  F /S /P   VPI   VCI   VLAN</span>
 <span class="term-dim">----------------------------------------------------------------------------</span>
-  180       -  gpon     <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-cli">5489-98ab-cdef</span>  dynamic   <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-fsp">0 /1 /4</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>    -      820
-    1       -  eth      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-up">00e0-fc12-3456</span>  dynamic   0 /9 /0   -     -      820
+  <span class="arp-tok t-info" tabindex="0" data-tip="gp-srv-p">180</span>       <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-gpon">gpon</span>     <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-cli">5489-98ab-cdef</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-dyn">dynamic</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-fsp">0 /1 /4</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>    -      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-vlan">820</span>
+    1       -  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-eth">eth</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-up">00e0-fc12-3456</span>  dynamic   <span class="arp-tok t-info" tabindex="0" data-tip="gp-fsp-up">0 /9 /0</span>   -     -      820
 
+<span class="term-dim">// Благоприятный исход (рабочий терминал клиента):</span>
 <span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 15
   Control flag            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-ctrl-act">active</span>
   Run state               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-online">online</span>
-  Config state            : normal
-  Match state             : match
-  DBA Profile-ID          : <span class="arp-tok t-info" tabindex="0" data-tip="gp-dba-id">10</span></pre>
+  Config state            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-cfg-norm">normal</span>
+  Match state             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-match">match</span>
+  DBA Profile-ID          : <span class="arp-tok t-info" tabindex="0" data-tip="gp-dba-id">10</span>
+
+<span class="term-dim">// Неблагоприятный исход (терминал заблокирован или недоступен):</span>
+<span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 16
+  Control flag            : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-ctrl-deact">deactivated</span>
+  Run state               : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-hw-offline">offline</span>
+  Config state            : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-cfg-init">initial</span>
+  Match state             : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-match-mis">mismatch</span>
+  Last down cause         : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-cause-los">LOS</span></pre>
       </div>
       ${GPON_HW_NOTE}
     `]
@@ -6288,7 +6304,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (/clear counters|reset counters|clear interfaces statistics/i.test(text)) return 'reset';
     return 'show';
   }
-  const famOf = v => /cisco/i.test(v) ? 'cisco' : /huawei/i.test(v) ? 'huawei' : /zte/i.test(v) ? 'zte' : /d-?link/i.test(v) ? 'dlink' : /jun/i.test(v) ? 'juniper' : /linux/i.test(v) ? 'linux' : /windows/i.test(v) ? 'windows' : 'other';
+  const famOf = v => /cisco/i.test(v) ? 'cisco' : /huawei/i.test(v) ? 'huawei' : /zte/i.test(v) ? 'zte' : /eltex/i.test(v) ? 'eltex' : /d-?link/i.test(v) ? 'dlink' : /jun/i.test(v) ? 'juniper' : /linux/i.test(v) ? 'linux' : /windows/i.test(v) ? 'windows' : 'other';
   let prefVendor = store.get('vendor', 'cisco');
 
   function cmdBlock(platform, code, kind) {
@@ -6400,7 +6416,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         if (!vt.classList.contains('na') && ['cisco', 'huawei', 'mikrotik', 'raisecom', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(host); }
       } else {
         selectTab(vt.parentElement, vt);
-        if (['cisco', 'huawei', 'mikrotik', 'raisecom', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(vt.closest('.vgroup')); }
+        if (['cisco', 'huawei', 'mikrotik', 'raisecom', 'eltex', 'zte', 'dlink', 'juniper'].includes(fam)) { prefVendor = fam; store.set('vendor', fam); applyVendorExcept(vt.closest('.vgroup')); }
       }
       return;
     }
@@ -9998,6 +10014,120 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     },
 
     /* --- Подсказки для GPON (Huawei MA5800 и ZTE C300) --- */
+         'gp-srv-p': {
+      title: 'SRV-P: 180 (Service-Port Index)',
+      badge: 'Статическое поле · Индекс потока', cls: 'b-info',
+      desc: 'Уникальный номер сервисного потока (service-port) на OLT, который связывает GEM-порт абонентской ONT с клиентским VLAN.',
+      bad: '<b>При диагностике:</b> зная номер 180, можно проверить настройки скорости и VLAN командой display service-port 180.'
+    },
+    'gp-bundle': {
+      title: 'BUNDLE: «-» (Агрегация портов)',
+      badge: 'Статическое поле · Не используется', cls: 'b-info',
+      desc: 'Прочерк означает, что сервисный поток привязан напрямую к одиночному порту/ONT, а не к группе агрегации (service-port bundle).',
+      bad: '<b>Примечание:</b> в стандартных абонентских включениях GPON здесь всегда стоит «-».'
+    },
+    'gp-type-gpon': {
+      title: 'TYPE: gpon (Тип источника MAC)',
+      badge: 'Благоприятно · Пришёл от ONT', cls: 'b-ok',
+      desc: 'Указывает, что MAC-адрес изучен со стороны пассивной оптической сети GPON (от оборудования абонента).',
+      bad: '<b>Если строки с type gpon нет:</b> трафик от роутера клиента не доходит до OLT (проверьте eth-port ONT и service-port).'
+    },
+    'gp-mac-cli': {
+      title: 'MAC: 5489-98ab-cdef (Адрес клиента)',
+      badge: 'Благоприятно · Клиент виден на OLT', cls: 'b-ok',
+      desc: 'MAC-адрес роутера или сетевой карты абонента, пришедший через медный порт ONT.',
+      bad: '<b>Если MAC не виден:</b> проверьте линк на eth-port 1 ONT или перезагрузите роутер абонента.'
+    },
+    'gp-mac-dyn': {
+      title: 'MAC TYPE: dynamic',
+      badge: 'Статическое поле · Динамический адрес', cls: 'b-info',
+      desc: 'Адрес изучен OLT автоматически из проходящего трафика абонента (не прибит статикой).',
+      bad: '<b>Если записей dynamic несколько на одном ONT-ID:</b> за ONT включён коммутатор или несколько устройств.'
+    },
+    'gp-mac-fsp': {
+      title: 'F / S / P: 0 / 1 / 4 (Frame / Slot / Port)',
+      badge: 'Статическое поле · Координаты OLT', cls: 'b-info',
+      desc: 'Точные координаты на OLT: шасси 0, плата (слот) 1, PON-порт 4. Именно по ним открывают интерфейс interface gpon 0/1.',
+      bad: '<b>Неблагоприятный исход:</b> если MAC клиента виден на другом F/S/P — перепутана кроссировка на сплиттере.'
+    },
+    'gp-mac-vpi': {
+      title: 'VPI: 15 (Номер ONT-ID в таблице MAC)',
+      badge: 'Благоприятно · Идентификатор ONT', cls: 'b-ok',
+      desc: 'В таблице MAC-адресов Huawei OLT столбец VPI отображает именно ONT-ID абонента (15) на данном PON-порту.',
+      bad: '<b>Важно:</b> по этому числу (15) мы однозначно находим терминал для команд display ont info 0 1 4 15.'
+    },
+    'gp-mac-vlan': {
+      title: 'VLAN: 820 (Сервисный VLAN)',
+      badge: 'Благоприятно · Совпадает с услугой', cls: 'b-ok',
+      desc: 'Номер VLAN, в котором трафик клиента передаётся от OLT в сторону маршрутизатора PE.',
+      bad: '<b>Если номер VLAN неверный:</b> клиент не получит IP по DHCP и не появится в ARP на шлюзе PE.'
+    },
+    'gp-type-eth': {
+      title: 'TYPE: eth (Аплинк-порт OLT)',
+      badge: 'Инфо · Встречный трафик из ядра', cls: 'b-info',
+      desc: 'Обозначает, что этот MAC-адрес изучен со стороны магистрального Ethernet-аплинка OLT.',
+      bad: '<b>Если строки eth нет:</b> не настроен или не пропущен VLAN 820 на аплинк-порту платы GIU.'
+    },
+    'gp-mac-up': {
+      title: 'MAC: 00e0-fc12-3456 (Шлюз PE / Ядро)',
+      badge: 'Благоприятно · Аплинк работает', cls: 'b-ok',
+      desc: 'MAC-адрес вышестоящего маршрутизатора PE (Cisco ASR / Huawei NE40E) в данном VLAN.',
+      bad: '<b>Если MAC шлюза отсутствует:</b> нет L2-связности между OLT и маршрутизатором PE.'
+    },
+    'gp-fsp-up': {
+      title: 'F / S / P: 0 / 9 / 0 (Плата управления / GIU)',
+      badge: 'Статическое поле · Аплинк слот', cls: 'b-info',
+      desc: 'Координаты магистрального порта на плате управления/аплинков (например, слот 9, порт 0).',
+      bad: '<b>Примечание:</b> по этому порту трафик уходит с OLT в транспортную сеть.'
+    },
+    'gp-ctrl-act': {
+      title: 'Control flag: active',
+      badge: 'Благоприятно · Терминал разрешён', cls: 'b-ok',
+      desc: 'Терминал административно активирован на OLT и допущен к работе.',
+      bad: '<b>Неблагоприятный исход:</b> статус deactivated — ONT принудительно отключена (блокировка или ручное отключение).'
+    },
+    'gp-ctrl-deact': {
+      title: 'Control flag: deactivated (Неблагоприятный исход)',
+      badge: 'Критично · Терминал отключён на OLT', cls: 'b-crit',
+      desc: 'ONT административно деактивирована командой ont deactivate или биллингом. Даже при идеальной оптике регистрации не будет.',
+      bad: '<b>Решение:</b> проверить причину блокировки в заявке и при необходимости включить командой ont activate.'
+    },
+    'gp-cfg-norm': {
+      title: 'Config state: normal',
+      badge: 'Благоприятно · Конфигурация применена', cls: 'b-ok',
+      desc: 'OLT успешно передал все настройки (профили, VLAN, порты) в терминал по каналу OMCI.',
+      bad: '<b>Неблагоприятный исход:</b> initial (ONT не в сети) или failed (ошибка применения профиля).'
+    },
+    'gp-cfg-init': {
+      title: 'Config state: initial (Неблагоприятный исход)',
+      badge: 'Предупреждение · Настройки не залиты', cls: 'b-warn',
+      desc: 'Терминал находится в статусе offline, поэтому OLT не может передать ему рабочую конфигурацию.',
+      bad: '<b>Решение:</b> восстановить физический оптический линк (устранить причину из Last down cause).'
+    },
+    'gp-dba-id': {
+      title: 'DBA Profile-ID: 10 (Полоса Upload)',
+      badge: 'Инфо · Профиль восходящей скорости', cls: 'b-info',
+      desc: 'Номер профиля динамического распределения полосы (DBA), который определяет максимальную исходящую скорость от клиента в сеть.',
+      bad: '<b>При жалобе на низкий upload:</b> проверьте параметры этого профиля командой display dba-profile profile-id 10.'
+    },
+    'gp-hw-offline': {
+      title: 'Run state: offline (Неблагоприятный исход)',
+      badge: 'Критично · Терминал не в сети', cls: 'b-crit',
+      desc: 'Связь между OLT и абонентским терминалом отсутствует. Смотрите причину в строке Last down cause.',
+      bad: '<b>Алгоритм:</b> проверить соседей на порту → посмотреть Last down cause (LOS или dying-gasp).'
+    },
+    'gp-match-mis': {
+      title: 'Match state: mismatch (Неблагоприятный исход)',
+      badge: 'Критично · Профиль не подходит к ONT', cls: 'b-crit',
+      desc: 'Назначенный сервисный профиль не совпадает с реальной аппаратной конфигурацией терминала (например, в профиле 4 порта, а у ONT — 1).',
+      bad: '<b>Решение:</b> проверить модель через display ont capability и привязать подходящий srvprofile.'
+    },
+    'gp-cause-los': {
+      title: 'Last down cause: LOS (Неблагоприятный исход)',
+      badge: 'Критично · Потеря оптического сигнала', cls: 'b-crit',
+      desc: 'OLT перестал получать сигнал от ONT. Возможен обрыв дропа, отсоединение патч-корда, сильный изгиб или поломка передатчика ONT.',
+      bad: '<b>Решение:</b> если LOS только у одного абонента — проверка патч-корда/розетки и выезд; если у всех — авария на магистрали.'
+    },
     'gp-hw-online': {
       title: 'Run state: online (фаза O5)',
       badge: 'Благоприятно · ONT зарегистрирована', cls: 'b-ok',
