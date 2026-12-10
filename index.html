@@ -5474,25 +5474,104 @@ ${T(['Картина', 'Вероятная причина', 'Действие'],
   src: [itu('984.3', 'аварии и деградация сигнала'), SRC.huaweiOlt('display ont register-info'), SRC.zteOlt('detail-info')]
 });
 
+/* =========================================================================
+   ОБНОВЛЁННАЯ ТЕМА GPON №14: ПРОВЕРКА ПОСЛЕ ВОССТАНОВЛЕНИЯ СОЕДИНЕНИЯ GPON
+   Включает таблицу критериев, команды для 3 вендоров, «Точку невозврата» и генератор отчёта
+   ========================================================================= */
 D({
   id: 'gpon-verify', s: 'gpon',
   title: 'Проверка после восстановления соединения GPON',
-  sum: 'Контроль состояния ONT, уровней сигнала, сервисов и стабильности после устранения неисправности.',
-  kw: ['проверка после восстановления', 'верификация GPON', 'восстановление', 'закрытие заявки', 'контроль'],
+  sum: 'Пошаговый контроль перед закрытием заявки GPON: статус O5, уровни Rx/Tx в сравнении с соседями, порт eth-port 1, ARP на PE, сохранение конфигурации (save) и генератор отчёта.',
+  kw: ['проверка после восстановления', 'верификация GPON', 'восстановление', 'закрытие заявки', 'контроль', 'save OLT', 'точка невозврата', 'отчёт GPON'],
   ch: [
-    ['Глава 1: Порядок проверки', `
-${K([
-  'ONT online, Config/Match state в норме',
-  'Rx ONT и Rx OLT в пределах нормы, затухание сопоставимо с соседями',
-  'Сервисные потоки активны, MAC абонента изучен',
-  'WAN-подключение установлено, тест доступности и скорости выполнен',
-  'Соседние ONT порта не пострадали от работ',
-  'Нет повторных отключений за контрольный период',
-  'Заявка закрыта с указанием причины и места'
-])}
-`]
+    ['Когда инцидент GPON считается устранённым', `
+      <!-- БЛОК 1: ТАБЛИЦА КРИТЕРИЕВ ВОССТАНОВЛЕНИЯ GPON -->
+      <h4>Главное правило закрытия заявки</h4>
+      <p>Инцидент в сети GPON считается устранённым не просто по появлению статуса <code>online</code>, а только после проверки оптического запаса, состояния медного порта ONT, сквозной связности до граничного <span class="term" data-term="PE">PE</span> и сохранения конфигурации на <span class="term" data-term="OLT">OLT</span>.</p>
+      ${T(['Что проверить', 'Зачем это нужно', 'Критерий успешного результата'], [
+        ['<b>Статус регистрации (O5)</b>', 'Подтверждение авторизации ONT и заливки профилей OMCI', '<code>Run state: online</code> (<code>OK</code> на Eltex), <code>Control flag: active</code>, <code>Match state: match</code>'],
+        ['<b>Оптические уровни (Rx / Tx)</b>', 'Исключение скорого возврата аварии LOS при перепадах температуры', 'Huawei: выше <code>−25 дБм</code>; Eltex: <code>−14 … −25 дБм</code>; разница с соседями по сплиттеру не более 2–3 дБ'],
+        ['<b>Качество линии (BIP / FEC / CRC)</b>', 'Контроль чистоты торцов коннекторов и медного стыка', 'Счётчики <code>ont-line-quality</code> и <code>ont-eth</code> на <code>eth-port 1</code> не растут'],
+        ['<b>MAC на OLT и ARP на PE</b>', 'Проверка прохождения трафика от роутера клиента до шлюза', 'MAC клиента виден в <code>display mac-address vlan</code>, а на PE есть динамический <span class="term" data-term="ARP">ARP</span> (флаг <code>D</code>)'],
+        ['<b>Скорость и большие пакеты</b>', 'Проверка профилей DBA / Traffic Table и отсутствия потерь', 'Контрольный <code>ping</code> (в т. ч. 1500 байт с DF) проходит без потерь; скорость соответствует тарифу'],
+        ['<b>Сохранение конфигурации OLT</b>', 'Защита от потери привязки нового SN при перезагрузке OLT', 'Выполнено <code>save</code> (Huawei), <code>do commit</code> (Eltex) или <code>write</code> (ZTE)']
+      ])}
+      ${N('warn', 'Не забывайте про соседей по ветке', '<p>Если работы проводились в оптическом шкафу, муфте или на сплиттере, обязательно проверьте сводный статус всех ONT на этом PON-порту (<code>display ont info ... all</code>) — убедитесь, что во время кроссировки не задели соседних абонентов.</p>')}
+    `],
+    ['Команды контрольной проверки по производителям', `
+      <!-- БЛОК 2: МУЛЬТИВЕНДОРНЫЕ КОМАНДЫ ВЕРИФИКАЦИИ -->
+      <h4>Снятие контрольных показателей перед закрытием тикета</h4>
+      ${C('Huawei MA5600T / MA5800', `
+// 1. Статус ONT (Run state: online, Match state: match) и соседних терминалов на порту
+display ont info 0 1 4 all
+display ont info 0 1 4 15
+// 2. Оптические уровни Rx/Tx, состояние медного порта и счётчики ошибок
+config
+interface gpon 0/1
+display ont optical-info 4 15
+display ont port state 4 15 eth-port all
+display statistics ont-line-quality 4 15
+quit
+// 3. Проверка изучения MAC-адреса клиента на OLT и сохранение конфигурации
+display mac-address vlan 820
+save`)}
+      ${C('Eltex LTP-4X / LTP-8X', `
+// 1. Проверка статуса ONT, прошивки и оптических уровней (норма −14…−27 дБм)
+show interface ont 0/15 state
+// 2. Проверка состояния медных Ethernet-портов ONT и отсутствие ошибок
+show interface ont 0/15 ports
+show interface ont 0/15 counters
+// 3. Проверка MAC-адреса клиента на аплинке и сохранение изменений
+show interfaces mac-address front-port 0
+do commit`)}
+      ${C('ZTE C300 / C320', `
+// 1. Статус ONU и всех соседей на PON-порту
+show gpon onu state gpon-olt_1/2/4
+show gpon onu detail-info gpon-onu_1/2/4:15
+// 2. Уровни сигнала Rx/Tx, затухание и MAC-адреса за ONU
+show pon power attenuation gpon-onu_1/2/4:15
+show mac gpon onu gpon-onu_1/2/4:15
+write`)}
+      ${GPON_HW_NOTE}
+    `],
+    ['Чек-лист «Точка невозврата» (перед закрытием заявки)', `
+      <!-- БЛОК 3: ТОЧКА НЕВОЗВРАТА ДЛЯ GPON -->
+      <h4>Обязательный контроль перед завершением работ</h4>
+      ${K([
+        '<b>Конфигурация OLT сохранена в память:</b> после замены серийного номера (<code>ont modify</code>) или изменения профилей выполнена команда <code>save</code> (Huawei), <code>do commit</code> (Eltex) или <code>write</code> (ZTE). Без этого при первой перезагрузке OLT вернётся старый SN и абонент снова упадёт в <code>autofind</code>.',
+        '<b>ONT в состоянии O5 (online) и параметры в норме:</b> <code>Control flag: active</code>, <code>Config state: normal</code>, <code>Match state: match</code>.',
+        '<b>Оптический бюджет имеет запас:</b> уровни <code>Rx/Tx Power</code> укладываются в норму и не отличаются от соседних ONT этого сплиттера более чем на 2–3 дБ.',
+        '<b>Сквозной трафик до PE подтверждён:</b> MAC клиента виден на OLT, на вышестоящем маршрутизаторе PE появился динамический <code>ARP</code> (флаг <code>D</code>), контрольный <code>ping</code> проходит без потерь.',
+        '<b>Соседи по сплиттеру не затронуты:</b> количество <code>online</code> терминалов на PON-порту не уменьшилось.',
+        '<b>Абонент или подрядчик подтвердил работу сервиса:</b> проверен выход в интернет / работа канала на оборудовании клиента.'
+      ])}
+    `],
+    ['Генератор финального отчёта в тикет GPON', `
+      <!-- БЛОК 4: КОНСТРУКТОР ОТЧЁТА ДЛЯ ЗАЯВКИ GPON -->
+      <h4>Конструктор итогового комментария</h4>
+      <p>Отметьте выполненные проверки и нажмите кнопку, чтобы скопировать готовый отчёт в заявку:</p>
+      <div class="ticket-gen" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:14px;margin:10px 0">
+        <ul class="chk" style="margin-bottom:12px">
+          <li><label><input type="checkbox" data-tg="ONT зарегистрирована на OLT (online / O5), Match state: match" checked><span>ONT зарегистрирована на OLT (<code>online / O5</code>), <code>Match state: match</code></span></label></li>
+          <li><label><input type="checkbox" data-tg="оптические уровни Rx/Tx в пределах нормы и соответствуют соседям по сплиттеру" checked><span>Оптические уровни <code>Rx/Tx Power</code> в пределах нормы и соответствуют соседям по сплиттеру</span></label></li>
+          <li><label><input type="checkbox" data-tg="новый серийный номер (SN) привязан к заготовке, конфигурация OLT сохранена (save)"><span>Новый серийный номер (SN) привязан к заготовке, конфигурация OLT сохранена (<code>save / commit</code>)</span></label></li>
+          <li><label><input type="checkbox" data-tg="медный порт ONT (eth-port 1) UP, счётчики ошибок BIP/FEC/CRC не растут" checked><span>Медный порт ONT (<code>eth-port 1</code>) в состоянии UP, счётчики ошибок (<code>BIP/FEC/CRC</code>) не растут</span></label></li>
+          <li><label><input type="checkbox" data-tg="MAC клиента виден на OLT, динамический ARP (флаг D) на шлюзе PE получен" checked><span>MAC клиента виден на OLT, динамический <code>ARP</code> (флаг <code>D</code>) на шлюзе PE получен</span></label></li>
+          <li><label><input type="checkbox" data-tg="контрольный ping без потерь, работа сервиса подтверждена абонентом/монтажником" checked><span>Контрольный <code>ping</code> без потерь, работа сервиса подтверждена абонентом / монтажником</span></label></li>
+        </ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn-primary" data-tg-copy style="min-height:38px;padding:0 16px;font-size:13px">Скопировать итог для заявки</button>
+          <span class="muted" data-tg-preview style="font-size:12.5px"></span>
+        </div>
+      </div>
+    `]
   ],
-  src: [itu('984.3', 'рабочее состояние O5'), SRC.huaweiOlt('display ont info / optical-info')]
+  src: [
+    itu('984.3', 'рабочее состояние O5 и контроль качества линии'),
+    SRC.huaweiOlt('display ont info, display ont optical-info, display statistics ont-line-quality, save'),
+    ['Eltex Documentation — LTP-4X / LTP-8X CLI Command Reference', 'Eltex', 'https://eltex-co.ru', 'команды show interface ont state/ports/counters, do commit'],
+    ['Внутренняя база знаний компании — Регламент закрытия заявок GPON', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'контроль уровней сигнала, проверка соседей на сплиттере и сохранение конфигурации OLT']
+  ]
 });
 
 D({
