@@ -5128,6 +5128,101 @@ ${T(['Проблема', 'Признак', 'Решение'], [
   src: [itu('988', 'OMCI-конфигурация ONT'), SRC.huaweiOlt('service-port, display ont wan-info'), SRC.zteOlt('pon-onu-mng, show onu running config'), SRC.bbf('модели VLAN в сетях доступа (TR-101, TR-156)')]
 });
 
+   /* =========================================================================
+   НОВАЯ ТЕМА GPON №4: ОБОРУДОВАНИЕ ELTEX (OLT LTP-4X/8X И ONT NTU)
+   ========================================================================= */
+D({
+  id: 'gpon-eltex', s: 'gpon',
+  title: 'GPON Eltex (LTP-4X / LTP-8X и ONT NTU): архитектура, профили и диагностика',
+  sum: 'Особенности станционных терминалов Eltex LTP и абонентских ONT NTU, пороги оптического сигнала (−14…−27 дБм), структура профилей и интерактивный разбор вывода CLI.',
+  kw: ['Eltex', 'LTP-4X', 'LTP-8X', 'LTP-16NT', 'NTU', 'NTU-1', 'NTU-RG', 'show interface ont', 'front-port', 'cross-connect', 'GPON Eltex', 'Eltex Soft', 'оптический уровень Eltex'],
+  ch: [
+    ['Теория: архитектура Eltex OLT и особенности ONT NTU', `
+      <!-- БЛОК 1.1: ОСОБЕННОСТИ ПЛАТФОРМЫ ELTEX -->
+      <h4>Чем Eltex OLT отличается от Huawei и ZTE</h4>
+      <p>Станционные терминалы <span class="term" data-term="Eltex">Eltex</span> (линейка <span class="term" data-term="LTP-4X">LTP-4X</span>, LTP-8X, LTP-16NT) и абонентские терминалы серии <b>NTU</b> (NTU-1, NTU-RG-1402G и др.) имеют собственную логику адресации и профилирования:</p>
+      ${UL([
+        '<b>Сквозная или портовая нумерация ONT:</b> на LTP-4X/8X каждая ONT привязывается к конкретному PON-порту (<code>interface ont 0/1</code> — порт 0, ONT-ID 1) и получает уникальный <code>ELTX...</code> серийный номер.',
+        '<b>Магистральные аплинки (<span class="term" data-term="front-port">front-port</span>):</b> порты в сторону транспортной сети называются <code>front-port 0</code>, <code>front-port 1</code> (или <code>port-channel</code> при агрегации).',
+        '<b>Четыре базовых профиля услуги:</b> для работы сервиса на ONT назначаются профиль скорости (<code>dba</code>), профиль коммутации VLAN (<code>cross-connect</code>), профиль портов (<code>ports</code>) и профиль управления (<code>management</code>).'
+      ])}
+
+      <!-- БЛОК 1.2: СПЕЦИФИЧЕСКИЕ ПОРОГИ ОПТИЧЕСКОГО СИГНАЛА ELTEX -->
+      <h4>Нормы оптического сигнала для абонентских ONT Eltex</h4>
+      ${T(['Параметр сигнала', 'Норма для Eltex ONT (серия NTU)', 'Сравнение с Huawei ONT', 'Что делать при отклонении'], [
+        ['<b>Rx Power (нисходящий, 1490 нм)</b>', '<b>−14 … −27 дБм</b><br>(оптимально −16 … −24 дБм)', 'Huawei: −8 … −29.9 дБм', 'При уровне выше −14 дБм возможна перегрузка приёмника Eltex; ниже −27 дБм — обрывы и LOS.'],
+        ['<b>Tx Power (восходящий, 1310 нм)</b>', '<b>+0.5 … +5.0 дБм</b>', 'Huawei: +0.5 … +5.0 дБм', 'Если Tx в норме, а OLT Rx низкий — проверяйте сплиттер, сварки и грязные коннекторы.'],
+        ['<b>Температура модуля ONT</b>', 'До <b>+65 °C</b>', 'Аналогично', 'При перегреве лазер деградирует, растёт ток смещения (Tx Bias) и начинаются флапы.']
+      ])}
+      ${N('warn', 'Важное отличие по верхнему порогу перегрузки на Eltex', '<p>У многих абонентских терминалов <b>Eltex NTU</b> верхняя граница комфортного приёма начинается от <b>−14 дБм</b> (в отличие от −8 дБм у Huawei). Если ONT включена на короткой линии без сплиттера или через делитель 1:2 и показывает −10…−12 дБм, возможны ошибки приёма и потери пакетов.</p>')}
+    `],
+    ['Пошаговая диагностика на OLT Eltex LTP', `
+      <!-- БЛОК 2.1: АЛГОРИТМ ПРОВЕРКИ -->
+      <h4>Порядок проверки абонента на Eltex LTP-4X / LTP-8X</h4>
+      ${OL([
+        '<b>Проверьте список активных ONT и масштаб:</b> выполните <code>show interface ont 0-7 online</code> (или по нужному PON-порту <code>show interface ont 0 online</code>), чтобы увидеть, работают ли соседние терминалы.',
+        '<b>Проверьте статус и причину отключения ONT:</b> выполните <code>show interface ont 0/15 state</code> (или <code>show interface ont 15 state</code>) — посмотрите <code>State</code> (должен быть <code>OK</code>), <code>Last down cause</code> и оптические уровни.',
+        '<b>Проверьте неавторизованные терминалы (при замене ONT):</b> выполните <code>show interface ont 0-7 unactivated</code> — если новый терминал подключён к оптике, здесь появится его серийный номер вида <code>ELTX...</code>.',
+        '<b>Проверьте медные порты ONT и профили:</b> посмотрите конфигурацию терминала <code>show running-config interface ont 0/15</code> и состояние Ethernet-портов <code>show interface ont 0/15 ports</code>.',
+        '<b>Проверьте прохождение MAC и VLAN на аплинке:</b> выполните <code>show interfaces mac-address front-port 0</code> и <code>show interfaces vlans front-port 0</code>.'
+      ])}
+
+      <!-- БЛОК 2.2: КОМАНДЫ CLI ELTEX LTP -->
+      <h4>Основные команды диагностики Eltex LTP-4X / LTP-8X</h4>
+      ${C('Eltex LTP-4X / LTP-8X', `
+// 1. Список зарегистрированных (online) ONT на портах 0-7
+show interface ont 0-7 online
+// 2. Список обнаруженных, но не привязанных (новых) ONT
+show interface ont 0-7 unactivated
+// 3. Детальный статус ONT: состояние, прошивка, уровни Rx/Tx, причина отключения
+show interface ont 0/15 state
+// 4. Состояние медных Ethernet-портов самой ONT (линк, скорость, дуплекс)
+show interface ont 0/15 ports
+// 5. Проверка текущей конфигурации и назначенных профилей ONT
+show running-config interface ont 0/15
+// 6. Проверка MAC-адресов и пропущенных VLAN на аплинке OLT
+show interfaces mac-address front-port 0
+show interfaces vlans front-port 0`)}
+    `],
+    ['Интерактивный разбор вывода Eltex LTP (норма и сбой)', `
+      <!-- БЛОК 3: ИНТЕРАКТИВНЫЙ ТЕРМИНАЛ ELTEX -->
+      <h4>Интерактивный разбор: статус ONT (OK vs LOS / Offline)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-ELTEX-LTP8X — ONT State Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">LTP-8X#</span> show interface ont 0/15 state
+  Serial number:          <span class="arp-tok t-info" tabindex="0" data-tip="elx-sn">ELTX6204A1B2</span>
+  Gpon-port:              <span class="arp-tok t-info" tabindex="0" data-tip="elx-port">0</span>
+  ONT ID:                 <span class="arp-tok t-info" tabindex="0" data-tip="elx-id">15</span>
+  Equipment ID:           <span class="arp-tok t-info" tabindex="0" data-tip="elx-eq">NTU-1</span>
+  Hardware version:       1v10
+  Software version:       3.28.1.45
+  State:                  <span class="arp-tok t-ok" tabindex="0" data-tip="elx-state-ok">OK</span>
+  ONT distance:           <span class="arp-tok t-info" tabindex="0" data-tip="elx-dist">1.420 km</span>
+  RSSI (OLT Rx):          <span class="arp-tok t-ok" tabindex="0" data-tip="elx-oltrx">-20.45 dBm</span>
+  ONT Rx power:           <span class="arp-tok t-ok" tabindex="0" data-tip="elx-ontrx">-19.80 dBm</span>
+  ONT Tx power:           <span class="arp-tok t-ok" tabindex="0" data-tip="elx-onttx">2.15 dBm</span>
+
+<span class="term-dim">// Неблагоприятный исход (обрыв оптики или перегрузка сигнала):</span>
+<span class="term-prompt">LTP-8X#</span> show interface ont 0/16 state
+  Serial number:          ELTX6204C9D8
+  State:                  <span class="arp-tok t-crit" tabindex="0" data-tip="elx-state-off">OFFLINE</span>
+  Last down cause:        <span class="arp-tok t-crit" tabindex="0" data-tip="elx-down-los">LOSi</span>
+  ONT Rx power:           <span class="arp-tok t-warn" tabindex="0" data-tip="elx-rx-over">-11.20 dBm</span></pre>
+      </div>
+      ${N('info', 'Перезагрузка и сброс ONT на Eltex LTP', '<p>Если ONT в состоянии <code>OK</code>, но зависла программно, её можно перезагрузить с OLT командой <code>reconfigure interface ont 0/15</code> или <code>reset interface ont 0/15</code> из привилегированного режима (предупредите абонента о кратковременном разрыве связи).</p>')}
+    `]
+  ],
+  src: [
+    itu('984.3', 'стандарт активации и управления GPON'),
+    ['Eltex Documentation — LTP-4X / LTP-8X / LTP-16NT CLI Command Reference', 'Eltex', 'https://eltex-co.ru', 'команды show interface ont state/ports/online/unactivated, front-port'],
+    ['Внутренняя база знаний компании — GPON Eltex и GPON Eltex Soft', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'пороги оптического сигнала Eltex ONT (−14…−27 дБм), диагностика и профили']
+  ]
+});
+
 D({
   id: 'gpon-flap', s: 'gpon',
   title: 'Диагностика периодических обрывов GPON',
@@ -6662,15 +6757,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       'verification',
       'mpls-faq'
     ],
-       gpon: [
-      'gpon-case',
-      'gpon-start',
-      'gpon-method',
-      'gpon-alarms',
-      'gpon-config',
-      'gpon-verify',
-      'gpon-faq'
-    ]
+        gpon: [
+   'gpon-case',
+   'gpon-start',
+   'gpon-method',
+   'gpon-eltex',
+   'gpon-alarms',
+   'gpon-config',
+   'gpon-verify',
+   'gpon-faq'
+ ]
   };
    
   const L1_SETS = {
@@ -10087,6 +10183,80 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     },
 
     /* --- Подсказки для GPON (Huawei MA5800 и ZTE C300) --- */
+
+         'elx-sn': {
+      title: 'Serial number: ELTX6204A1B2',
+      badge: 'Статическое поле · Серийный номер ONT', cls: 'b-info',
+      desc: 'Уникальный заводской идентификатор терминала Eltex (начинается с префикса ELTX). Используется для привязки терминала к порту OLT.',
+      bad: '<b>При замене ONT:</b> новый серийный номер появится в выводе show interface ont 0-7 unactivated.'
+    },
+    'elx-port': {
+      title: 'Gpon-port: 0 (Номер PON-порта OLT)',
+      badge: 'Статическое поле · Линейный порт', cls: 'b-info',
+      desc: 'Номер физического оптического порта на станции OLT Eltex, в который включено магистральное волокно сплиттера.',
+      bad: '<b>Примечание:</b> на LTP-4X порты нумеруются 0–3, на LTP-8X — 0–7.'
+    },
+    'elx-id': {
+      title: 'ONT ID: 15 (Номер терминала на порту)',
+      badge: 'Статическое поле · Идентификатор абонента', cls: 'b-info',
+      desc: 'Порядковый номер абонентского терминала на данном PON-порту (от 0 до 127).',
+      bad: '<b>Примечание:</b> используется во всех командах диагностики конкретного абонента (0/15).'
+    },
+    'elx-eq': {
+      title: 'Equipment ID: NTU-1 (Модель терминала)',
+      badge: 'Статическое поле · Аппаратная модель', cls: 'b-info',
+      desc: 'Модель абонентской ONT, переданная по протоколу OMCI (например, NTU-1 — бридж с 1 портом, NTU-RG — роутер с Wi-Fi).',
+      bad: '<b>При диагностике:</b> помогает понять, сколько медных портов у терминала и работает ли он в режиме моста или роутера.'
+    },
+    'elx-state-ok': {
+      title: 'State: OK (Рабочее состояние O5)',
+      badge: 'Благоприятно · ONT зарегистрирована', cls: 'b-ok',
+      desc: 'Терминал успешно прошёл регистрацию на OLT Eltex, профили применены, оптический канал работает.',
+      bad: '<b>Если State = OK, но интернета нет:</b> проверьте медные порты (show interface ont 0/15 ports) и MAC на front-port 0.'
+    },
+    'elx-dist': {
+      title: 'ONT distance: 1.420 km (Расстояние до абонента)',
+      badge: 'Статическое поле · Оптическая длина', cls: 'b-info',
+      desc: 'Расчётная длина оптического тракта от OLT до ONT, измеренная при ранжировании (Ranging).',
+      bad: '<b>При диагностике:</b> позволяет прикинуть ожидаемое затухание в волокне (≈0.3 дБ на 1 км).'
+    },
+    'elx-oltrx': {
+      title: 'RSSI (OLT Rx): −20.45 dBm',
+      badge: 'Благоприятно · Приём на OLT в норме', cls: 'b-ok',
+      desc: 'Уровень восходящего сигнала (1310 нм) от ONT, измеряемый приёмником OLT Eltex.',
+      bad: '<b>Если ниже −28 dBm:</b> слабый обратный сигнал — возможны потери пакетов на upload или обрывы.'
+    },
+    'elx-ontrx': {
+      title: 'ONT Rx power: −19.80 dBm (Норма Eltex)',
+      badge: 'Благоприятно · Оптимальный уровень', cls: 'b-ok',
+      desc: 'Мощность нисходящего сигнала на входе Eltex ONT. Норма для Eltex: от −14 до −27 дБм.',
+      bad: '<b>Если хуже −27 dBm или выше −14 dBm:</b> выход за рабочий диапазон приёмника Eltex NTU.'
+    },
+    'elx-onttx': {
+      title: 'ONT Tx power: +2.15 dBm',
+      badge: 'Благоприятно · Передатчик ONT в норме', cls: 'b-ok',
+      desc: 'Мощность лазерного передатчика абонентского терминала (норма +0.5 … +5.0 дБм).',
+      bad: '<b>Если ниже 0 dBm:</b> деградация лазера ONT, требуется замена терминала.'
+    },
+    'elx-state-off': {
+      title: 'State: OFFLINE (Неблагоприятный исход)',
+      badge: 'Критично · Терминал не в сети', cls: 'b-crit',
+      desc: 'ONT потеряла связь с OLT Eltex. Причина указана в строке Last down cause.',
+      bad: '<b>Решение:</b> проверить соседей на порту (show interface ont 0 online) → посмотреть Last down cause.'
+    },
+    'elx-down-los': {
+      title: 'Last down cause: LOSi (Неблагоприятный исход)',
+      badge: 'Критично · Потеря сигнала от ONT', cls: 'b-crit',
+      desc: 'OLT перестал получать оптический сигнал от данной ONT (обрыв дропа, отсоединён патч-корд или сильный изгиб).',
+      bad: '<b>Если DyingGasp:</b> у абонента отключилось электричество 220 В; <b>если LOSi:</b> проверка оптики и выезд.'
+    },
+    'elx-rx-over': {
+      title: 'ONT Rx power: −11.20 dBm (Перегрузка на Eltex)',
+      badge: 'Предупреждение · Выше порога −14 dBm', cls: 'b-warn',
+      desc: 'Для терминалов Eltex NTU уровень выше −14 dБм может вызывать перегрузку приёмника и битовые ошибки на коротких линиях.',
+      bad: '<b>Решение:</b> проверить схему сплиттеров; при необходимости согласовать установку оптического аттенюатора.'
+    },
+
          'gp-srv-p': {
       title: 'SRV-P: 180 (Service-Port Index)',
       badge: 'Статическое поле · Индекс потока', cls: 'b-info',
