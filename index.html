@@ -9020,6 +9020,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['Service-Port и Traffic Table', 'Привязка GEM-порта ONT к сервисному VLAN и шейперу скорости.', 'Параметр traffic table ip index в service-port задаёт входящую скорость (Download) к клиенту.'],
         ['Схема «1 VLAN на сплиттер»', 'Общий VLAN на посёлок/дерево PON + подсеть /30 на каждого клиента.', 'Услуги прописываются на 1-й медный порт (eth-port 1) ONT; не путайте номер PON-порта OLT с портом ONT.']
       ]
+    },
+    {
+      title: 'Оборудование Eltex и регламент замены ONT',
+      rows: [
+        ['Eltex LTP-4X / LTP-8X', 'Станционные оптические терминалы (OLT) на 4 или 8 PON-портов.', 'Адресация ONT имеет вид <PON-порт>/<ONT-ID> (например, 0/15), а аплинки называются front-port.'],
+        ['ONT серии NTU (NTU-1 / NTU-RG)', 'Абонентские терминалы Eltex с серийным номером вида ELTX...', 'Рабочий диапазон приёма Rx для Eltex NTU составляет −14 … −27 дБм (выше −14 дБм возможна перегрузка).'],
+        ['Профили Eltex (cross-connect / ports)', 'Набор шаблонов коммутации VLAN и настройки медных портов ONT.', 'Проверяются командой show running-config interface ont <порт>/<ID>.'],
+        ['Замена фейкового SN (ont modify)', 'Привязка реального серийного номера ONT к заранее созданной заготовке канала.', 'Выполняется только после того, как на ONT погас индикатор LOS и терминал появился в autofind / unactivated.'],
+        ['Порядок аргументов в ont modify', 'Синтаксис Huawei: ont modify <PON-порт_OLT> <ONT-ID> sn <SN>.', 'Не путайте номер PON-порта OLT с номером медного порта самой ONT (услуги живут на eth-port 1).']
+      ]
     }
   ];
 
@@ -9150,7 +9160,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display qos queue statistics interface {IF}', 'Статистика очередей QoS (прошедшие и отброшенные пакеты Discard) на интерфейсе.', 'Ядро и система (Huawei VRP)', 'huawei'],
   ];
 
-       const gponCommands = [
+         const gponCommands = [
     // 1. Статус ONT, регистрация и замена SN
     ['Huawei MA5600T/MA5800', 'display ont info 0 all', 'Список всех ONT на шасси с описанием (description) и текущим статусом.', 'Состояние ONT и регистрация', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} all', 'Сводное состояние всех ONT на одном PON-порту (проверка массовой аварии).', 'Состояние ONT и регистрация', 'huawei'],
@@ -9160,8 +9170,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['ZTE C300 / C320', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту (working, LOS, DyingGasp).', 'Состояние ONT и регистрация', 'zte'],
     ['ZTE C300 / C320', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{ONT}', 'Детальная информация, SN и причина отключения ONU.', 'Состояние ONT и регистрация', 'zte'],
     ['ZTE C300 / C320', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'Состояние ONT и регистрация', 'zte'],
+    ['ZTE C300 / C320', 'registration-method sn {SN}', 'Замена серийного номера (SN) внутри interface gpon-onu_1/2/{PORT}:{ONT}.', 'Состояние ONT и регистрация', 'zte'],
     ['Eltex LTP-4X / LTP-8X', 'show interface ont 0-7 online', 'Список зарегистрированных (online) ONT на PON-портах 0–7.', 'Состояние ONT и регистрация', 'eltex'],
-    ['Eltex LTP-4X / LTP-8X', 'show interface ont {ONT} state', 'Детальный статус ONT (причина отключения, прошивка, уровни сигнала).', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'show interface ont 0-7 unactivated', 'Поиск новых неактивированных ONT (вида ELTX...) при подключении с монтажником.', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'show interface ont {PORT}/{ONT} state', 'Детальный статус ONT (модель NTU, прошивка, причина отключения, уровни Rx/Tx).', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'serial {SN}', 'Привязка нового серийного номера ELTX... внутри interface ont {PORT}/{ONT} (затем do commit).', 'Состояние ONT и регистрация', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'reset interface ont {PORT}/{ONT}', 'Программная перезагрузка зависшей ONT со стороны OLT Eltex.', 'Состояние ONT и регистрация', 'eltex'],
 
     // 2. Оптический сигнал (Rx/Tx Power)
     ['Huawei MA5600T/MA5800', 'display ont optical-info {PORT} {ONT}', 'Уровни сигнала Rx/Tx на ONT и OLT Rx (выполняется внутри interface gpon {FRAME}).', 'Уровни оптического сигнала', 'huawei'],
@@ -9173,9 +9187,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei MA5600T/MA5800', 'display ont port state {PORT} {ONT} eth-port all', 'Состояние медных Ethernet-портов ONT (проверка линка на eth-port 1, внутри interface gpon {FRAME}).', 'Сервис, MAC и профили', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display mac-address vlan {VLAN}', 'Поиск MAC-адреса клиента на OLT (столбцы F/S/P — порт OLT, VPI — номер ONT-ID).', 'Сервис, MAC и профили', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display service-port {SRVP}', 'Проверка привязки VLAN, GEM-порта и шейпера download (traffic table) для потока.', 'Сервис, MAC и профили', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'display traffic table ip index {DBA}', 'Проверка параметров скорости (CIR/PIR) в профиле traffic-table.', 'Сервис, MAC и профили', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display dba-profile profile-id {DBA}', 'Проверка профиля исходящей скорости (upload) по номеру DBA Profile-ID.', 'Сервис, MAC и профили', 'huawei'],
     ['ZTE C300 / C320', 'show mac gpon onu gpon-onu_1/2/{PORT}:{ONT}', 'Проверка MAC-адресов абонента, изученных за конкретной ONU.', 'Сервис, MAC и профили', 'zte'],
     ['ZTE C300 / C320', 'show onu running config gpon-onu_1/2/{PORT}:{ONT}', 'Просмотр назначенных профилей и VLAN на ONU ZTE.', 'Сервис, MAC и профили', 'zte'],
+    ['Eltex LTP-4X / LTP-8X', 'show interface ont {PORT}/{ONT} ports', 'Состояние медных Ethernet-портов на абонентской ONT Eltex (линк, скорость, дуплекс).', 'Сервис, MAC и профили', 'eltex'],
+    ['Eltex LTP-4X / LTP-8X', 'show running-config interface ont {PORT}/{ONT}', 'Проверка профилей (dba, cross-connect, ports, management), назначенных на ONT Eltex.', 'Сервис, MAC и профили', 'eltex'],
     ['Eltex LTP-4X / LTP-8X', 'show interfaces mac-address front-port 0', 'Проверка MAC-адресов, уходящих в магистральный аплинк front-port 0.', 'Сервис, MAC и профили', 'eltex'],
     ['Eltex LTP-4X / LTP-8X', 'show interfaces vlans front-port 0', 'Список VLAN, пропущенных на магистральном аплинке OLT Eltex.', 'Сервис, MAC и профили', 'eltex'],
 
