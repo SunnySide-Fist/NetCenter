@@ -6665,7 +6665,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   const docLevel = d => (!hasLevels(d.s) ? 'all' : (L1_SETS[d.s].has(d.id) ? 'l1' : 'l2'));
 
   function topicRow(d) {
-    const tag = ['mpls-basics', 'troubleshooting-method'].includes(d.id)
+    const tag = ['mpls-basics', 'troubleshooting-method', 'gpon-start', 'gpon-method'].includes(d.id)
       ? ''
       : d.primary ? '<span class="k">Кейс</span>'
       : d.faq ? '<span class="k faq">FAQ</span>' : '';
