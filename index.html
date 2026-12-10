@@ -5223,6 +5223,116 @@ show interfaces vlans front-port 0`)}
   ]
 });
 
+   /* =========================================================================
+   НОВАЯ ТЕМА GPON №5: ПОДКЛЮЧЕНИЕ И ЗАМЕНА ONT (РАБОТА С ПОДРЯДЧИКОМ, SN, MAC)
+   ========================================================================= */
+D({
+  id: 'gpon-provisioning', s: 'gpon',
+  title: 'Подключение и замена ONT: работа с подрядчиком, SN, MAC и service-port',
+  sum: 'Регламент включения и замены ONT с выездным монтажником, замена фейкового SN через ont modify, поиск ONT по MAC (F/S/P/VPI) и проверка service-port.',
+  kw: ['замена ONT', 'пропись ONT', 'подрядчик', 'модемщик', 'ont modify', 'autofind', 'серийный номер', 'SN', 'фейковый SN', 'F S P VPI', 'service-port', 'eth-port 1', 'включение GPON'],
+  ch: [
+    ['Регламент подключения и замены ONT с подрядчиком', `
+      <!-- БЛОК 1: ПОШАГОВЫЙ АЛГОРИТМ РАБОТЫ С МОНТАЖНИКОМ НА ЛИНИИ -->
+      <h4>Как правильно включать или менять ONT на выезде</h4>
+      <p>При первичном подключении нового клиента или при замене вышедшего из строя терминала в биллинге/на OLT часто заранее создана «заготовка» с временным (фейковым) серийным номером. Чтобы привязать реальный терминал без ошибок, соблюдайте строгую последовательность:</p>
+      ${OL([
+        '<b>Шаг 1. Сначала физика и индикатор LOS:</b> попросите монтажника включить оптический патч-корд в ONT и подать питание. Дождитесь, пока на терминале <b>погаснет красный индикатор <code>LOS</code></b>. Пока горит LOS, оптического линка нет и искать терминал в <code>autofind</code> бесполезно — отправляйте монтажника проверять кроссировку на сплиттере и уровень сигнала измерителем.',
+        '<b>Шаг 2. Поиск нового SN в списке автообнаружения:</b> когда LOS погас, выполните на OLT команду <code>display ont autofind all</code> (Huawei) или <code>show gpon onu uncfg</code> (ZTE) и сверьте найденный серийный номер (SN) с номером, который диктует монтажник с наклейки ONT.',
+        '<b>Шаг 3. Замена фейкового SN на реальный (Huawei OLT):</b> зайдите в интерфейс нужной PON-платы (<code>interface gpon 0/1</code>) и обновите серийный номер в заготовке канала командой <code>ont modify &lt;PON-порт&gt; &lt;ONT-ID&gt; sn &lt;НОВЫЙ_SN&gt;</code>.',
+        '<b>Шаг 4. Контроль регистрации (O5) и оптических уровней:</b> проверьте <code>display ont info</code> (статус должен стать <code>online</code>, <code>Match state: match</code>) и снимите <code>display ont optical-info</code>.',
+        '<b>Шаг 5. Проверка линка на 1-м медном порту и MAC-адреса:</b> попросите монтажника подключить ноутбук или роутер клиента в <b>первый медный порт (<code>eth-port 1</code>)</b>, проверьте <code>display ont port state</code> и появление MAC в <code>display mac-address vlan</code>.'
+      ])}
+      ${N('crit', 'Частая ошибка при выполнении ont modify и проверке портов', '<p>В команде <code>ont modify 4 15 sn 48575443...</code> первая цифра (<code>4</code>) — это <b>номер PON-порта на плате OLT</b>, а вторая (<code>15</code>) — <b><code>ONT-ID</code></b> абонента. Медный порт самой ONT в этих командах не указывается (услуги по умолчанию прописаны на <code>eth-port 1</code>).</p>')}
+    `],
+    ['Команды прописи, замены SN и проверки service-port', `
+      <!-- БЛОК 2: ПРАКТИЧЕСКИЕ КОМАНДЫ ПО ВЕНДОРАМ -->
+      <h4>Команды при подключении и замене ONT</h4>
+      ${C('Huawei MA5600T / MA5800', `
+// 1. Найти все неавторизованные ONT на OLT (сверить F/S/P и Ont SN с монтажником)
+display ont autofind all
+// 2. Перейти в режим платы GPON (например, Frame 0, Slot 1) и заменить SN в заготовке
+config
+interface gpon 0/1
+ont modify 4 15 sn 48575443A1B2C3D4
+// 3. Проверить статус регистрации, оптические уровни и медные порты ONT
+display ont info 4 15
+display ont optical-info 4 15
+display ont port state 4 15 eth-port all
+quit
+// 4. Проверить привязку VLAN, GEM-порта и шейпера в service-port
+display service-port 180`)}
+      ${C('ZTE C300 / C320', `
+// 1. Поиск неавторизованных ONU на порту OLT
+show gpon onu uncfg gpon-olt_1/2/4
+// 2. Замена серийного номера (SN) в конфигурации существующей ONU
+configure terminal
+interface gpon-onu_1/2/4:15
+sn-bind enable sn
+registration-method sn ZTEGC1A2B3C4
+exit
+// 3. Проверка статуса и конфигурации ONU
+show gpon onu detail-info gpon-onu_1/2/4:15
+show onu running config gpon-onu_1/2/4:15`)}
+      ${C('Eltex LTP-4X / LTP-8X', `
+// 1. Список новых (неактивированных) ONT на PON-портах 0-7
+show interface ont 0-7 unactivated
+// 2. Привязка нового серийного номера к существующей ONT 0/15
+configure terminal
+interface ont 0/15
+serial ELTX6204A1B2
+do commit
+exit
+// 3. Проверка регистрации и медных портов ONT
+show interface ont 0/15 state
+show interface ont 0/15 ports`)}
+
+      <h4>Как найти ONT по MAC-адресу клиента (когда неизвестен ONT-ID)</h4>
+      <p>Если в заявке указан только <b>VLAN услуги</b> (например, общий VLAN посёлка <code>820</code>) и <b>MAC-адрес роутера клиента</b>, найти конкретную ONT можно за две команды:</p>
+      ${OL([
+        'Выполните <code>display mac-address vlan 820</code> на OLT Huawei.',
+        'Найдите строку с MAC-адресом клиента и посмотрите столбцы <b><code>F / S / P</code></b> (шасси / слот / PON-порт) и <b><code>VPI</code></b> — в таблице MAC Huawei OLT именно столбец <code>VPI</code> показывает точный номер <b><code>ONT-ID</code></b> абонента.'
+      ])}
+    `],
+    ['Интерактивный разбор: autofind и service-port на OLT Huawei', `
+      <!-- БЛОК 3: ИНТЕРАКТИВНЫЙ ТЕРМИНАЛ AUTOFIND И SERVICE-PORT -->
+      <h4>Интерактивный разбор: поиск нового терминала и проверка сервисного потока</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-HUAWEI-MA5800 — Autofind &amp; Service-Port</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display ont autofind all
+  ----------------------------------------------------------------------------
+  Number              : 1
+  F/S/P               : <span class="arp-tok t-info" tabindex="0" data-tip="gp-af-fsp">0/1/4</span>
+  Ont SN              : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-af-sn">48575443A1B2C3D4 (HWTC-A1B2C3D4)</span>
+  VendorID            : <span class="arp-tok t-info" tabindex="0" data-tip="gp-af-vend">HWTC</span>
+  Ont EquipmentID     : <span class="arp-tok t-info" tabindex="0" data-tip="gp-af-eq">HG8310M</span>
+  Ont Autofind Time   : 2026-12-10 14:02:18
+
+<span class="term-prompt">MA5800(config)#</span> display service-port 180
+  Index               : 180
+  VLAN ID             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-vlan">820</span>
+  Port type           : gpon
+  F/S/P               : 0/1/4
+  ONT ID              : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-ont">15</span>
+  GEM Port Index      : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-gem">1</span>
+  State               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-state">up</span>
+  RX / TX Traffic     : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-traf">12 / 12</span></pre>
+      </div>
+      ${GPON_HW_NOTE}
+    `]
+  ],
+  src: [
+    itu('984.3', 'обнаружение серийного номера (O3) и активация ONT'),
+    itu('988', 'управление ONT и настройка GEM-портов по OMCI'),
+    SRC.huaweiOlt('display ont autofind all, ont modify, display service-port'),
+    ['Внутренняя база знаний компании — Подключение канала GPON и работа с подрядчиком', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'регламент проверки LOS, поиск в autofind, замена SN через ont modify']
+  ]
+});
+
 D({
   id: 'gpon-flap', s: 'gpon',
   title: 'Диагностика периодических обрывов GPON',
@@ -6758,15 +6868,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       'mpls-faq'
     ],
         gpon: [
-   'gpon-case',
-   'gpon-start',
-   'gpon-method',
-   'gpon-eltex',
-   'gpon-alarms',
-   'gpon-config',
-   'gpon-verify',
-   'gpon-faq'
- ]
+      'gpon-case',
+      'gpon-start',
+      'gpon-method',
+      'gpon-alarms',
+      'gpon-config',
+      'gpon-provisioning',
+      'gpon-eltex',
+      'gpon-verify',
+      'gpon-faq'
+    ]
   };
    
   const L1_SETS = {
@@ -10183,6 +10294,61 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     },
 
     /* --- Подсказки для GPON (Huawei MA5800 и ZTE C300) --- */
+
+         'gp-af-fsp': {
+      title: 'F/S/P: 0/1/4 (Порт обнаружения ONT)',
+      badge: 'Благоприятно · Кроссировка верна', cls: 'b-ok',
+      desc: 'Показывает, на каком именно шасси (0), плате (1) и PON-порту (4) оптический сигнал от нового терминала дошёл до OLT.',
+      bad: '<b>Если F/S/P не совпадает с карточкой канала:</b> монтажник включил абонента в другой сплиттер/порт — нужна перекроссировка.'
+    },
+    'gp-af-sn': {
+      title: 'Ont SN: 48575443A1B2C3D4',
+      badge: 'Благоприятно · Готов к привязке', cls: 'b-ok',
+      desc: 'Серийный номер терминала (16 hex-символов). Первые 8 символов (48575443) — код производителя в ASCII (HWTC = Huawei).',
+      bad: '<b>Действие:</b> скопируйте этот SN и пропишите в заготовку командой ont modify 4 15 sn 48575443A1B2C3D4.'
+    },
+    'gp-af-vend': {
+      title: 'VendorID: HWTC (Производитель ONT)',
+      badge: 'Статическое поле · Код вендора', cls: 'b-info',
+      desc: 'Четырёхбуквенный код производителя терминала (HWTC — Huawei, ZTEG — ZTE, ELTX — Eltex).',
+      bad: '<b>Примечание:</b> помогает убедиться, что терминал совместим с профилями данного OLT.'
+    },
+    'gp-af-eq': {
+      title: 'Ont EquipmentID: HG8310M (Модель ONT)',
+      badge: 'Статическое поле · Модель терминала', cls: 'b-info',
+      desc: 'Модель абонентского терминала (например, HG8310M — оптический бридж с 1 медным портом).',
+      bad: '<b>При ошибке Match state mismatch:</b> сверьте модель здесь с количеством портов в назначенном srvprofile.'
+    },
+    'gp-sp-vlan': {
+      title: 'VLAN ID: 820 (Клиентский VLAN)',
+      badge: 'Благоприятно · Привязка VLAN', cls: 'b-ok',
+      desc: 'Номер VLAN, в который OLT упаковывает трафик абонента при передаче в транспортную сеть и на PE.',
+      bad: '<b>Если VLAN неверный:</b> клиент не получит IP по DHCP и не появится в ARP на шлюзе PE.'
+    },
+    'gp-sp-ont': {
+      title: 'ONT ID: 15 (Номер ONT в потоке)',
+      badge: 'Благоприятно · Привязка к терминалу', cls: 'b-ok',
+      desc: 'Подтверждает, что сервисный поток привязан именно к 15-му терминалу на порту 0/1/4.',
+      bad: '<b>Если указан чужой ONT ID:</b> трафик уходит на другой терминал этого сплиттера.'
+    },
+    'gp-sp-gem': {
+      title: 'GEM Port Index: 1',
+      badge: 'Статическое поле · Виртуальный канал', cls: 'b-info',
+      desc: 'Номер логического GEM-канала внутри GPON-тракта, через который передаётся трафик данной услуги.',
+      bad: '<b>Примечание:</b> должен совпадать с номером GEM-порта в line-profile терминала.'
+    },
+    'gp-sp-state': {
+      title: 'State: up (Статус сервисного потока)',
+      badge: 'Благоприятно · Поток активен', cls: 'b-ok',
+      desc: 'Сервисный поток поднят и готов пропускать трафик между ONT и аплинком OLT.',
+      bad: '<b>Если State: down:</b> сама ONT находится в состоянии offline или деактивирована (Control flag: deactivated).'
+    },
+    'gp-sp-traf': {
+      title: 'RX / TX Traffic: 12 / 12 (Индекс шейпера)',
+      badge: 'Инфо · Профили скорости Download/Upload', cls: 'b-info',
+      desc: 'Номера профилей traffic-table, ограничивающих скорость на сервисном порту (Download к клиенту и Upload от клиента).',
+      bad: '<b>При жалобе на низкую скорость:</b> проверьте параметры профиля командой display traffic table ip index 12.'
+    },
 
          'elx-sn': {
       title: 'Serial number: ELTX6204A1B2',
