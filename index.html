@@ -9040,7 +9040,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     #mplsReferenceOverlay .ref-vbtn:hover{color:#fff;border-color:#475569}
     #mplsReferenceOverlay .ref-vbtn.on{background:#1d4ed8;border-color:#3b82f6;color:#fff}
 
-        #mplsReferenceOverlay .ref-vars[hidden]{display:none !important}
+    #mplsReferenceOverlay .ref-vars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px dashed #263552}
+    #mplsReferenceOverlay .ref-vars[hidden]{display:none !important}
     #mplsReferenceOverlay [data-ref-sec-switch].on{background:#2563eb !important;border-color:#60a5fa !important;color:#fff !important;box-shadow:0 0 0 2px rgba(59,130,246,.35)}
     #mplsReferenceOverlay .ref-var{display:flex;flex-direction:column;gap:3px}
     #mplsReferenceOverlay .ref-var span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
