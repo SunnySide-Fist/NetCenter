@@ -5584,14 +5584,19 @@ write`)}
   ]
 });
 
+/* =========================================================================
+   ОБНОВЛЁННАЯ ТЕМА GPON №15: ВОЗМОЖНЫЕ ВОПРОСЫ ИНЖЕНЕРА (FAQ)
+   Включает режим «Антипаника» (6 карточек), вопросы сменных инженеров, подрядчиков,
+   Eltex, поиска по MAC, скорости и сохранения конфигурации OLT
+   ========================================================================= */
 D({
   id: 'gpon-faq', s: 'gpon', faq: true,
   title: 'Возможные вопросы инженера: GPON (FAQ)',
-  sum: 'Режим «Антипаника»: быстрый старт по симптомам GPON, диагностика LOS и dying-gasp, нормы оптического сигнала (Rx/Tx), регистрация ONT и ODN.',
-  kw: ['вопросы', 'FAQ', 'GPON вопросы', 'антипаника', 'почему горит LOS', 'нормальный уровень', 'APC UPC', 'dying-gasp', 'rogue ONT', 'autofind', 'OTDR'],
+  sum: 'Режим «Антипаника»: быстрый старт по симптомам GPON, реальные вопросы сменной работы (подрядчики, замена SN, порты ONT, поиск по MAC, Eltex, скорость и ошибки BIP/FEC).',
+  kw: ['вопросы', 'FAQ', 'GPON вопросы', 'антипаника', 'почему горит LOS', 'нормальный уровень', 'APC UPC', 'dying-gasp', 'rogue ONT', 'autofind', 'OTDR', 'Eltex', 'ont modify', 'F S P VPI', 'DBA', 'BIP', 'save', 'eth-port 1'],
   ch: [
     ['🚨 Срочные сценарии: Быстрый старт за 10 секунд', `
-      <p>Выберите симптом из заявки абонента, чтобы сразу получить первичные шаги и перейти к нужному ответу или инструменту:</p>
+      <p>Выберите симптом из заявки абонента или звонка монтажника, чтобы сразу получить первичные шаги и перейти к нужному ответу или инструменту:</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:12px 0">
         <div style="background:#0B1324;border:1px solid rgba(229,96,79,.45);border-left:4px solid #E5604F;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Горит/мигает красный LOS · ONT offline</div>
@@ -5613,7 +5618,7 @@ D({
 
         <div style="background:#0B1324;border:1px solid rgba(63,179,127,.45);border-left:4px solid #3FB37F;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟢 ONT online (PON горит), но интернета нет</div>
-          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Оптика и регистрация в норме. Проверьте <code>service-port</code>/VLAN, сессию PPPoE/IPoE на WAN, MAC абонента и линк на Ethernet-порту ONT.</p>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Оптика в норме. Проверьте линк на <code>eth-port 1</code>, появление MAC в <code>display mac-address vlan</code> и наличие динамического <code>ARP</code> (флаг <code>D</code>) на шлюзе PE.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             <button class="tool" type="button" data-faq-symptom="online">↓ Ответ в FAQ</button>
             <a class="tool" href="#" data-doc="gpon-config">→ Конфигурация ONT</a>
@@ -5621,35 +5626,68 @@ D({
         </div>
 
         <div style="background:#0B1324;border:1px solid rgba(67,137,245,.45);border-left:4px solid #4389F5;border-radius:10px;padding:13px">
-          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Заменили ONT · не регистрируется</div>
-          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Сигнал есть, но новый серийный номер (SN) не привязан. Проверьте список <code>display ont autofind all</code> (Huawei) или <code>show gpon onu uncfg</code> (ZTE).</p>
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Подрядчик на объекте · замена / пропись ONT</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Сначала монтажник подключает оптику и гасит <code>LOS</code> → ищем SN в <code>autofind</code> → меняем через <code>ont modify</code> → делаем <code>save</code>!</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button class="tool" type="button" data-faq-symptom="автообнаружении">↓ Ответ про SN</button>
-            <a class="tool" href="#" data-doc="gpon-roles">→ Регистрация ONT</a>
+            <button class="tool" type="button" data-faq-symptom="подрядчик">↓ Ответы по замене SN</button>
+            <a class="tool" href="#" data-doc="gpon-provisioning">→ Подключение и замена ONT</a>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(139,124,246,.45);border-left:4px solid #8B7CF6;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🟣 Низкая скорость или потери при ONT online</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Upload проверяем в <code>DBA Profile-ID</code>, Download — в <code>traffic table</code> внутри <code>service-port</code>, потери — в <code>ont-line-quality</code> (BIP/FEC).</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="скорост">↓ Ответы про скорость</button>
+            <a class="tool" href="#" data-doc="gpon-quality">→ Скорость и BIP/FEC/HEC</a>
+          </div>
+        </div>
+
+        <div style="background:#0B1324;border:1px solid rgba(45,212,191,.45);border-left:4px solid #2DD4BF;border-radius:10px;padding:13px">
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">💠 Узел на базе OLT Eltex LTP-4X / LTP-8X</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Порог приёма для Eltex NTU строже: <code>−14 … −27 дБм</code>. Новые ONT смотрим в <code>unactivated</code>, аплинки — на <code>front-port 0</code>.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="eltex">↓ Ответы про Eltex</button>
+            <a class="tool" href="#" data-doc="gpon-eltex">→ GPON Eltex</a>
           </div>
         </div>
       </div>
       ${N('info', 'Проверка уровней сигнала', '<p>Если сняли Rx/Tx Power с OLT и нужно быстро оценить запас бюджета для классов B+ / C+ — откройте <button class="tool inline-tool" type="button" data-tool="calc" data-arg="optic">Калькулятор GPON Optical Budget</button> или <button class="tool inline-tool" type="button" data-tool="console" data-arg="gpon:weak">Инженерный пульт GPON</button>.</p>')}
     `],
 
+    /* --- Группа 1: Срочно / Аварии LOS и питание --- */
     ['[Срочно/LOS] Что означает красный индикатор LOS на ONT?', '<p><b>Суть:</b> ONT не принимает нисходящий оптический сигнал достаточной мощности (ниже порога чувствительности).</p><p>Причины: обрыв дропа, отсоединённый или загрязнённый коннектор, сильный изгиб патч-корда или групповая авария. Начните с проверки соседей на порту OLT, затем — абонентской проводки.</p><p><a class="tool" href="#" data-doc="gpon-case">→ Открыть кейс: Отсутствует линк GPON</a></p>'],
     ['[Срочно/LOS] Чем отличается dying-gasp от LOS?', '<p><b>Суть:</b> <code>dying-gasp</code> — предсмертное сообщение ONT о потере электропитания; <code>LOS</code> — потеря оптического сигнала в волокне.</p><p>При <code>dying-gasp</code> проблема в розетке 220 В или блоке питания ONT у абонента; при <code>LOS</code> — обрыв, изгиб или отключение оптического кабеля.</p><p><a class="tool" href="#" data-doc="gpon-alarms">→ Аварии GPON и проверка порта OLT</a></p>'],
     ['[Срочно/LOS] Как понять, что авария групповая?', '<p><b>Суть:</b> В статус <code>offline</code> / <code>LOS</code> одновременно перешли все или большинство ONT на одном PON-порту или одном сплиттере.</p><p>Индивидуальная диагностика абонентов в этом случае не требуется — передавайте тикет в эксплуатацию ODN/OLT.</p>'],
     ['[Срочно/LOS] Что такое rogue ONT и как он проявляется?', '<p><b>Суть:</b> «Шумящий» терминал, передающий оптический сигнал в линию вне выделенного таймслота или непрерывно.</p><p>Он забивает восходящий приёмник OLT и нарушает работу всех остальных ONT на этом PON-порту. Признак — массовые хаотичные обрывы и сбои регистрации на одном порту.</p>'],
+    ['[Срочно/LOS] У клиента ONT перезагружается по расписанию или отваливается только днём/вечером — в чём дело?', '<p><b>Суть:</b> Причина почти всегда в перегреве терминала, нестабильном питании 220 В или предельном уровне сигнала (−26…−27 дБм), который «проседает» при нагреве кабеля.</p><p>Проверьте историю отключений через <code>display ont register-info &lt;порт&gt; &lt;ONT-ID&gt;</code> (Huawei) или <code>show interface ont &lt;порт/ID&gt; state</code> (Eltex) и температуру модуля.</p><p><a class="tool" href="#" data-doc="gpon-flap">→ Диагностика периодических обрывов GPON</a></p>'],
 
-    ['[Оптика/Уровни] Какой уровень Rx на ONT считается нормальным?', '<p><b>Суть:</b> Для оптики класса <b>B+</b> рабочий диапазон приёма на ONT — от <b>−8 до −27 дБм</b> (для C+ — до −30 дБм).</p><p>На практике желателен эксплуатационный запас: уровень ниже <b>−25 дБм</b> считается предупредительным (малый запас на затухание и старение волокна).</p><p><button class="tool" type="button" data-tool="calc" data-arg="optic">→ Калькулятор оптического бюджета</button></p>'],
-    ['[Оптика/Уровни] Что делать, если Rx на ONT выше −8 дБм?', '<p><b>Суть:</b> Оптическая перегрузка приёмника — избыточная мощность искажает сигнал и вызывает ошибки так же, как слабый уровень.</p><p>Проверьте схему подключения (не пропущен ли сплиттер на короткой линии) и при необходимости установите оптический аттенюатор по согласованию с эксплуатацией.</p>'],
+       /* --- Группа 2: Оптика и уровни Rx/Tx --- */
+    ['[Оптика/Уровни] Какой уровень Rx на ONT считается нормальным (Huawei vs Eltex)?', '<p><b>Суть:</b> Для <b>Huawei ONT</b> (Class B+) рабочий диапазон приёма — от <b>−8 до −27 дБм</b> (порог регистрации до −29.9 дБм), а для <b>Eltex ONT (серия NTU)</b> — от <b>−14 до −27 дБм</b>.</p><p>На практике желателен эксплуатационный запас: уровень хуже <b>−25 дБм</b> считается предупредительным (малый запас на старение волокна и перепады температур).</p><p><button class="tool" type="button" data-tool="calc" data-arg="optic">→ Калькулятор оптического бюджета</button></p>'],
+    ['[Оптика/Уровни] Что делать, если Rx на ONT выше −8 дБм (или выше −14 дБм на Eltex)?', '<p><b>Суть:</b> Оптическая перегрузка приёмника — избыточная мощность насыщает фотодиод и вызывает битовые ошибки так же, как слабый сигнал.</p><p>Проверьте схему подключения (не включён ли абонент на короткой линии без сплиттера) и при необходимости установите оптический аттенюатор по согласованию с эксплуатацией.</p>'],
     ['[Оптика/Уровни] Зачем сравнивать затухание с соседними ONT?', '<p><b>Суть:</b> Все ONT одного сплиттера используют общий магистральный путь до него.</p><p>Разница в <b>3 дБ и более</b> по сравнению с соседями указывает на дефект индивидуального участка (порт сплиттера, дроп-кабель, розетка, грязный коннектор), а одинаково плохие уровни у всех — на магистраль или OLT.</p><p><a class="tool" href="#" data-doc="gpon-power">→ Параметры сигнала и бюджет мощности</a></p>'],
-    ['[Оптика/Уровни] Почему у соседей нормальный уровень, а у абонента плохой?', '<p><b>Суть:</b> Проблема локализована строго на индивидуальном ответвлении после сплиттера.</p><p>Проверяйте порт сплиттера, целостность и радиусы изгиба дроп-кабеля, абонентскую розетку, патч-корд и чистоту торца коннектора ONT.</p>'],
+    ['[Оптика/Уровни] Rx на ONT в норме (−19 дБм), а OLT Rx от этой ONT очень слабый (−29 дБм) — почему?', '<p><b>Суть:</b> Нисходящий (1490 нм) и восходящий (1310 нм) потоки идут на разных длинах волн; деградировал лазерный передатчик самой ONT или загрязнён коннектор.</p><p>Сначала очистите торцы коннекторов на ONT и сплиттере; если OLT Rx не восстановился — требуется замена абонентской ONT.</p>'],
     ['[Оптика/Уровни] Можно ли соединять коннекторы APC и UPC?', '<p><b>Суть:</b> Категорически нет. Угловая полировка 8° (APC, зелёный) и плоская полировка (UPC, синий) физически несовместимы.</p><p>Их стыковка вызывает огромные потери сигнала, сильное обратное отражение и необратимо скалывает торцы ферул.</p><p><a class="tool" href="#" data-doc="gpon-odn">→ Оптическая линия ODN и коннекторы</a></p>'],
     ['[Оптика/Уровни] Почему нельзя делать OTDR на 1310/1550 нм на рабочей PON?', '<p><b>Суть:</b> Импульсы рефлектометра на рабочих длинах волн засвечивают приёмники OLT и ONT всех остальных абонентов на ветке.</p><p>Измерения на действующей сети GPON выполняются только на внеполосной длине волны <b>1625 / 1650 нм</b> с использованием WDM-фильтров.</p>'],
-    ['[Оптика/Уровни] Какие длины волн используются в GPON?', '<p><b>Суть:</b> <b>1490 нм</b> — нисходящий поток (OLT → ONT), <b>1310 нм</b> — восходящий поток (ONT → OLT), <b>1550 нм</b> — опциональный видеооверлей (CATV).</p>'],
 
-    ['[Регистрация/Сервис] Почему ONT виден в автообнаружении, но не работает?', '<p><b>Суть:</b> Оптическая линия исправна, но серийный номер (SN) или пароль ONT не совпадает с привязкой на OLT (обычно после замены терминала).</p><p>Требуется обновить SN/пароль в конфигурации ONT на OLT по регламенту.</p><p><a class="tool" href="#" data-doc="gpon-roles">→ Регистрация ONT и причины отказов</a></p>'],
-    ['[Регистрация/Сервис] Почему ONT online, а интернета нет?', '<p><b>Суть:</b> Физический уровень и регистрация O5 в порядке; неисправность находится на уровне сервисной конфигурации или у абонента.</p><p>Проверьте профили (line/service profile), <code>service-port</code> и VLAN, авторизацию WAN (PPPoE/DHCP), статус Ethernet-порта ONT и роутер абонента.</p><p><a class="tool" href="#" data-doc="gpon-config">→ Проверка конфигурации абонентского оборудования</a></p>'],
-    ['[Регистрация/Сервис] Влияет ли длина линии на регистрацию ONT?', '<p><b>Суть:</b> Да: превышение максимальной настроенной дальности порта OLT или дифференциальной дальности (20 км между ближайшим и дальним ONT) не позволяет завершить фазу ранжирования (O4).</p>']
+    /* --- Группа 3: Регистрация, подрядчики, MAC и сервис --- */
+    ['[Регистрация/Сервис] Подрядчик подключил новую ONT, но её серийного номера нет в display ont autofind all — что делать?', '<p><b>Суть:</b> Пока на ONT горит красный индикатор <code>LOS</code>, физического оптического линка до OLT нет — искать терминал в <code>autofind</code> или прописывать SN бесполезно.</p><p>Попросите монтажника проверить кроссировку на сплиттере и измерить уровень сигнала оптическим тестером. Только когда красный <code>LOS</code> погаснет, SN появится в <code>autofind</code> (Huawei) или <code>unactivated</code> (Eltex).</p><p><a class="tool" href="#" data-doc="gpon-provisioning">→ Регламент работы с подрядчиком и замена SN</a></p>'],
+    ['[Регистрация/Сервис] В какой медный порт ONT включать роутер/ноутбук клиента и почему в командах OLT указаны другие цифры?', '<p><b>Суть:</b> Услуги по умолчанию прописываются в <b>первый медный порт ONT (<code>eth-port 1</code>)</b>, а цифры в командах OLT (например, <code>ont modify 4 15 sn ...</code>) — это <b>номер PON-порта платы OLT (4)</b> и <b>ONT-ID (15)</b>.</p><p>Не путайте номер PON-порта OLT с номером LAN-порта самой ONT — если клиент воткнул кабель в LAN2/LAN3, линка и MAC-адреса в услуге не будет.</p>'],
+    ['[Регистрация/Сервис] В карточке услуги указан только общий VLAN посёлка (например, 820) и MAC клиента — как найти ONT?', '<p><b>Суть:</b> Выполните на OLT Huawei <code>display mac-address vlan 820</code> — столбец <code>F / S / P</code> покажет плату и PON-порт, а столбец <b><code>VPI</code></b> — точный номер <b><code>ONT-ID</code></b> абонента.</p><p>В групповой схеме «один VLAN на сплиттер + подсеть <code>/30</code> на клиента» это самый быстрый способ найти нужный терминал без перебора всех ONT на ветке.</p><p><a class="tool" href="#" data-doc="gpon-start">→ Интерактивный разбор таблицы MAC (F/S/P/VPI)</a></p>'],
+    ['[Регистрация/Сервис] Почему после замены ONT через ont modify всё заработало, а через пару дней снова слетело в autofind?', '<p><b>Суть:</b> Инженер не выполнил сохранение конфигурации OLT в энергонезависимую память (<code>save</code> на Huawei, <code>do commit</code> на Eltex, <code>write</code> на ZTE).</p><p>После плановой или аварийной перезагрузки OLT загрузил старую конфигурацию с прежним серийным номером, и новая ONT снова стала неавторизованной.</p><p><a class="tool" href="#" data-doc="gpon-verify">→ Чек-лист «Точка невозврата»</a></p>'],
+    ['[Регистрация/Сервис] ONT online, оптика в норме, но интернета нет — где искать обрыв?', '<p><b>Суть:</b> Проверяйте по цепочке: линк на <code>eth-port 1</code> ONT → появление MAC роутера клиента на OLT (<code>display mac-address vlan</code>) → наличие динамического <code>ARP</code> (флаг <code>D</code>) на шлюзе PE.</p><p>Если <code>eth-port 1</code> в состоянии down — проблема в патч-корде или роутере клиента. Если MAC на OLT есть, а на PE нет ARP <code>D</code> — проверяйте пропуск VLAN на аплинк-плате <code>GIU</code> / <code>front-port 0</code>.</p><p><a class="tool" href="#" data-doc="gpon-config">→ Проверка конфигурации абонентского оборудования</a></p>'],
+    ['[Регистрация/Сервис] На OLT в display ont info статус Match state: mismatch — что это значит?', '<p><b>Суть:</b> Назначенный сервисный профиль (<code>srvprofile</code>) не совпадает с реальной аппаратной конфигурацией ONT (например, в профиле прописано 4 Ethernet-порта, а у терминала только 1).</p><p>Проверьте реальную модель терминала командой <code>display ont capability &lt;порт&gt; &lt;ONT-ID&gt;</code> и привяжите профиль, соответствующий её характеристикам.</p><p><a class="tool" href="#" data-doc="gpon-roles">→ Регистрация ONT и причины отказов</a></p>'],
+    ['[Регистрация/Сервис] ONT online, но низкая скорость или идут потери пакетов — что проверять на OLT?', '<p><b>Суть:</b> Исходящая скорость (Upload) ограничивается в <code>DBA Profile-ID</code>, входящая (Download) — в <code>traffic table ip</code> внутри <code>service-port</code>, а потери на физике видны в счётчиках <code>BIP / FEC / HEC</code>.</p><p>Выполните <code>display statistics ont-line-quality</code> и <code>display statistics ont-eth</code> — если растут <code>BIP</code> или <code>FEC uncorrectable</code>, требуется чистка оптических разъёмов, даже если <code>LOS</code> не горит.</p><p><a class="tool" href="#" data-doc="gpon-quality">→ Диагностика скорости, DBA и счётчиков BIP/FEC/HEC</a></p>']
   ],
-  src: [itu('984.1', 'архитектура'), itu('984.2', 'оптические параметры'), itu('984.3', 'аварии и активация'), SRC.huaweiOlt('диагностика ONT'), SRC.zteOlt('диагностика ONU')]
+  src: [
+    itu('984.1', 'архитектура'),
+    itu('984.2', 'оптические параметры'),
+    itu('984.3', 'аварии, активация и контроль ошибок BIP/FEC/HEC'),
+    SRC.huaweiOlt('диагностика ONT, ont modify, display mac-address vlan, ont-line-quality, save'),
+    SRC.zteOlt('диагностика ONU'),
+    ['Eltex Documentation — LTP-4X / LTP-8X CLI Command Reference', 'Eltex', 'https://eltex-co.ru', 'пороги сигнала Eltex ONT (−14…−27 дБм), show interface ont, front-port'],
+    ['Внутренняя база знаний компании — FAQ и инструкции дежурного инженера GPON', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'работа с подрядчиком, замена SN, схема 1 VLAN на сплиттер и сохранение конфигурации']
+  ]
 });
    
 /* =================== РАЗДЕЛ 03. FTTB =================== */
@@ -7527,6 +7565,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button type="button" class="vt" data-faq-tab="los">🔴 Аварии LOS / питание</button>
           <button type="button" class="vt" data-faq-tab="optic">📡 Оптика и уровни Rx/Tx</button>
           <button type="button" class="vt" data-faq-tab="cfg">⚙️ Регистрация и сервис</button>
+          <button type="button" class="vt" data-faq-tab="eltex">💠 Eltex LTP/NTU</button>
         </div>
         <input type="search" data-faq-q placeholder="Фильтр вопросов (LOS, dying-gasp, Rx, APC, SN…)" autocomplete="off"
                style="flex:1 1 220px;min-height:34px;padding:0 10px;background:#060C1C;border:1px solid var(--line-2);border-radius:7px;font-size:13px">
@@ -7557,6 +7596,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
             else if (activeTab === 'los') tabOk = /^\[Срочно\/LOS\]/i.test(title);
             else if (activeTab === 'optic') tabOk = /^\[Оптика\/Уровни\]/i.test(title);
             else if (activeTab === 'cfg') tabOk = /^\[Регистрация\/Сервис\]/i.test(title);
+            else if (activeTab === 'eltex') tabOk = /eltex|ntu|front-port/i.test(bodyText);
           } else {
             if (activeTab === 'urgent') tabOk = idx === 0;
             else if (activeTab === 'l2l3') tabOk = /^\[(Регламент|L2\/L3|MPLS\/BGP)\]/i.test(title);
