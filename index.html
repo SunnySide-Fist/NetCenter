@@ -2187,31 +2187,22 @@ ${OL([
 ])}
 `],
     ['Глава 2: Команды', `
-<h4>Перебор размера</h4>
-${C('Cisco IOS / IOS XE', `
-// Интерактивный расширенный ping: Sweep range of sizes
-ping
-// Однострочный вариант без sweep
-ping vrf BRANCH 10.20.0.1 size 1496 df-bit repeat 3`)}
-${C('Linux', `
-for s in 1464 1468 1472; do ping -M do -s $s -c 2 -W 1 10.20.0.1 >/dev/null && echo "$((s+28)) OK" || echo "$((s+28)) FAIL"; done`)}
-<h4>MPLS LSP ping и traceroute</h4>
-${C('Cisco IOS / IOS XE', `
-ping mpls ipv4 10.255.0.2/32 sweep 1480 1520 4
-traceroute mpls ipv4 10.255.0.2/32
-// Проверка конкретного транзитного LSR: LSP до его loopback
-ping mpls ipv4 10.255.1.3/32 size 1508`)}
-${C('Huawei VRP', `
-ping lsp -c 3 -s 1500 ip 10.255.0.2 32
-tracert lsp ip 10.255.0.2 32`)}
-${R('<p>Sweep показывает границу, после которой ответы прекращаются. <code>traceroute mpls</code> на Cisco отображает MRU каждого узла; узел, после которого MRU меньше требуемого, — место ограничения. Если все MRU достаточны, а потери есть — ограничение на L2-транзите между узлами.</p>')}
-<h4>Потери на промежуточном маршрутизаторе</h4>
-${C('Cisco IOS / IOS XE', `
-show interfaces GigabitEthernet0/0/1 | include giants|errors|drops
-show mpls forwarding-table 10.255.0.2 32 detail`)}
-${C('Huawei VRP', `
-display interface GigabitEthernet0/0/1 | include CRC|Giants|Discard|drop`)}
-${N('info', 'Совет', '<p>Сбросьте счётчики, отправьте известное число больших пакетов (например, 1000 штук) и сравните прирост на каждом интерфейсе пути. Интерфейс, где прирост отбросов совпадает с числом потерянных пакетов, — место потери.</p>')}
+${C('Huawei MA5600T/MA5800', `
+display ont autofind all
+interface gpon 0/1
+display ont info 0 5
+display ont capability 0 5
+display ont version 0 5`)}
+${C('Eltex LTP-4X / LTP-8X', `
+show interface ont 0-7 unactivated
+show interface ont 0/5 state
+show running-config interface ont 0/5`)}
+${C('ZTE C300', `
+show gpon onu uncfg gpon-olt_1/2/1
+show gpon onu baseinfo gpon-olt_1/2/1
+show gpon onu detail-info gpon-onu_1/2/1:5`)}
+${R('<p>Для Huawei: Control flag — active, Run state — online, Config state — normal, Match state — match. Значение mismatch означает несоответствие профиля возможностям ONT (проверить <code>display ont capability</code>). Пошаговый регламент замены SN при работе с подрядчиком — в теме ' + L('gpon-provisioning', 'Подключение и замена ONT') + '.</p>')}
+${GPON_HW_NOTE}
 `],
     ['Глава 3: Типичные ошибки', `
 ${UL([
@@ -5033,15 +5024,19 @@ interface gpon 0/1
 display ont optical-info 0 5
 // Сравнение с соседними ONT того же порта
 display ont optical-info 0 all`)}
+${C('Eltex LTP-4X / LTP-8X', `
+show interface ont 0/5 state
+// Сравнение активных ONT на порту
+show interface ont 0 online`)}
 ${C('ZTE C300', `
 show pon power attenuation gpon-onu_1/2/1:5
 show pon power onu-rx gpon-olt_1/2/1`)}
-${N('info', 'Поддержка команд', '<p>Вариант <code>display ont optical-info 0 all</code> и аналогичные групповые запросы поддерживаются не во всех версиях ПО; при отсутствии используйте запрос по каждому ONT.</p>')}
+${N('info', 'Поддержка команд и пороги Eltex NTU', '<p>Вариант <code>display ont optical-info 0 all</code> поддерживается не во всех версиях ПО Huawei. Для абонентских ONT <b>Eltex NTU</b> рабочий диапазон приёма составляет <b>−14 … −27 дБм</b> (выше −14 дБм возможна перегрузка приёмника; подробнее — в теме ' + L('gpon-eltex', 'GPON Eltex') + ').</p>')}
 ${T(['Результат', 'Интерпретация'], [
-  ['Rx ONT от −8 до −25 дБм, стабилен', 'Норма (B+)'],
+  ['Rx ONT от −8 (−14 для Eltex) до −25 дБм', 'Норма (B+)'],
   ['Rx ONT −25 … −27 дБм', 'Запас мал; возможны ошибки при изменении температуры/ремонтах; искать лишние потери'],
   ['Rx ONT ниже −27 дБм', 'Ниже чувствительности: LOS, нестабильность'],
-  ['Rx ONT выше −8 дБм', 'Перегрузка: ошибки приёма; проверить схему, добавить аттенюатор по согласованию'],
+  ['Rx ONT выше −8 дБм (или выше −14 дБм на Eltex)', 'Перегрузка: ошибки приёма; проверить схему, добавить аттенюатор по согласованию'],
   ['Затухание ONT хуже соседей на 3 дБ и более', 'Дефект индивидуального участка']
 ])}
 ${GPON_HW_NOTE}
@@ -5069,13 +5064,17 @@ ${T(['Авария', 'Где фиксируется', 'Значение'], [
 ])}
 <p>Перечень и названия аварий определены в G.984.3; отображение в интерфейсе OLT зависит от производителя (например, «Last down cause» у Huawei, «Phase State» у ZTE).</p>
 `],
-    ['Глава 2: Проверка оптического интерфейса OLT', `
+        ['Глава 2: Проверка оптического интерфейса OLT', `
 ${C('Huawei MA5600T/MA5800', `
 interface gpon 0/1
 display port state 0
 display port info 0
 quit
 display board 0/1`)}
+${C('Eltex LTP-4X / LTP-8X', `
+show interface ont 0 online
+show interface ont 0/5 state
+show alarm`)}
 ${C('ZTE C300', `
 show pon power olt-tx gpon-olt_1/2/1
 show gpon onu state gpon-olt_1/2/1`)}
@@ -5118,12 +5117,17 @@ display ont wan-info 0/1 0 5
 interface gpon 0/1
 display ont port state 0 5 eth-port all
 display ont-learned-mac 0 5`)}
-${N('info', 'Поддержка команд', '<p><code>display ont wan-info</code> доступна для ONT, управляемых по OMCI в режиме маршрутизатора. <code>display ont-learned-mac</code> и формат фильтров <code>display service-port</code> зависят от версии ПО.</p>')}
+${C('Eltex LTP-4X / LTP-8X', `
+show running-config interface ont 0/5
+show interface ont 0/5 ports
+show interfaces mac-address front-port 0
+show interfaces vlans front-port 0`)}
 ${C('ZTE C300', `
 show running-config interface gpon-onu_1/2/1:5
 show onu running config gpon-onu_1/2/1:5
 show mac gpon onu gpon-onu_1/2/1:5`)}
-${R('<p>Сервисный поток в состоянии up, MAC абонента изучен в VLAN услуги, WAN-подключение в состоянии Connected с выданным адресом, Ethernet-порт ONT up/full-duplex.</p>')}
+${N('info', 'Поддержка команд и диагностика скорости', '<p><code>display ont wan-info</code> доступна для ONT, управляемых по OMCI в режиме маршрутизатора. Если ONT online и MAC клиента виден, но режется скорость или идут потери — перейдите к теме ' + L('gpon-quality', 'Диагностика скорости, DBA и счётчиков BIP/FEC/HEC') + '.</p>')}
+${R('<p>Сервисный поток в состоянии up, MAC абонента изучен в VLAN услуги, WAN-подключение в состоянии Connected с выданным адресом, Ethernet-порт ONT (<code>eth-port 1</code>) up/full-duplex.</p>')}
 ${GPON_HW_NOTE}
 `],
     ['Глава 3: Типичные проблемы', `
@@ -5442,11 +5446,11 @@ D({
   sum: 'Нестабильная работа ONT: история отключений, предельные уровни, температура, питание, rogue ONT, корреляция с соседями и временем суток.',
   kw: ['периодические обрывы', 'обрывы', 'отваливается', 'пропадает интернет', 'нестабильно', 'флап', 'flapping', 'rogue ONT', 'переподключение', 'история отключений', 'register-info', 'температура'],
   ch: [
-    ['Глава 1: Методика', `
+        ['Глава 1: Методика', `
 ${OL([
   '<b>История</b>: время и причины отключений (Last down cause, журнал регистраций).',
   '<b>Корреляция</b>: только этот ONT или соседи по сплиттеру/порту в те же моменты.',
-  '<b>Уровни</b>: Rx/Tx на границе нормы, колебания уровня.',
+  '<b>Уровни и ошибки</b>: Rx/Tx на границе нормы, рост счётчиков <code>BIP / FEC / HEC</code> (подробнее: ' + L('gpon-quality', 'Диагностика качества линии') + ').',
   '<b>Питание</b>: dying-gasp — нестабильное электропитание или неисправный блок питания.',
   '<b>Окружение</b>: перегрев ONT, механическое воздействие на кабель (двери, животные).',
   '<b>Порт</b>: признаки rogue ONT — массовые кратковременные отключения разных ONT порта.'
@@ -5455,7 +5459,11 @@ ${C('Huawei MA5600T/MA5800', `
 interface gpon 0/1
 display ont register-info 0 5
 display ont info 0 5
-display ont optical-info 0 5`)}
+display ont optical-info 0 5
+display statistics ont-line-quality 0 5`)}
+${C('Eltex LTP-4X / LTP-8X', `
+show interface ont 0/5 state
+show interface ont 0/5 counters`)}
 ${C('ZTE C300', `
 show gpon onu detail-info gpon-onu_1/2/1:5
 show pon power attenuation gpon-onu_1/2/1:5`)}
