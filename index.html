@@ -1735,6 +1735,23 @@ Object.assign(window.NC_TERMS, {
     simple: 'Профиль динамического выделения восходящей скорости (Upload) в GPON.',
     detail: 'Определяет гарантированную и максимальную полосу пропускания, которую OLT выделяет абонентскому терминалу ONT для передачи данных в сторону сети (1310 нм). Проверяется командой display dba-profile.'
   },
+
+  'Rogue ONT': {
+    title: 'Rogue ONT («Шумящий» абонентский терминал)',
+    simple: 'Неисправный терминал ONT, который светит лазером в волокно без очереди и мешает всем соседям.',
+    detail: 'В GPON все 64 ONT передают данные на одной длине волны 1310 нм строго по расписанию (TDMA). Если у одного терминала вышел из строя контроллер лазера и он светит непрерывно, приёмник OLT «слепнет», и связь пропадает или моргает сразу у всей ветки.'
+  },
+  'Tag-Transform': {
+    title: 'Tag-Transform (Модификация VLAN-тега в service-port)',
+    simple: 'Правило замены, добавления или удаления тега VLAN при прохождении трафика через OLT.',
+    detail: 'Задаётся при создании service-port на Huawei OLT (transparent, translate, add-double, default). Если правило настроено неверно, OLT отбрасывает кадры или отправляет их в аплинк с чужим тегом.'
+  },
+  'BNG / BRAS': {
+    title: 'BNG / BRAS — Шлюз широкополосного доступа',
+    simple: 'Операторский маршрутизатор (Cisco ASR 1000 / Huawei NE40E), который авторизует абонентов и выпускает их в интернет.',
+    detail: 'Принимает трафик с OLT по VLAN, проверяет логин/пароль (PPPoE) или порт/VLAN (IPoE), выдаёт IP-адрес и применяет списки допуска (ACL serviceok) и тарифную скорость.'
+  },
+
   'GIU': {
     title: 'Плата GIU (GPON Interface / Uplink Unit)',
     simple: 'Плата магистральных аплинк-портов (1G/10G Ethernet) на шасси OLT Huawei.',
@@ -4866,6 +4883,83 @@ D({
   ]
 });
 
+   /* =========================================================================
+   ПУНКТ А: СКВОЗНОЙ СТЫК «GPON OLT -> ТРАНСПОРТ -> PE / BRAS (L3)»
+   Разбор для юрлиц (код B / S, схема 1 VLAN + /30) и физлиц (Интернет PPPoE/IPoE)
+   ========================================================================= */
+D({
+  id: 'gpon-l3-handoff', s: 'gpon', primary: true,
+  title: 'Сквозной стык GPON OLT → Транспорт → PE / BRAS (L3): проверка IP, ARP и сессий',
+  sum: 'Что делать после проверки OLT: как перейти на граничный маршрутизатор PE / BRAS, найти стыковой IP нашей компании (флаг I) и адрес клиента (флаг D) для юрлиц (B/S) или проверить сессию и ACL для физлиц.',
+  kw: ['GPON L3', 'стык OLT PE', 'BRAS', 'BNG', 'услуга B', 'услуга S', 'PPPoE', 'IPoE', 'serviceok', 'ARP GPON', 'флаг I', 'флаг D', '1 VLAN на сплиттер', 'подсеть 30'],
+  ch: [
+    ['Как выбрать ветку проверки по коду услуги в заявке', `
+      <h4>Расшифровка кодов услуг и точка терминации L3</h4>
+      <p>Когда на OLT всё в порядке (<code>ONT online</code>, уровни Rx/Tx в норме, MAC клиента виден в <code>display mac-address vlan</code>), диагностика поднимается выше — на граничный маршрутизатор (<span class="term" data-term="PE">PE</span> или <span class="term" data-term="BNG / BRAS">BNG / BRAS</span>). Точка проверки зависит от типа услуги в карточке клиента:</p>
+      ${T(['Код / Тип услуги', 'Назначение', 'Где находится L3-шлюз', 'Что проверяем на уровне L3'], [
+        ['<b>Код B (L3VPN)</b>', 'Корпоративный IP-канал / объединение офисов', 'Граничный <span class="term" data-term="PE">PE</span> внутри клиентской <span class="term" data-term="VRF">VRF</span>', 'Сабинтерфейс с общим VLAN сплиттера, стыковой <code>/30</code>, флаг <code>I</code> (наш шлюз) и флаг <code>D</code> (IP клиента), маршруты в VRF'],
+        ['<b>Код S (L2VPN)</b>', 'Выделенный прозрачный L2-канал между точками', 'На PE шлюза <b>нет</b> (шлюз на роутере клиента)', 'Статус псевдопровода <code>display mpls l2vc</code> (<code>AC status: up</code>) и изучение MAC на противоположной стороне'],
+        ['<b>Интернет (Физлица / ИП)</b>', 'Доступ в интернет по PPPoE или IPoE (DHCP)', 'Узел <span class="term" data-term="BNG / BRAS">BNG / BRAS</span> (Cisco ASR 1000 / Huawei NE40E)', 'Наличие активной сессии абонента, выданный IP-адрес и разрешающий список <span class="term" data-term="ACL">ACL</span> (<code>serviceok</code>)']
+      ])}
+    `],
+    ['Ветка 1: Юрлица (схема «1 VLAN на сплиттер + /30 на клиента»)', `
+      <h4>Как отличить IP нашей компании от IP клиента на стыке</h4>
+      <p>При подключении корпоративных клиентов по GPON на один сплиттер выделяется общий сервисный VLAN (например, <code>VLAN 820</code>), а каждому клиенту на граничном <span class="term" data-term="PE">PE</span> назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) внутри <span class="term" data-term="VRF">VRF</span>. Сверяйте адреса по трём правилам:</p>
+      ${OL([
+        '<b>Шаг 1. Проверьте, ушёл ли MAC клиента с аплинка OLT:</b> на OLT Huawei убедитесь, что в <code>display mac-address vlan 820</code> виден MAC клиента (со стороны <code>gpon</code>) и MAC шлюза PE (со стороны платы <code>GIU / eth</code>).',
+        '<b>Шаг 2. Зайдите по авто-телнету на граничный PE и проверьте ARP в VRF:</b> строка с флагом <code>I -</code> (Huawei) — это <b>собственный IP шлюза нашей компании</b>. Строка с флагом <code>D-0</code> — это <b>стыковой IP роутера клиента</b>.',
+        '<b>Шаг 3. Проверьте маршрутизацию дополнительной LAN-подсети клиента:</b> если клиенту выделена локальная подсеть (например, <code>/24</code> или <code>/29</code>), убедитесь, что в таблице маршрутизации VRF она прописана через стыковой IP клиента.'
+      ])}
+      ${C('Huawei VRP (PE — NE40E / CX600)', `
+// 1. Проверяем IP шлюза компании на сабинтерфейсе общего VLAN сплиттера
+display ip interface Eth-Trunk1.820
+// 2. Сравниваем IP нашей компании (флаг I) и стыковой IP клиента (флаг D)
+display arp vpn-instance CUSTOMER-A
+// 3. Проверяем маршрутизацию клиентской LAN-подсети через стыковой IP
+display ip routing-table vpn-instance CUSTOMER-A
+// 4. Контрольный ping из VRF до роутера клиента (в т.ч. 1500 байт с DF)
+ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10`)}
+      ${C('Cisco IOS XE (PE — ASR 1000)', `
+// 1. Проверяем IP шлюза компании и привязку VRF
+show ip interface TenGigabitEthernet0/0/1.820
+// 2. Проверяем ARP клиента (если статус Incomplete — клиентский CE не отвечает)
+show ip arp vrf CUSTOMER-A
+// 3. Проверяем маршруты в VRF и выполняем ping 1500 байт с DF
+show ip route vrf CUSTOMER-A
+ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 5`)}
+      ${N('warn', 'Если на PE виден только наш IP (флаг I), а флага D нет', '<p>Это означает, что трафик от роутера клиента (CE) до PE не доходит. Вернитесь на шаг назад: проверьте линк на первом медном порту ONT (<code>eth-port 1</code>), правильность <code>VLAN</code> в <code>service-port</code> OLT и пропуск этого VLAN на транспортном кольце между OLT и PE.</p>')}
+    `],
+    ['Ветка 2: Физлица и Интернет (PPPoE / IPoE на BRAS / BNG)', `
+      <h4>Пошаговая проверка выхода в интернет от ONT до BRAS</h4>
+      <p>Если у абонента GPON горит индикатор PON (<code>online</code>), но сайты не открываются, проверьте цепочку авторизации и допуска на узле <span class="term" data-term="BNG / BRAS">BNG / BRAS</span>:</p>
+      ${OL([
+        '<b>Проверьте режим работы ONT (Bridge или Router):</b> если ONT работает в режиме моста (Bridge), сессию PPPoE/DHCP поднимает роутер абонента за <code>eth-port 1</code>. Если ONT работает в режиме роутера — проверьте статус WAN прямо с OLT командой <code>display ont wan-info</code>.',
+        '<b>Проверьте изучение MAC-адреса на OLT и агрегации:</b> в <code>display mac-address vlan &lt;VLAN&gt;</code> должен светиться MAC WAN-порта роутера абонента.',
+        '<b>Проверьте активную сессию абонента и ACL на BRAS (Cisco ASR / Huawei NE40E):</b> убедитесь, что сессия авторизована по RADIUS, получила белый или серый (CGNAT <code>100.64.0.0/10</code>) IP-адрес и не заблокирована списком <code>ACL</code>.'
+      ])}
+      ${C('Huawei MA5800 + NE40E (BNG)', `
+// 1. На OLT: проверка WAN-сессии (если ONT в режиме роутера) и MAC на порту
+display ont wan-info 0/1 4 15
+display mac-address vlan 1200
+// 2. На BNG Huawei NE40E: поиск активной сессии абонента по MAC или IP
+display access-user mac-address 5489-98ab-cdef
+display access-user ip-address 100.64.15.42`)}
+      ${C('Cisco ASR 1000 (BRAS / CGNAT)', `
+// 1. Проверка активной сессии PPPoE / IPoE по MAC или IP
+show subscriber session all | include 5489.98ab.cdef
+// 2. Проверка допуска IP-адреса в списке ACL (serviceok) и счётчиков matches
+show ip access-lists serviceok | include 100.64.15.42`)}
+      ${N('info', 'Отработка «Теория + Интернет» (сессия есть, пинг есть, сайты не грузятся)', '<p>Если сессия на BRAS поднята и <code>ping 8.8.8.8</code> проходит, но страницы зависают — проверьте <b>DNS</b> (открывается ли сайт по IP) и <b>MTU / TCP MSS</b> (для PPPoE максимальный MTU равен <b>1492 байта</b>, а MSS — <b>1452 байта</b>; если на роутере клиента задан MTU 1500 без MSS Clamping, крупные пакеты HTTPS будут отбрасываться).</p>')}
+    `]
+  ],
+  src: [
+    itu('984.3', 'инкапсуляция пользовательского трафика в GEM-порты GPON'),
+    SRC.bbf('архитектура широкополосного доступа TR-101 и TR-156 (OLT -> Aggregation -> BNG/BRAS)'),
+    SRC.huaweiOlt('display ont wan-info, display mac-address vlan'),
+    SRC.huaweiVrp('NE40E BNG: display access-user, display arp vpn-instance')
+  ]
+});
+
 D({
   id: 'gpon-roles', s: 'gpon',
   title: 'OLT, ONT и ONU: назначение и причины отсутствия регистрации',
@@ -5082,6 +5176,41 @@ show interface ont 0 online`)}
 ${R('<p>Модуль порта присутствует (Online), лазер включён (Normal), Tx OLT в пределах класса модуля. Если все ONT порта в LOS при нормальной работе других портов — проверить модуль OLT, патч-корд станционного кросса и магистраль.</p>')}
 ${GPON_HW_NOTE}
 `],
+         /* -- Глава 2.5 (Пункт Г.1): Алгоритм локализации Rogue ONT на 2-й линии -- */
+    ['Алгоритм поиска и отключения «шумящего» терминала (Rogue ONT)', `
+      <h4>Как проявляет себя Rogue ONT</h4>
+      <p><span class="term" data-term="Rogue ONT">Rogue ONT</span> — это терминал с неисправным оптическим передатчиком, который непрерывно светит в общее волокно на длине волны 1310 нм. Из-за этого OLT не слышит ответы остальных абонентов: на одном PON-порту одновременно «моргают» и падают в <code>LOFi / LOSi / LOAMi</code> десятки исправных ONT, а новые терминалы не могут пройти регистрацию.</p>
+      <h4>Пошаговый поиск сбойного терминала</h4>
+      ${OL([
+        '<b>Шаг 1. Подтвердите проблему на уровне PON-порта:</b> проверьте активные аварии на OLT (<code>display alarm active all</code>) — при Rogue ONT фиксируются массовые события <code>LOFi / SFi / SDi</code> сразу по множеству ONT одного порта.',
+        '<b>Шаг 2. Проверьте оптическую мощность и ток лазера на всех ONT порта:</b> снимите <code>display ont optical-info 4 all</code> (Huawei) или <code>show interface ont 0 online</code> (Eltex). У сбойного терминала часто виден аномальный <code>Tx Power</code> (ниже 0 дБм или выше +5 дБм) либо высокий ток смещения лазера (<code>Tx bias current</code>).',
+        '<b>Шаг 3. Встроенный аппаратный поиск на OLT Huawei (если поддерживается платой):</b> выполните диагностику на PON-порту для автоматического обнаружения непрерывного излучения.',
+        '<b>Шаг 4. Метод поочерёдной деактивации (если автопоиск не выявил терминал):</b> выгрузите список всех ONT порта (<code>display ont info 0 1 4 all</code>) и поочерёдно отключайте подозрительные терминалы командой <code>ont deactivate</code>. Как только сбойный ONT будет деактивирован (переведён в фазу <b>O7 Emergency Stop</b>), все остальные абоненты ветки мгновенно выйдут в <code>online</code>.'
+      ])}
+      ${C('Huawei MA5600T / MA5800', `
+// 1. Проверка активных аварий и уровней всех ONT на PON-порту 0/1/4
+display alarm active all
+config
+interface gpon 0/1
+display ont optical-info 4 all
+// 2. Включение автообнаружения Rogue ONT на порту (зависит от версии платы)
+port 4 rogue-ont-detect enable
+// 3. Принудительное отключение сбойного ONT (перевод в O7) и обратное включение
+ont deactivate 4 15
+// После проверки ветки вернуть исправный ONT в работу:
+ont activate 4 15`)}
+      ${C('Eltex LTP-4X / LTP-8X', `
+// 1. Поиск ONT с аномальным Tx power или постоянными флапами на порту 0
+show interface ont 0 online
+show interface ont 0/15 state
+// 2. Принудительная блокировка (деактивация) сбойного терминала
+configure terminal
+interface ont 0/15
+disable
+do commit`)}
+      ${N('crit', 'Правило безопасности при поиске Rogue ONT', '<p>Перед выполнением <code>ont deactivate</code> зафиксируйте список ID, которые вы отключаете. Если после отключения ONT соседи по ветке не восстановились в течение 15–20 секунд — обязательно верните терминал в работу командой <code>ont activate</code> и переходите к следующему.</p>')}
+    `],
+
     ['Глава 3: Интерпретация и действия', `
 ${T(['Картина', 'Действие'], [
   ['LOS у одного ONT', 'Индивидуальный участок: абонентская проводка, дроп'],
@@ -5377,6 +5506,33 @@ D({
         '<b>2. Медный Ethernet-стык ONT ↔ Роутер клиента (<code>ont-eth</code>):</b> счётчики <code>CRC</code>, <code>Drop</code> и <code>Jabber</code> на <code>eth-port 1</code> показывают проблемы с витой парой или сетевой картой в квартире абонента.',
         '<b>3. Плата аплинков OLT (плата <span class="term" data-term="GIU">GIU</span>):</b> если потери наблюдаются сразу у множества абонентов с разных PON-портов, проверьте состояние и загрузку аплинк-портов на плате управления/коммутации <code>GIU</code> (обычно слот <code>0/9</code> или <code>0/19</code>).'
       ])}
+
+            /* -- Блок 2.1.5 (Пункт Г.2 и Г.3): Трансляция VLAN в service-port и ошибки медного порта ont-eth -- */
+      <h4>Модификация VLAN-тегов (tag-transform) в service-port Huawei</h4>
+      <p>Если ONT в статусе <code>online</code>, оптика идеальная, но MAC-адрес клиента не доходит до PE или уходит с неверным тегом, проверьте параметр <span class="term" data-term="Tag-Transform">tag-transform</span> в <code>display service-port &lt;ID&gt;</code>:</p>
+      ${T(['Режим tag-transform', 'Как обрабатывается тег VLAN', 'Где применяется и частая ошибка'], [
+        ['<code>transparent</code>', 'Пропускает кадры от ONT прозрачно без изменения тегов', 'Применяется, когда ONT сама ставит нужный тег 802.1Q; если ONT шлёт нетегированный трафик — кадры уйдут в ядро без VLAN'],
+        ['<code>translate</code>', 'Заменяет внутренний клиентский C-VLAN на сервисный S-VLAN оператора', 'Самый частый режим для юрлиц; ошибка в номере <code>user-vlan</code> приводит к полной потере трафика'],
+        ['<code>default</code>', 'Назначает тег VLAN нетегированному трафику от ONT', 'Используется, когда роутер клиента подключён в порт ONT в режиме access (untagged)']
+      ])}
+
+      <h4>Интерактивный разбор: ошибки медного порта ONT (display statistics ont-eth)</h4>
+      <p>Если на оптической линии ошибок <code>BIP / FEC</code> нет, но у клиента падает скорость или обрывается связь, проверьте счётчики на медном порту <code>eth-port 1</code> (участок витой пары между ONT и роутером клиента):</p>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-HUAWEI-MA5800 — ONT Copper Port Statistics (ont-eth)</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">MA5800(config-if-gpon-0/1)#</span> display statistics ont-eth 4 15 ont-port 1
+  Received frames                        : 18492010
+  Sent frames                            : 24109450
+  <span class="term-dim">// Признаки неисправности витой пары или роутера клиента:</span>
+  Received CRC error frames              : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-eth-crc">482</span>
+  Received oversize frames               : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-eth-over">19</span>
+  Received pause frames                  : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-eth-pause">1420</span>
+  Discarded frames                       : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-eth-drop">95</span></pre>
+      </div>
 
       <!-- БЛОК 2.2: КОМАНДЫ ПРОВЕРКИ ПО ВЕНДОРАМ -->
       <h4>Команды проверки профилей скорости и счётчиков качества</h4>
@@ -7355,6 +7511,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       'gpon-case',
       'gpon-alarms',
       'gpon-config',
+      'gpon-l3-handoff',
       'gpon-provisioning',
       'gpon-eltex',
       'gpon-verify',
@@ -10999,6 +11156,32 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       badge: 'Предупреждение · Ошибки заголовков GEM', cls: 'b-warn',
       desc: 'Повреждение заголовков кадров на входе OLT. Часто сопровождает рост BIP-ошибок при сильном затухании или отражениях (APC/UPC).',
       bad: '<b>Решение:</b> проверить тип полировки коннекторов (должен быть только зелёный APC) и чистоту разъёмов.'
+    },
+
+         /* -- Подсказки для медного порта ONT (display statistics ont-eth) -- */
+    'gp-eth-crc': {
+      title: 'Received CRC error frames: 482 (Ошибки на витой паре)',
+      badge: 'Критично · Дефект кабеля у абонента', cls: 'b-crit',
+      desc: 'Медный порт ONT (eth-port 1) принимает битые Ethernet-кадры от роутера или ПК клиента. Оптика здесь ни при чём.',
+      bad: '<b>Решение:</b> попросить клиента переобжать или заменить медный патч-корд между ONT и роутером, либо проверить порт роутера.'
+    },
+    'gp-eth-over': {
+      title: 'Received oversize frames: 19 (Превышение MTU на медном порту)',
+      badge: 'Предупреждение · Слишком длинные кадры', cls: 'b-warn',
+      desc: 'Роутер клиента отправляет в медный порт ONT кадры больше допустимого размера (например, с лишним VLAN-тегом или jumbo-MTU).',
+      bad: '<b>Решение:</b> проверить настройки MTU и тегирования на WAN-интерфейсе роутера клиента.'
+    },
+    'gp-eth-pause': {
+      title: 'Received pause frames: 1420 (Управление потоком Flow Control)',
+      badge: 'Предупреждение · Захлёбывается роутер клиента', cls: 'b-warn',
+      desc: 'Роутер абонента не успевает обрабатывать входящий трафик и отправляет в ONT кадры PAUSE, притормаживая передачу.',
+      bad: '<b>Причина:</b> слабый роутер абонента на высоком тарифе или включённый Flow Control на сетевой карте.'
+    },
+    'gp-eth-drop': {
+      title: 'Discarded frames: 95 (Отбросы кадров на порту ONT)',
+      badge: 'Критично · Перегрузка буфера или неверный VLAN', cls: 'b-crit',
+      desc: 'Кадры отбрасываются на медном порту ONT из-за переполнения очереди (превышение тарифа) или несовпадения тега VLAN.',
+      bad: '<b>Решение:</b> сверить профиль скорости (Traffic Table) и режим tag-transform в service-port.'
     },
 
          'gp-af-fsp': {
