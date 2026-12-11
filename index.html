@@ -4674,8 +4674,44 @@ D({
         ['<b>Traffic Table IP</b>', 'Шейпер скорости на сервисном порту', 'Ограничивает <b>входящую скорость (download)</b> к клиенту. Задаётся параметром <code>traffic table ip index</code> при создании <code>service-port</code>.']
       ])}
 
-      <!-- БЛОК 1.3: КОРПОРАТИВНАЯ СХЕМА НА ПОСЁЛКИ / СПЛИТТЕРЫ -->
-      ${N('info', 'Особенности групповой схемы включения (один VLAN на сплиттер)', '<p>При подключении частного сектора или посёлков на один сплиттер/дерево PON часто выделяется <b>один общий VLAN</b> (например, <code>VLAN 820</code>), а каждому клиенту внутри него назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) на граничном маршрутизаторе PE. При этом услуги на абонентской ONT прописываются на <b>первом медном порту (<code>eth-port 1</code>)</b>, а остальные порты ONT не используются.</p>')}
+           <!-- БЛОК 1.3: КОРПОРАТИВНАЯ СХЕМА НА ПОСЁЛКИ / СПЛИТТЕРЫ И КНОПКА КАЛЬКУЛЯТОРА -->
+      ${N('info', 'Особенности групповой схемы включения (один VLAN на сплиттер)', '<p>При подключении частного сектора или посёлков на один сплиттер/дерево PON часто выделяется <b>один общий VLAN</b> (например, <code>VLAN 820</code>), а каждому клиенту внутри него назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) на граничном маршрутизаторе PE. При этом услуги на абонентской ONT прописываются на <b>первом медном порту (<code>eth-port 1</code>)</b>, а остальные порты ONT не используются.</p><p style="margin-top:8px"><button class="tool inline-tool" type="button" data-tool="calc" data-arg="ponaddr">🧮 Открыть калькулятор адресации GPON (Huawei / Eltex / ZTE)</button> <button class="tool inline-tool" type="button" data-tool="calc" data-arg="optic">📡 Калькулятор оптического бюджета</button></p>')}
+    `],
+    ['Мини-тренажёр 1-й линии: проверь себя на 3 типовых задачах GPON', `
+      /* =========================================================================
+         ИНТЕРАКТИВНЫЙ МИНИ-ТРЕНАЖЁР ДЛЯ НОВИЧКА В ТЕМЕ GPON-START
+         ========================================================================= */
+      <p>Выберите правильный вариант ответа — тренажёр сразу покажет разбор и подскажет верную команду для работы на OLT:</p>
+      <div class="gpon-quiz" style="display:grid;gap:12px;margin-top:10px">
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 1. В выводе <code>display mac-address vlan 820</code> на OLT Huawei вы нашли MAC роутера клиента: в столбце <code>F / S / P</code> указано <code>0 / 1 / 4</code>, в столбце <code>VPI</code> — <code>15</code>, а услуга включена в 1-й порт ONT. Какой у абонента <code>ONT-ID</code>?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="1|no|Неверно: 1 — это номер платы (Slot) и одновременно номер медного порта ONT. Номер ONT-ID в таблице MAC Huawei всегда отображается в столбце VPI.">ONT-ID = 1</button>
+            <button type="button" class="tool" data-gq="1|no|Неверно: 4 — это номер PON-порта на плате OLT (Port).">ONT-ID = 4</button>
+            <button type="button" class="tool" data-gq="1|ok|Верно! В таблице MAC Huawei OLT столбец VPI показывает точный ONT-ID абонента (15). Карточка открывается командой display ont info 0 1 4 15.">ONT-ID = 15 (столбец VPI)</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 2. Монтажник на выезде заменил сгоревшую ONT на новую (плата <code>0/1</code>, PON-порт <code>4</code>, <code>ONT-ID 15</code>, услуга в <code>eth-port 1</code>). На новой ONT погас красный <code>LOS</code>, её SN появился в <code>autofind</code>. Какой командой привязать новый SN?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="2|ok|Верно! Внутри interface gpon 0/1 указываются PON-порт OLT (4) и ONT-ID (15), а после привязки выполняется save.">ont modify 4 15 sn &lt;НОВЫЙ_SN&gt; (и затем save)</button>
+            <button type="button" class="tool" data-gq="2|no|Ошибка! Цифра 1 — это медный порт самой ONT, он не указывается в команде ont modify. Нужно указать PON-порт OLT (4) и ONT-ID (15).">ont modify 1 15 sn &lt;НОВЫЙ_SN&gt;</button>
+            <button type="button" class="tool" data-gq="2|no|Неверно: перезагрузка порта не обновит серийный номер в привязке OLT.">ont reset 4 15</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 3. На OLT Eltex LTP-8X вы выполнили <code>show interface ont 0/15 state</code> и увидели: <code>ONT Rx power: -11.20 dBm</code>, <code>State: OFFLINE / нестабильно</code>. В чём причина?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="3|no|Неверно: −11.20 дБм — это очень сильный сигнал (чем ближе к нулю, тем мощнее).">Сигнал слишком слабый (обрыв дропа)</button>
+            <button type="button" class="tool" data-gq="3|ok|Верно! Для терминалов Eltex NTU верхняя граница нормы приёма — −14 дБм. Уровень −11.20 дБм вызывает оптическую перегрузку приёмника (нужен аттенюатор или проверка делителя).">Перегрузка приёмника Eltex (выше порога −14 дБм)</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+      </div>
     `],
     ['Пошаговый алгоритм диагностики на OLT', `
       <!-- БЛОК 2.1: ПОСЛЕДОВАТЕЛЬНОСТЬ ПРОВЕРКИ СНИЗУ ВВЕРХ -->
@@ -4754,9 +4790,6 @@ show pon power attenuation gpon-onu_1/2/1:15`)}
             ${GPON_HW_NOTE}
     `],
     ['Теоретическая часть: стандарты ITU-T G.984, длины волн и стадии активации (O1–O7)', `
-      /* =========================================================================
-         ПЕРЕНЕСЁННЫЙ БЛОК ИЗ GPON-BASICS (СКРЫВАЕТСЯ В РЕЖИМЕ «КРАТКО»)
-         ========================================================================= */
       <h4>Основные параметры стандарта ITU-T G.984.x</h4>
       <p><span class="t">GPON</span> (Gigabit-capable Passive Optical Network) — технология оптического доступа «точка — многоточка» (ITU-T G.984.1–G.984.4). Одно волокно от порта OLT через пассивные сплиттеры обслуживает группу абонентов.</p>
       ${T(['Параметр', 'Значение', 'Примечание для диагностики'], [
@@ -4820,6 +4853,15 @@ D({
         '<b>Шаг 5. Проверьте медный порт ONT и прохождение MAC-адресов:</b> убедитесь, что линк на <code>eth-port 1</code> поднят и MAC роутера клиента виден на OLT и вышестоящем PE.'
       ])}
       ${N('warn', 'Важное правило про номера портов на Huawei OLT', '<p>В командах диагностики вида <code>display ont port state 4 15 eth-port all</code> или <code>ont deactivate 4 15</code> первая цифра (<code>4</code>) — это <b>номер PON-порта на плате OLT</b>, а вторая (<code>15</code>) — <code>ONT-ID</code> абонента. Не путайте их с номером медного Ethernet-порта самой ONT (<code>eth-port 1</code>)!</p>')}
+    `],
+         ['Массовый мониторинг ветки: как за 5 секунд отличить 220 В от обрыва магистрали', `
+      <p>Когда в системе мониторинга одновременно падают 10–64 абонента на одном OLT, дежурный инженер определяет причину за 5 секунд по сочетанию трёх признаков:</p>
+      ${T(['Картина в мониторинге и на OLT', 'Вероятная причина аварии', 'Первое действие дежурного'], [
+        ['Одновременно легли <b>все ONT на 1 PON-порту</b> (например, 32 или 64 шт.), причина <code>LOS / LOSi</code>, остальные порты платы работают', '<b>Обрыв магистрального кабеля</b> до сплиттера 1-го каскада, повреждение самого сплиттера или выход из строя SFP-модуля PON-порта', 'Проверить <code>display port state</code> на OLT и сразу эскалировать в эксплуатацию ODN (индивидуальные заявки абонентов объединить в массовую).'],
+        ['Массово ушли в <code>offline</code> терминалы в одном доме/квартале (часто на разных портах), причина у всех — <b><code>dying-gasp</code></b>', '<b>Отключение электроэнергии 220 В</b> в здании или на районе (ONT успели отправить предсмертный сигнал перед отключением)', 'Инженерный выезд на оптику не требуется; зафиксировать массовое отключение питания по адресу.'],
+        ['Одновременно легли <b>все ONT на всех 8/16 портах одной платы</b> (<code>display board 0</code> — плата в состоянии <code>Fault / Offline</code>)', '<b>Аппаратный сбой или зависание линейной GPON-платы</b> в шасси OLT', 'Проверить <code>display alarm active</code> и состояние платы в <code>display board 0</code>; эскалировать в эксплуатацию сети.'],
+        ['На одном PON-порту хаотично «моргают» и отваливаются <b>случайные ONT</b> с ошибками <code>LOFi / LOAMi / SFi</code>', '<b>Rogue ONT («шумящий терминал»)</b> — лазер одного из абонентских ONT светит непрерывно и забивает приёмник OLT', 'Выявить и принудительно отключить сбойный ONT (<code>ont deactivate</code>) по регламенту эксплуатации.']
+      ])}
     `],
     ['Сегментация по участкам сети GPON', `
       <!-- БЛОК 2: ТАБЛИЦА ЗОН ОТВЕТСТВЕННОСТИ -->
@@ -7996,6 +8038,24 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     // Показываем всплывающее уведомление о результате копирования
     toast(ok ? 'Отчёт для заявки скопирован в буфер обмена' : 'Не удалось скопировать текст');
   });
+
+     /* --- Обработчик интерактивного мини-тренажёра в теме GPON --- */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-gq]');
+    if (!btn) return;
+    const [, status, msg] = btn.dataset.gq.split('|');
+    const card = btn.closest('.gq-item');
+    const res = card.querySelector('.gq-res');
+    card.querySelectorAll('[data-gq]').forEach(b => {
+      b.style.borderColor = '';
+      b.style.background = '';
+    });
+    btn.style.borderColor = status === 'ok' ? '#3FB37F' : '#E5604F';
+    btn.style.background = status === 'ok' ? 'rgba(63,179,127,.18)' : 'rgba(229,96,79,.18)';
+    res.style.display = 'block';
+    res.style.color = status === 'ok' ? '#6FD9A6' : '#FF9C8F';
+    res.textContent = msg;
+  });
    
   route();
 })();
@@ -8410,7 +8470,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (Math.abs(to - from) < 1e-9 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) el.textContent = fmt(to, d);
     else requestAnimationFrame(step);
   }
-   const CALC_MODES = [['mtu', 'MPLS MTU'], ['mss', 'TCP MSS'], ['vcid', 'L2VPN VC ID'], ['optic', 'GPON Optical Budget'], ['subnet', 'IP / Subnet']];
+    /* =========================================================================
+      СПИСОК ВКЛАДОК КАЛЬКУЛЯТОРА (ДОБАВЛЕНА ВКЛАДКА GPON АДРЕСАЦИЯ)
+      ========================================================================= */
+   const CALC_MODES = [['mtu', 'MPLS MTU'], ['mss', 'TCP MSS'], ['vcid', 'L2VPN VC ID'], ['ponaddr', 'GPON Адресация'], ['optic', 'GPON Optical Budget'], ['subnet', 'IP / Subnet']];
   function calcTool(root, arg) {
     let mode = CALC_MODES.some(m => m[0] === arg) ? arg : 'mtu';
     const w = mount(root, 'tool-root calc', `
@@ -8424,7 +8487,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     w.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { mode = b.dataset.mode; render(); } });
     function render() {
       $$('[data-mode]', w).forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-      ({ mtu: mtuMode, mss: mssMode, vcid: vcidMode, optic: opticMode, subnet: subnetMode })[mode]();
+            ({ mtu: mtuMode, mss: mssMode, vcid: vcidMode, ponaddr: ponAddrMode, optic: opticMode, subnet: subnetMode })[mode]();
     }
     const layout = (inputs, title) => `
       <div class="calc-grid">
@@ -8634,6 +8697,122 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         const [exIp, exVlan] = exBtn.dataset.vcEx.split('|');
         ipEl.value = exIp;
         vlanEl.value = exVlan;
+        main.oninput();
+      });
+    }
+
+         /* =========================================================================
+       КАЛЬКУЛЯТОР АДРЕСАЦИИ GPON (HUAWEI / ELTEX / ZTE) + ОБРАТНЫЙ РАЗБОР MAC
+       ========================================================================= */
+    function ponAddrMode() {
+      main.innerHTML = layout(`
+        ${grp('blue', 'Координаты на станции OLT', `<div class="cf-row">
+          ${field('frame', 'Шасси (Frame)', 0, 'min="0" max="15"')}
+          ${field('slot', 'Плата (Slot)', 1, 'min="0" max="31"')}
+          ${field('port', 'PON-порт (Port)', 4, 'min="0" max="31"')}
+          ${field('ont', 'ONT-ID (0–127)', 15, 'min="0" max="127"')}
+        </div>`)}
+        ${grp('teal', 'Параметры услуги и оборудования', `<div class="cf-row">
+          ${field('vlan', 'Сервисный VLAN', 820, 'min="1" max="4094"')}
+          ${field('srvp', 'Service-Port ID', 180, 'min="0" max="65535"')}
+          <label class="cf"><span>Serial Number (SN)</span><input type="text" data-k="sn" value="48575443A1B2C3D4" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div class="chips-in" style="margin-top:8px">
+          <button type="button" data-pon-ex="0|1|4|15|820|180|48575443A1B2C3D4">Посёлок · 0/1/4 · ONT 15</button>
+          <button type="button" data-pon-ex="0|2|0|3|2502|412|ELTX6204A1B2">Eltex · порт 0/3 · VLAN 2502</button>
+          <button type="button" data-pon-ex="1|2|7|42|1105|905|ZTEGC1A2B3C4">ZTE · порт 7 · ONU 42</button>
+        </div>`)}
+        ${grp('violet', 'Обратная расшифровка из таблицы MAC Huawei (F/S/P + VPI)', `<div class="cf-row">
+          <label class="cf"><span>Строка из display mac-address (формат F/S/P VPI)</span><input type="text" data-k="macrow" placeholder="например: 0/1/4 15" spellcheck="false" autocomplete="off"></label>
+        </div>`)}`, 'Карточка адресации ONT на OLT');
+
+      const fEl = $('[data-k="frame"]', main), sEl = $('[data-k="slot"]', main), pEl = $('[data-k="port"]', main), oEl = $('[data-k="ont"]', main);
+      const vEl = $('[data-k="vlan"]', main), spEl = $('[data-k="srvp"]', main), snEl = $('[data-k="sn"]', main), macEl = $('[data-k="macrow"]', main);
+
+      const def = () => {
+        fEl.value = 0; sEl.value = 1; pEl.value = 4; oEl.value = 15;
+        vEl.value = 820; spEl.value = 180; snEl.value = '48575443A1B2C3D4'; macEl.value = '';
+      };
+
+      bind(() => {
+        const errs = [];
+        const f = readNum(fEl, 0, 15, 0, 'Frame')[0];
+        const s = readNum(sEl, 0, 31, 1, 'Slot')[0];
+        const p = readNum(pEl, 0, 31, 4, 'PON-порт')[0];
+        const ont = readNum(oEl, 0, 127, 15, 'ONT-ID')[0];
+        const vlan = readNum(vEl, 1, 4094, 820, 'VLAN')[0];
+        const srvp = readNum(spEl, 0, 65535, 180, 'Service-Port')[0];
+        const sn = (snEl.value.trim() || '48575443A1B2C3D4').toUpperCase();
+
+        // Обратная расшифровка строки F/S/P + VPI
+        let macDecode = '—';
+        let macSub = 'введите F/S/P и столбец VPI из display mac-address';
+        const mRaw = macEl.value.trim();
+        if (mRaw) {
+          const m = mRaw.match(/^(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)\s+(\d+)$/);
+          if (m) {
+            macDecode = `F/S ${m[1]}/${m[2]} · Port ${m[3]} · ONT ${m[4]}`;
+            macSub = `interface gpon ${m[1]}/${m[2]} → команды для ${m[3]} ${m[4]}`;
+            macEl.classList.remove('bad');
+          } else {
+            errs.push('Формат расшифровки MAC: F/S/P VPI (например: 0/1/4 15)');
+            macEl.classList.add('bad');
+          }
+        } else {
+          macEl.classList.remove('bad');
+        }
+
+        $('.err', main).textContent = errs.join(' · ');
+
+        const hwFsp = `${f}/${s}/${p}`;
+        const hwBoard = `${f}/${s}`;
+        const elxIf = `${p}/${ont}`;
+        const zteC300 = `gpon-onu_1/${s}/${p}:${ont}`;
+        const zteC600 = `gpon_onu-1/${s}/${p}:${ont}`;
+
+        const bigEl = $('[data-big]', main);
+        bigEl.dataset.v = `${hwFsp}:${ont}`;
+        bigEl.textContent = `${hwFsp}:${ont}`;
+        $('[data-unit]', main).textContent = '';
+        $('[data-bigsub]', main).innerHTML = `<span class="pill p-ok">Плата ${hwBoard} · PON ${p} · ONT-ID ${ont} · VLAN ${vlan}</span>`;
+        main.querySelector('.big').className = 'big b-ok';
+
+        $('[data-kpis]', main).innerHTML =
+          kpi('Huawei MA5800', `${hwFsp} (ONT ${ont})`, `режим: interface gpon ${hwBoard}`) +
+          kpi('Eltex LTP-4X / 8X', `ont ${elxIf}`, `аплинк: front-port 0 · VLAN ${vlan}`) +
+          kpi('ZTE C300 / C600', zteC300, `C600: ${zteC600}`) +
+          kpi('Расшифровка MAC', macDecode, macSub) +
+          `<div class="kpi kpi-wide">
+            <div class="kpi-t">Готовые команды диагностики и замены SN для этих координат</div>
+            <div class="vc-cmds-host" style="margin-top:8px">
+              ${X.cmdBlock('Huawei MA5600T / MA5800', `display ont info ${f} ${s} ${p} ${ont}\ndisplay mac-address vlan ${vlan}\ndisplay service-port ${srvp}\nconfig\ninterface gpon ${hwBoard}\ndisplay ont optical-info ${p} ${ont}\ndisplay ont port state ${p} ${ont} eth-port all\ndisplay statistics ont-line-quality ${p} ${ont}\n// Замена фейкового SN на реальный:\nont modify ${p} ${ont} sn ${sn}`, 'show')}
+              ${X.cmdBlock('Eltex LTP-4X / LTP-8X', `show interface ont ${elxIf} state\nshow interface ont ${elxIf} ports\nshow running-config interface ont ${elxIf}\n// Привязка нового SN:\nconfigure terminal\ninterface ont ${elxIf}\nserial ${sn}\ndo commit`, 'show')}
+              ${X.cmdBlock('ZTE C300 / C320', `show gpon onu detail-info ${zteC300}\nshow pon power attenuation ${zteC300}\nshow mac gpon onu ${zteC300}\n// Замена SN:\nconfigure terminal\ninterface ${zteC300}\nregistration-method sn ${sn}`, 'show')}
+            </div>
+          </div>`;
+
+        $('[data-formula]', main).textContent =
+          `Huawei: F/S/P = ${hwFsp}, ONT-ID = ${ont} (в таблице MAC это столбец VPI = ${ont})\n` +
+          `Eltex:  interface ont ${elxIf} (<PON-порт>/<ONT-ID>)\n` +
+          `ZTE:    ${zteC300} (C300) / ${zteC600} (C600)`;
+
+        $('[data-explain]', main).innerHTML = `
+          ${verdict('ok',
+            `<p>Сформированы точные адреса абонентского терминала для трёх основных платформ OLT при <b>VLAN ${vlan}</b> и <b>Service-Port ${srvp}</b>.</p>`,
+            '<p>Самая частая ошибка при работе с OLT Huawei — подставить номер медного порта самой ONT (<code>eth-port 1</code>) вместо номера PON-порта платы (<code>' + p + '</code>) или перепутать столбец <code>VPI</code> в таблице MAC.</p>',
+            ['Убедитесь, что кабель у клиента включён в первый медный порт ONT (<code>eth-port 1</code>)', 'После замены SN через <code>ont modify</code> / <code>serial</code> обязательно сохраните конфигурацию (<code>save</code> / <code>do commit</code>)'],
+            'Скопируйте нужный блок команд выше и выполните его на станционном терминале OLT.')}
+          <div style="margin-top:10px">${docLinks(['gpon-start', 'gpon-provisioning', 'gpon-eltex'])}</div>`;
+
+        X.enhance($('[data-kpis]', main));
+      }, () => { def(); main.oninput(); });
+
+      main.addEventListener('click', e => {
+        const exBtn = e.target.closest('[data-pon-ex]');
+        if (!exBtn) return;
+        const [xf, xs, xp, xo, xv, xsp, xsn] = exBtn.dataset.ponEx.split('|');
+        fEl.value = xf; sEl.value = xs; pEl.value = xp; oEl.value = xo;
+        vEl.value = xv; spEl.value = xsp; snEl.value = xsn;
         main.oninput();
       });
     }
