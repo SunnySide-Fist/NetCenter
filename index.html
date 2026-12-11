@@ -6771,12 +6771,31 @@ Symbol Error 0` },
 --------------------------------------------------------------------------
  up      Rx :-29.120(dbm)      Tx:2.010(dbm)        31.130(dB)
  down    Tx :5.900(dbm)        Rx:-27.800(dbm)      33.700(dB)` },
-  'gpon-overload': { dir: 'gpon', vendor: 'huawei-olt', title: 'Huawei MA5800 · перегрузка приёмника ONT', text:
+    'gpon-overload': { dir: 'gpon', vendor: 'huawei-olt', title: 'Huawei MA5800 · перегрузка приёмника ONT', text:
 `  Run state               : online
 -----------------------------------------------------------
   Rx optical power(dBm)                  : -5.10
-  Tx optical power(dBm)                  : 2.45
-  OLT Rx ONT optical power(dBm)          : -7.20` }
+  Tx optical power(dBm)          : 2.45
+  OLT Rx ONT optical power(dBm)          : -7.20` },
+  'gpon-eltex-normal': { dir: 'gpon', vendor: 'eltex-olt', title: 'Eltex LTP-8X · ONT state OK, Rx −19.80 дБм', text:
+`  Serial number:          ELTX6204A1B2
+  Gpon-port:              0
+  ONT ID:                 15
+  Equipment ID:           NTU-1
+  State:                  OK
+  ONT distance:           1.420 km
+  RSSI (OLT Rx):          -20.45 dBm
+  ONT Rx power:           -19.80 dBm
+  ONT Tx power:           2.15 dBm` },
+  'gpon-eltex-problem': { dir: 'gpon', vendor: 'eltex-olt', title: 'Eltex LTP-8X · OFFLINE (LOSi) и слабый уровень', text:
+`  Serial number:          ELTX6204C9D8
+  Gpon-port:              0
+  ONT ID:                 16
+  Equipment ID:           NTU-1
+  State:                  OFFLINE
+  Last down cause:        LOSi
+  RSSI (OLT Rx):          -29.10 dBm
+  ONT Rx power:           -27.90 dBm` }
 };
 
 /* ---------- Инструменты для глобального поиска ---------- */
@@ -8786,6 +8805,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['rx', 'Rx ONT, дБм', /Rx optical power\(dBm\)\s*:\s*(-?\d+(?:\.\d+)?)/i, 1, 'f', 'huawei-olt'],
     ['tx', 'Tx ONT, дБм', /Tx optical power\(dBm\)\s*:\s*(-?\d+(?:\.\d+)?)/i, 1, 'f', 'huawei-olt'],
     ['olt_rx', 'Rx OLT от ONT, дБм', /OLT Rx ONT optical power\(dBm\)\s*:\s*(-?\d+(?:\.\d+)?)/i, 1, 'f', 'huawei-olt'],
+    ['elx_state', 'Состояние ONT (Eltex)', /^\s*State\s*:\s*(OK|OFFLINE|LOS|UNACTIVATED)/im, 1, 't', 'eltex-olt'],
+    ['rx', 'Rx ONT, дБм', /ONT Rx power\s*:\s*(-?\d+(?:\.\d+)?)\s*dBm/i, 1, 'f', 'eltex-olt'],
+    ['tx', 'Tx ONT, дБм', /ONT Tx power\s*:\s*(-?\d+(?:\.\d+)?)\s*dBm/i, 1, 'f', 'eltex-olt'],
+    ['olt_rx', 'Rx OLT от ONT, дБм', /RSSI \(OLT Rx\)\s*:\s*(-?\d+(?:\.\d+)?)\s*dBm/i, 1, 'f', 'eltex-olt'],
     ['olt_rx', 'Rx OLT от ONT, дБм', /\bup\s+Rx\s*:\s*(-?\d+(?:\.\d+)?)\(dbm\)/i, 1, 'f', 'zte'],
     ['tx', 'Tx ONT, дБм', /\bup\s+Rx\s*:\s*-?\d+(?:\.\d+)?\(dbm\)\s+Tx\s*:\s*(-?\d+(?:\.\d+)?)\(dbm\)/i, 1, 'f', 'zte'],
     ['rx', 'Rx ONT, дБм', /\bdown\s+Tx\s*:\s*-?\d+(?:\.\d+)?\(dbm\)\s+Rx\s*:\s*(-?\d+(?:\.\d+)?)\(dbm\)/i, 1, 'f', 'zte'],
@@ -8796,9 +8819,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['dg_kw', 'Dying Gasp', /dying[- ]?gasp|DyingGasp|\bDGi\b/i, 0, 'flag'],
     ['temp', 'Температура, °C', /Temperature\(C\)\s*:\s*(-?\d+)/i, 1, 'n', 'huawei-olt']
   ];
-  const VENDOR_SIG = [['huawei-olt', /Run state\s*:|optical power\(dBm\)|ONT-ID/i], ['zte', /\(dbm\)|gpon-onu_|Phase State|gpon_onu-/i], ['cisco', /line protocol is|Input queue:|Total output drops/i],
+    const VENDOR_SIG = [['eltex-olt', /ONT Rx power:|RSSI \(OLT Rx\):|Gpon-port:|ELTX[0-9A-F]{6}/i], ['huawei-olt', /Run state\s*:|optical power\(dBm\)|ONT-ID/i], ['zte', /\(dbm\)|gpon-onu_|Phase State|gpon_onu-/i], ['cisco', /line protocol is|Input queue:|Total output drops/i],
     ['huawei', /current state\s*:|Maximum Transmit Unit is/i], ['juniper', /Physical interface:|Link-level type:/i], ['dlink', /RX Frames|CRC Error\s+\d|Drop Pkts/i]];
-  const VENDOR_NAMES = { auto: 'Автоопределение', cisco: 'Cisco IOS / IOS XE / IOS XR', huawei: 'Huawei VRP', 'huawei-olt': 'Huawei MA5600T / MA5800 (OLT)', zte: 'ZTE C300 / C320 / C600 (OLT)', dlink: 'D-Link DES / DGS', juniper: 'Juniper Junos' };
+  const VENDOR_NAMES = { auto: 'Автоопределение', cisco: 'Cisco IOS / IOS XE / IOS XR', huawei: 'Huawei VRP', 'huawei-olt': 'Huawei MA5600T / MA5800 (OLT)', 'eltex-olt': 'Eltex LTP-4X / LTP-8X (OLT)', zte: 'ZTE C300 / C320 / C600 (OLT)', dlink: 'D-Link DES / DGS', juniper: 'Juniper Junos' };
 
   function parseLog(text, vendorSel) {
     const vendor = vendorSel !== 'auto' ? vendorSel : ((VENDOR_SIG.find(([, re]) => re.test(text)) || ['unknown'])[0]);
@@ -8874,6 +8897,11 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     // GPON
     const c = OPT[opts.cls];
     if (m.run_state) add('run_state', m.run_state.val === 'online' ? 'ok' : 'crit', `ONT ${m.run_state.val}`, m.run_state.val === 'online' ? [] : ['Потеря оптического сигнала', 'Питание ONT', 'Деактивация'], ['Last down cause', 'Соседи на порту'], 'Определить причину отключения и масштаб.');
+         if (m.elx_state) {
+      const okElx = m.elx_state.val === 'ok';
+      add('elx_state', okElx ? 'ok' : 'crit', `Состояние ONT Eltex: ${m.elx_state.val.toUpperCase()}`, okElx ? [] : ['Потеря оптического сигнала (LOSi)', 'Пропадание питания (DyingGasp)', 'ONT не привязана по SN'], ['Last down cause', 'Соседи на порту (show interface ont 0 online)'], okElx ? 'Оптика и регистрация Eltex в норме.' : 'Проверить соседей на порту и причину Last down cause.');
+    }
+    const rxOvl = vendor === 'eltex-olt' ? -14 : c.ovl;
     if (m.phase) { const ph = m.phase.val; add('phase', ph === 'working' ? 'ok' : 'crit', `Phase State: ${ph}`, ph === 'los' ? ['Обрыв/отсоединение оптики', 'Групповая авария'] : ph === 'dyinggasp' ? ['Пропадание питания ONT'] : ['ONU не в рабочем состоянии'], ['detail-info ONU', 'Соседи на порту'], 'Определить масштаб и причину.'); }
     if (m.last_down) {
       const lc = m.last_down.val, online = m.run_state && m.run_state.val === 'online';
@@ -8890,7 +8918,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       else if (val < sens + 3) add(k, 'warn', `${who} ${fmt(val, 2)} дБм: запас ${fmt(val - sens, 1)} дБ`, ['Предельный бюджет, загрязнение'], ['Сравнение с соседями'], 'Плановая проверка линии.');
       else add(k, 'ok', `${who} ${fmt(val, 2)} дБм в норме (${opts.cls})`);
     };
-    if (m.rx) optic('rx', m.rx.val, c.sens, c.ovl, 'Rx на ONT');
+    if (m.rx) optic('rx', m.rx.val, c.sens, rxOvl, 'Rx на ONT');
     if (m.olt_rx) optic('olt_rx', m.olt_rx.val, c.oltSens, c.oltOvl, 'Rx на OLT');
     if (m.atten) add('atten', m.atten.val > c.lossMax ? 'warn' : 'ok', `Затухание ${fmt(m.atten.val, 1)} дБ${m.atten.val > c.lossMax ? ` выше ${c.lossMax} дБ класса ${opts.cls}` : ''}`, ['Лишние потери на линии'], ['Сравнение с соседями'], 'Поиск лишних потерь.');
     if (m.los_kw && !m.last_down && !m.phase) add('los_kw', 'warn', 'В выводе есть упоминание LOS', ['Потеря оптического сигнала'], ['Уточнить объект аварии'], 'Проверить, к какому ONT/порту относится LOS.');
