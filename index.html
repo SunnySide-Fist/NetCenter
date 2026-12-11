@@ -6783,8 +6783,27 @@ Symbol Error 0` },
   State:                  OFFLINE
   Last down cause:        LOSi
   RSSI (OLT Rx):          -29.10 dBm
-  ONT Rx power:           -27.90 dBm` }
+  ONT Rx power:           -27.90 dBm` },
+  'gpon-bip-errors': { dir: 'gpon', vendor: 'huawei-olt', title: 'Huawei MA5800 · Rx в норме, но растут ошибки BIP / FEC', text:
+`  Run state               : online
+  Rx optical power(dBm)                  : -20.15
+  OLT Rx ONT optical power(dBm)          : -22.40
+  Upstream BIP error packets             : 18492
+  Downstream BIP error packets           : 410
+  Downstream FEC uncorrectable codewords : 614
+  Upstream HEC error packets             : 95` },
+  'gpon-eth-down': { dir: 'gpon', vendor: 'huawei-olt', title: 'Huawei MA5800 · ONT online, но медный порт eth-port 1 down', text:
+`  Run state               : online
+  Rx optical power(dBm)                  : -18.90
+  ONT-ID                  : 15
+  ONT port-ID             : 1
+  Port type               : ETH
+  Speed(Mbps)             : -
+  Duplex                  : -
+  Link state              : down` }
+
 };
+
 
 /* ---------- Инструменты для глобального поиска ---------- */
 window.NC_TOOLS = [
@@ -8948,7 +8967,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['los_kw', 'Авария LOS', /\bLOS(?:i)?\b/, 0, 'flag'],
     ['lof_kw', 'Авария LOF', /\bLOF(?:i)?\b/, 0, 'flag'],
     ['dg_kw', 'Dying Gasp', /dying[- ]?gasp|DyingGasp|\bDGi\b/i, 0, 'flag'],
-    ['temp', 'Температура, °C', /Temperature\(C\)\s*:\s*(-?\d+)/i, 1, 'n', 'huawei-olt']
+    ['temp', 'Температура, °C', /Temperature\(C\)\s*:\s*(-?\d+)/i, 1, 'n', 'huawei-olt'],
+    ['gpon_bip_up', 'Upstream BIP errors', /Upstream BIP error packets\s*:\s*(\d+)/i, 1, 'n', 'huawei-olt'],
+    ['gpon_bip_dn', 'Downstream BIP errors', /Downstream BIP error packets\s*:\s*(\d+)/i, 1, 'n', 'huawei-olt'],
+    ['gpon_fec_unc', 'FEC uncorrectable', /Downstream FEC uncorrectable codewords\s*:\s*(\d+)/i, 1, 'n', 'huawei-olt'],
+    ['gpon_hec', 'Upstream HEC errors', /Upstream HEC error packets\s*:\s*(\d+)/i, 1, 'n', 'huawei-olt'],
+    ['ont_eth_link', 'Медный порт ONT (ETH)', /Link state\s*:\s*(up|down)/i, 1, 't', 'huawei-olt']
   ];
     const VENDOR_SIG = [['eltex-olt', /ONT Rx power:|RSSI \(OLT Rx\):|Gpon-port:|ELTX[0-9A-F]{6}/i], ['huawei-olt', /Run state\s*:|optical power\(dBm\)|ONT-ID/i], ['zte', /\(dbm\)|gpon-onu_|Phase State|gpon_onu-/i], ['cisco', /line protocol is|Input queue:|Total output drops/i],
     ['huawei', /current state\s*:|Maximum Transmit Unit is/i], ['juniper', /Physical interface:|Link-level type:/i], ['dlink', /RX Frames|CRC Error\s+\d|Drop Pkts/i]];
@@ -9055,6 +9079,11 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     if (m.los_kw && !m.last_down && !m.phase) add('los_kw', 'warn', 'В выводе есть упоминание LOS', ['Потеря оптического сигнала'], ['Уточнить объект аварии'], 'Проверить, к какому ONT/порту относится LOS.');
     if (m.dg_kw && !m.last_down && !m.phase) add('dg_kw', 'warn', 'В выводе есть Dying Gasp', ['Пропадание питания ONT'], ['Питание у абонента'], 'Проверить питание.');
     if (m.lof_kw) add('lof_kw', 'warn', 'Авария LOF', ['Ухудшение сигнала, отражения'], ['Уровни, коннекторы'], 'Проверить линию.');
+    if (m.gpon_bip_up && m.gpon_bip_up.val > 0) add('gpon_bip_up', m.gpon_bip_up.val > 100 ? 'crit' : 'warn', `Битовые ошибки на приёме OLT: Upstream BIP = ${m.gpon_bip_up.val}`, ['Загрязнённый торец коннектора на ONT или сплиттере', 'Макроизгиб оптического патч-корда', 'Несовместимость полировки APC / UPC'], ['display statistics ont-line-quality в динамике', 'Инспекция и чистка торцов коннекторов'], 'Очистить торцы коннекторов и проверить радиусы изгиба патч-корда (даже если Rx Power в норме).');
+    if (m.gpon_bip_dn && m.gpon_bip_dn.val > 0) add('gpon_bip_dn', 'warn', `Битовые ошибки на приёме ONT: Downstream BIP = ${m.gpon_bip_dn.val}`, ['Отражения в линии или загрязнение коннектора'], ['Уровни Rx/Tx и тип коннектора (зелёный APC)'], 'Проверить оптический тракт и чистоту разъёмов.');
+    if (m.gpon_fec_unc && m.gpon_fec_unc.val > 0) add('gpon_fec_unc', 'crit', `Неисправимые ошибки кадров: FEC uncorrectable = ${m.gpon_fec_unc.val}`, ['Коррекция FEC не справляется — идут реальные потери пакетов у абонента'], ['Состояние волокна, сплиттер, перегрузка приёмника'], 'Выезд на линию для устранения оптических потерь/отражений.');
+    if (m.gpon_hec && m.gpon_hec.val > 0) add('gpon_hec', 'warn', `Ошибки заголовков GEM: Upstream HEC = ${m.gpon_hec.val}`, ['Сбои синхронизации или помехи от соседнего rogue ONT'], ['Соседние ONT на порту, счётчики BIP'], 'Проверить чистоту оптики и отсутствие rogue ONT.');
+    if (m.ont_eth_link) add('ont_eth_link', m.ont_eth_link.val === 'down' ? 'crit' : 'ok', m.ont_eth_link.val === 'down' ? 'Медный порт ONT (ETH) в состоянии down — нет линка до роутера/ПК абонента' : 'Медный порт ONT (ETH) в состоянии up', m.ont_eth_link.val === 'down' ? ['Кабель воткнут не в 1-й порт ONT (eth-port 1)', 'Повреждён патч-корд между ONT и роутером', 'Выключен роутер клиента'] : [], ['Проверить физическое включение в LAN1 (eth-port 1) на ONT'], m.ont_eth_link.val === 'down' ? 'Попросить абонента проверить кабель в 1-м порту ONT и питание своего роутера.' : 'Физический стык ONT ↔ клиент в норме.');
     return res;
   }
   function hlText(text, P_, results) {
@@ -9781,6 +9810,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei MA5600T/MA5800', 'display ont info {FRAME} {PORT} {ONT}', 'Детальный статус ONT: Control flag, Run state, DBA Profile-ID и Last down cause.', 'Состояние ONT и регистрация', 'huawei'],
     ['Huawei MA5600T/MA5800', 'display ont autofind all', 'Поиск неавторизованных ONT на всех портах (проверка линка при включении с монтажником).', 'Состояние ONT и регистрация', 'huawei'],
     ['Huawei MA5600T/MA5800', 'ont modify {PORT} {ONT} sn {SN}', 'Замена серийного номера (SN) в заготовке канала (выполняется внутри interface gpon {FRAME}).', 'Состояние ONT и регистрация', 'huawei'],
+    ['Huawei MA5600T/MA5800', 'save', 'Обязательное сохранение конфигурации OLT после замены SN (иначе после перезагрузки вернётся старый SN).', 'Состояние ONT и регистрация', 'huawei'],
     ['ZTE C300 / C320', 'show gpon onu state gpon-olt_1/2/{PORT}', 'Сводное состояние всех ONU на PON-порту (working, LOS, DyingGasp).', 'Состояние ONT и регистрация', 'zte'],
     ['ZTE C300 / C320', 'show gpon onu detail-info gpon-onu_1/2/{PORT}:{ONT}', 'Детальная информация, SN и причина отключения ONU.', 'Состояние ONT и регистрация', 'zte'],
     ['ZTE C300 / C320', 'show gpon onu uncfg gpon-olt_1/2/{PORT}', 'Список неавторизованных ONU на порту OLT ZTE.', 'Состояние ONT и регистрация', 'zte'],
