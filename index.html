@@ -4578,7 +4578,7 @@ show pon power onu-rx gpon-olt_1/2/4`)}
     `],
     ['Команды по производителям', `
       <p>Переключатель над каждой командой показывает синтаксис для выбранного производителя.</p>
-      ${VC('gpon-ont-state,gpon-optical,gpon-autofind,gpon-port,gpon-history')}
+      <div class="vcmd" data-cmds="gpon-ont-state,gpon-optical,gpon-autofind,gpon-port,gpon-history"></div>
     `],
     ['Примеры нормальных и проблемных показателей', `
       ${T(['Показатель', 'Норма (Huawei B+ / Eltex)', 'Подозрительно / проблема'], [
@@ -4587,8 +4587,8 @@ show pon power onu-rx gpon-olt_1/2/4`)}
         ['Rx на OLT от ONT', 'не ниже −25 дБм', 'ниже −28 дБм (B+)'],
         ['Отличие от соседей по сплиттеру', 'до 1–2 дБ', '3 дБ и более (дефект индивидуального участка)']
       ])}
-      ${EX('gpon-normal,gpon-problem,gpon-eltex-normal,gpon-eltex-problem,gpon-zte')}
-      <p>${TOOLBTN('console', 'gpon:los', 'Открыть сценарий LOS в инженерном пульте')} ${TOOLBTN('calc', 'optic', 'Рассчитать оптический бюджет')}</p>
+      <div class="exref" data-ex="gpon-normal,gpon-problem,gpon-eltex-normal,gpon-eltex-problem,gpon-zte"></div>
+      <p><button class="tool inline-tool" type="button" data-tool="console" data-arg="gpon:los">Открыть сценарий LOS в инженерном пульте</button> <button class="tool inline-tool" type="button" data-tool="calc" data-arg="optic">Рассчитать оптический бюджет</button></p>
     `],
     ['Таблица причин аварии LOS и способы устранения', `
       ${T(['Причина', 'Признаки на OLT / линии', 'Действие и устранение'], [
