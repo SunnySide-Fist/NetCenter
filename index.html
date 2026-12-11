@@ -4919,7 +4919,12 @@ ${C('ZTE C300', `
 show gpon onu uncfg gpon-olt_1/2/1
 show gpon onu baseinfo gpon-olt_1/2/1
 show gpon onu detail-info gpon-onu_1/2/1:5`)}
-${R('<p>Для Huawei: Control flag — active, Run state — online, Config state — normal, Match state — match. Значение mismatch означает несоответствие профиля возможностям ONT (проверить <code>display ont capability</code>).</p>')}
+${C('Eltex LTP-4X / LTP-8X', `
+// Поиск новых неактивированных ONT (вида ELTX...) на портах 0-7
+show interface ont 0-7 unactivated
+// Проверка статуса регистрации и версии ПО конкретной ONT
+show interface ont 0/5 state`)}
+${R('<p>Для Huawei: Control flag — active, Run state — online, Config state — normal, Match state — match. Значение mismatch означает несоответствие профиля возможностям ONT (проверить <code>display ont capability</code>). Пошаговый регламент замены SN при работе с монтажником: ' + L('gpon-provisioning', 'Подключение и замена ONT') + '.</p>')}
 ${GPON_HW_NOTE}
 `]
   ],
@@ -5036,7 +5041,10 @@ display ont optical-info 0 all`)}
 ${C('ZTE C300', `
 show pon power attenuation gpon-onu_1/2/1:5
 show pon power onu-rx gpon-olt_1/2/1`)}
-${N('info', 'Поддержка команд', '<p>Вариант <code>display ont optical-info 0 all</code> и аналогичные групповые запросы поддерживаются не во всех версиях ПО; при отсутствии используйте запрос по каждому ONT.</p>')}
+${C('Eltex LTP-4X / LTP-8X', `
+// Уровни Rx/Tx ONT, RSSI на OLT и расчётное расстояние до терминала
+show interface ont 0/5 state`)}
+${N('info', 'Особенности порогов Eltex ONT и поддержка команд', '<p>Для абонентских терминалов <b>Eltex NTU</b> рабочий диапазон приёма составляет <b>−14 … −27 дБм</b> (выше −14 дБм возможна перегрузка). Подробнее: ' + L('gpon-eltex', 'GPON Eltex (LTP и NTU)') + '. Вариант <code>display ont optical-info 0 all</code> поддерживается не во всех версиях ПО Huawei.</p>')}
 ${T(['Результат', 'Интерпретация'], [
   ['Rx ONT от −8 до −25 дБм, стабилен', 'Норма (B+)'],
   ['Rx ONT −25 … −27 дБм', 'Запас мал; возможны ошибки при изменении температуры/ремонтах; искать лишние потери'],
@@ -5079,6 +5087,10 @@ display board 0/1`)}
 ${C('ZTE C300', `
 show pon power olt-tx gpon-olt_1/2/1
 show gpon onu state gpon-olt_1/2/1`)}
+${C('Eltex LTP-4X / LTP-8X', `
+// Состояние оптического SFP-модуля PON-порта и список активных ONT
+show interface gpon-port 0 state
+show interface ont 0 online`)}
 ${R('<p>Модуль порта присутствует (Online), лазер включён (Normal), Tx OLT в пределах класса модуля. Если все ONT порта в LOS при нормальной работе других портов — проверить модуль OLT, патч-корд станционного кросса и магистраль.</p>')}
 ${GPON_HW_NOTE}
 `],
@@ -5123,7 +5135,13 @@ ${C('ZTE C300', `
 show running-config interface gpon-onu_1/2/1:5
 show onu running config gpon-onu_1/2/1:5
 show mac gpon onu gpon-onu_1/2/1:5`)}
-${R('<p>Сервисный поток в состоянии up, MAC абонента изучен в VLAN услуги, WAN-подключение в состоянии Connected с выданным адресом, Ethernet-порт ONT up/full-duplex.</p>')}
+${C('Eltex LTP-4X / LTP-8X', `
+// Проверка назначенных профилей (dba, cross-connect, ports) и медных портов ONT
+show running-config interface ont 0/5
+show interface ont 0/5 ports
+// Проверка MAC-адресов клиента на магистральном аплинке
+show interfaces mac-address front-port 0`)}
+${R('<p>Сервисный поток в состоянии up, MAC абонента изучен в VLAN услуги, WAN-подключение в состоянии Connected с выданным адресом, Ethernet-порт ONT up/full-duplex. Если услуга работает, но скорость ниже тарифа или идут потери — перейдите к теме ' + L('gpon-quality', 'Диагностика скорости, DBA и счётчиков BIP/FEC/HEC') + '.</p>')}
 ${GPON_HW_NOTE}
 `],
     ['Глава 3: Типичные проблемы', `
@@ -5459,6 +5477,12 @@ display ont optical-info 0 5`)}
 ${C('ZTE C300', `
 show gpon onu detail-info gpon-onu_1/2/1:5
 show pon power attenuation gpon-onu_1/2/1:5`)}
+${C('Eltex LTP-4X / LTP-8X', `
+// Проверка последней причины отключения (Last down cause), аптайма и уровней сигнала
+show interface ont 0/5 state
+// Счётчики ошибок на PON-интерфейсе ONT
+show interface ont 0/5 counters`)}
+${N('info', 'Контроль деградации без полного разрыва линка', '<p>Если ONT не уходит в offline, но у клиента периодически прерываются сессии или падает скорость, проверьте счётчики битовых ошибок <code>BIP / FEC / HEC</code> на оптической линии: ' + L('gpon-quality', 'Диагностика скорости и качества линии GPON') + '.</p>')}
 ${GPON_HW_NOTE}
 `],
     ['Глава 2: Интерпретация', `
