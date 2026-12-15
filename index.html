@@ -1758,6 +1758,46 @@ Object.assign(window.NC_TERMS, {
     detail: 'Обеспечивает выход трафика всех PON-плат OLT в транспортную сеть и на маршрутизатор PE (обычно установлена в слотах 0/9 или 0/19).'
   }
 });
+   /* =========================================================================
+   ДОПОЛНЕНИЕ СЛОВАРЯ ТЕРМИНОВ ДЛЯ РАЗДЕЛА GPON (GEM, T-CONT, OMCI, BIP/FEC, APC)
+   ========================================================================= */
+Object.assign(window.NC_TERMS, {
+  'GEM-порт': {
+    title: 'GEM-порт (GPON Encapsulation Method Port)',
+    simple: 'Виртуальный транспортный канал для передачи трафика услуги внутри оптики GPON.',
+    detail: 'Инкапсулирует Ethernet-кадры абонента в кадры GPON между ONT и OLT. Номер GEM-порта связывается с сервисным VLAN через команду service-port на OLT.'
+  },
+  'T-CONT': {
+    title: 'T-CONT — Transmission Container',
+    simple: 'Контейнер восходящей полосы пропускания от ONT к OLT.',
+    detail: 'Управляет выделением таймслотов (1310 нм) для передачи трафика от абонента в сеть. Скорость и приоритет T-CONT задаются через профиль DBA Profile.'
+  },
+  'OMCI': {
+    title: 'OMCI — ONT Management and Control Interface (ITU-T G.988)',
+    simple: 'Служебный канал, по которому станция OLT удалённо настраивает абонентскую ONT.',
+    detail: 'После успешного ранжирования (фаза O4) OLT передаёт по каналу OMCI профили скорости, настройки VLAN и состояние медных портов в ONT (фаза O5).'
+  },
+  'BIP': {
+    title: 'BIP — Bit Interleaved Parity (Счётчик битовых ошибок GPON)',
+    simple: 'Счётчик искажённых бит в оптическом потоке GPON.',
+    detail: 'Проверяется в display statistics ont-line-quality. Устойчивый рост Upstream или Downstream BIP при нормальном уровне Rx сигнализирует о загрязнённом торце коннектора или микроизгибе волокна.'
+  },
+  'FEC': {
+    title: 'FEC — Forward Error Correction (Упреждающая коррекция ошибок)',
+    simple: 'Механизм автоматического исправления битовых ошибок в оптическом сигнале.',
+    detail: 'Использует избыточные коды Рида-Соломона. Небольшой рост FEC corrected bytes допустим, но появление FEC uncorrectable codewords означает реальную потерю пакетов у абонента.'
+  },
+  'HEC': {
+    title: 'HEC — Header Error Control',
+    simple: 'Контроль целостности заголовков GEM-кадров на физическом уровне GPON.',
+    detail: 'Рост счётчика Upstream HEC указывает на сбои синхронизации приёма на OLT, сильные отражения в линии или помехи от неисправного rogue ONT.'
+  },
+  'SC/APC': {
+    title: 'Коннектор SC/APC (Зелёный корпус, угловая полировка 8°)',
+    simple: 'Стандартный оптический коннектор для сетей GPON со скошенным под 8° торцом.',
+    detail: 'Угловая полировка отводит отражённый луч в оболочку волокна и защищает лазер OLT. Стыковка зелёного SC/APC с синим SC/UPC категорически запрещена (даёт потери 4–6 дБ и скол торца).'
+  }
+});
    
 D({
   id: 'troubleshooting-method',
@@ -4589,7 +4629,20 @@ show pon power onu-rx gpon-olt_1/2/4`)}
            OLT                  ONU              Attenuation
 --------------------------------------------------------------------------
  up      Rx :<span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-uprx">-29.120(dbm)</span>     Tx:2.010(dbm)        31.130(dB)
- down    Tx :5.900(dbm)       Rx:<span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-dnrx">-27.800(dbm)</span>      <span class="arp-tok t-warn" tabindex="0" data-tip="gp-zte-att">33.700(dB)</span></pre>
+  down    Tx :5.900(dbm)       Rx:<span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-dnrx">-27.800(dbm)</span>      <span class="arp-tok t-warn" tabindex="0" data-tip="gp-zte-att">33.700(dB)</span></pre>
+      </div>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-ZTE-C300 — ONU Phase State (Масштаб аварии)</span>
+          <span class="term-hint">Наведите или нажмите на статусы</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">ZTE-C300#</span> show gpon onu state gpon-olt_1/2/4
+<span class="term-dim">OnuIndex                 Admin State  OMCC State  Phase State  Channel</span>
+----------------------------------------------------------------------
+gpon-onu_1/2/4:1         enable       enable      <span class="arp-tok t-ok" tabindex="0" data-tip="gp-zte-work">working</span>      1(GPON)
+gpon-onu_1/2/4:2         enable       disable     <span class="arp-tok t-warn" tabindex="0" data-tip="gp-zte-dg">DyingGasp</span>    1(GPON)
+gpon-onu_1/2/4:15        enable       disable     <span class="arp-tok t-crit" tabindex="0" data-tip="gp-zte-los">LOS</span>          1(GPON)</pre>
       </div>`)}
       ${GPON_HW_NOTE}
     `],
@@ -4765,7 +4818,34 @@ show pon power attenuation gpon-onu_1/2/1:15`)}
   Match state             : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-match-mis">mismatch</span>
   Last down cause         : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-cause-los">LOS</span></pre>
       </div>
-            ${GPON_HW_NOTE}
+
+      <!-- =========================================================================
+           ИНТЕРАКТИВНЫЙ РАЗБОР SERVICE-PORT (ПРОФИЛИ СКОРОСТИ И ПРИВЯЗКА VLAN)
+           ========================================================================= -->
+      <h4>Интерактивный разбор: сервисный поток (display service-port)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-HUAWEI-MA5800 — Service-Port Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display service-port 180
+  Index               : 180
+  VLAN ID             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-vlan">820</span>
+  VLAN attr           : common
+  Port type           : gpon
+  F/S/P               : 0/1/4
+  ONT ID              : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-ont">15</span>
+  GEM Port Index      : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-gem">1</span>
+  User VLAN           : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-uvlan">untagged</span>
+  Tag transform       : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-tag">default</span>
+  Inbound table name  : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-traf">ip-traffic-table_12</span>
+  Outbound table name : <span class="arp-tok t-info" tabindex="0" data-tip="gp-sp-traf">ip-traffic-table_12</span>
+  State               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-state">up</span></pre>
+      </div>
+
+      ${N('info', 'Что делать, если на OLT всё в норме, но сервиса нет', '<p>Если ONT <code>online</code>, оптика в норме, <code>service-port</code> в статусе <code>up</code> и MAC клиента виден в <code>display mac-address vlan</code> — диагностика переходит на уровень L3 (граничный PE/BRAS) или на роутер клиента за ONT:</p><ul><li>Для проверки динамического <b>ARP (флаг D vs I)</b> и стыка <b>L3 → L2</b> откройте: <a href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">Раздел 01 MPLS · Проверка ARP (флаги I и D)</a> или <a href="#" data-doc="mpls-channel" data-faq-jump="Разбор стыка L3">Разбор стыка L3 → L2</a>.</li><li>Если за ONT в режиме Bridge установлен роутер <b>MikroTik</b> — откройте: <a href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">Раздел 01 MPLS · MikroTik (ARP, Bridge и VLAN)</a>.</li></ul>')}
+      ${GPON_HW_NOTE}
     `],
     ['Теоретическая часть: стандарты ITU-T G.984, длины волн и стадии активации (O1–O7)', `
       <h4>Основные параметры стандарта ITU-T G.984.x</h4>
@@ -5358,6 +5438,24 @@ show interfaces vlans front-port 0`)}
   Last down cause:        <span class="arp-tok t-crit" tabindex="0" data-tip="elx-down-los">LOSi</span>
   ONT Rx power:           <span class="arp-tok t-warn" tabindex="0" data-tip="elx-rx-over">-11.20 dBm</span></pre>
       </div>
+
+      <!-- =========================================================================
+           ИНТЕРАКТИВНЫЙ РАЗБОР МЕДНЫХ ПОРТОВ ONT ELTEX (SHOW INTERFACE ONT PORTS)
+           ========================================================================= -->
+      <h4>Интерактивный разбор: медные порты ONT Eltex (show interface ont ports)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">OLT-ELTEX-LTP8X — ONT Ethernet Ports Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">LTP-8X#</span> show interface ont 0/15 ports
+<span class="term-dim">Port   Admin state   Link status   Speed     Duplex</span>
+-----------------------------------------------------
+1      enable        <span class="arp-tok t-ok" tabindex="0" data-tip="elx-p-up">up</span>            <span class="arp-tok t-ok" tabindex="0" data-tip="elx-p-spd">1000M</span>     full
+2      enable        <span class="arp-tok t-crit" tabindex="0" data-tip="elx-p-dn">down</span>          -         -</pre>
+      </div>
+      ${N('note', 'Если медный порт ONT в состоянии up, но связности нет', '<p>Проверьте изучение MAC-адреса клиента на аплинке <code>front-port 0</code>, а затем перейдите в <a href="#" data-doc="l2-diagnostics" data-faq-jump="Проверка MAC-таблицы">Раздел 01 MPLS · Проверка MAC-таблицы</a> или <a href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">Проверку ARP на шлюзе PE</a>.</p>')}
       ${N('info', 'Перезагрузка и сброс ONT на Eltex LTP', '<p>Если ONT в состоянии <code>OK</code>, но зависла программно, её можно перезагрузить с OLT командой <code>reconfigure interface ont 0/15</code> или <code>reset interface ont 0/15</code> из привилегированного режима (предупредите абонента о кратковременном разрыве связи).</p>')}
     `]
   ],
@@ -8040,15 +8138,20 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       });
     }
 
-    /* =========================================================================
-       ПРЯМОЙ ПЕРЕХОД НА КОНКРЕТНЫЙ ВОПРОС В FAQ ПО ЯКОРЮ (ANCHOR)
+        /* =========================================================================
+       ПРЯМОЙ ПЕРЕХОД НА КОНКРЕТНУЮ ГЛАВУ СТАТЬИ ИЛИ ВОПРОС FAQ ПО ЯКОРЮ (ANCHOR)
        ========================================================================= */
     if (anchor) {
       const qNorm = norm(anchor);
       const targetCh = chs.find(ch => norm(ch.querySelector('.ch-h')?.textContent || '').includes(qNorm));
       if (targetCh) {
         chs.forEach(c => setChapter(c, c === targetCh));
-        setTimeout(() => targetCh.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        setTimeout(() => {
+          targetCh.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          targetCh.style.transition = 'box-shadow .3s ease';
+          targetCh.style.boxShadow = '0 0 0 2px #4389F5';
+          setTimeout(() => { targetCh.style.boxShadow = ''; }, 1800);
+        }, 60);
       }
     }
 
@@ -11473,6 +11576,62 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       badge: 'Критично · Превышен бюджет B+', cls: 'b-crit',
       desc: 'Суммарное затухание линии превышает максимальный бюджет класса B+ (28 дБ) более чем на 5 дБ.',
       bad: '<b>Причина:</b> загрязнение коннектора, макроизгиб волокна или стыковка APC с UPC.'
+    },
+    'gp-zte-att': {
+      title: 'Attenuation: 33.700 dB (выше нормы 28 dB)',
+      badge: 'Критично · Превышен бюджет B+', cls: 'b-crit',
+      desc: 'Суммарное затухание линии превышает максимальный бюджет класса B+ (28 дБ) более чем на 5 дБ.',
+      bad: '<b>Причина:</b> загрязнение коннектора, макроизгиб волокна или стыковка APC с UPC.'
+    },
+
+    /* -- Подсказки для service-port, ZTE C300 и медных портов Eltex -- */
+    'gp-sp-uvlan': {
+      title: 'User VLAN: untagged (Трафик от клиента)',
+      badge: 'Инфо · Режим абонентского порта', cls: 'b-info',
+      desc: 'Показывает, какой трафик OLT ожидает со стороны ONT: untagged (без тега) или конкретный клиентский C-VLAN.',
+      bad: '<b>Если ONT шлёт тегированный трафик, а стоит untagged:</b> кадры будут отброшены.'
+    },
+    'gp-sp-tag': {
+      title: 'Tag transform: default (Правило работы с тегами)',
+      badge: 'Инфо · Модификация VLAN', cls: 'b-info',
+      desc: 'Определяет, как OLT обрабатывает тег VLAN: default (добавляет S-VLAN), translate (меняет C-VLAN на S-VLAN) или transparent.',
+      bad: '<b>При ошибке в Tag transform:</b> MAC клиента не появится в нужном VLAN на аплинке.'
+    },
+    'gp-zte-work': {
+      title: 'ZTE Phase State: working (Фаза O5)',
+      badge: 'Благоприятно · ONU в работе', cls: 'b-ok',
+      desc: 'Абонентский терминал ZTE успешно зарегистрирован на OLT, канал управления OMCC активен.',
+      bad: '<b>Если working, но интернета нет:</b> проверьте VLAN/профили (show onu running config) и MAC за ONU.'
+    },
+    'gp-zte-dg': {
+      title: 'ZTE Phase State: DyingGasp',
+      badge: 'Предупреждение · Отключено питание 220 В', cls: 'b-warn',
+      desc: 'ONU отключилась из-за пропадания электропитания у абонента (не обрыв оптики).',
+      bad: '<b>Действие:</b> уточните у абонента наличие электричества и исправность блока питания ONU.'
+    },
+    'gp-zte-los': {
+      title: 'ZTE Phase State: LOS (Loss of Signal)',
+      badge: 'Критично · Потеря оптического сигнала', cls: 'b-crit',
+      desc: 'Нет оптического сигнала от ONU. Если LOS только у одного абонента — обрыв дропа или отсоединён патч-корд; если у всех на порту — магистральная авария.',
+      bad: '<b>Действие:</b> проверьте патч-корд у абонента; при сохранении LOS — оформляйте выезд.'
+    },
+    'elx-p-up': {
+      title: 'Eltex ONT Port Link: up',
+      badge: 'Благоприятно · Роутер клиента подключён', cls: 'b-ok',
+      desc: 'Медный порт 1 абонентской ONT Eltex видит физический линк с роутером или ПК клиента.',
+      bad: '<b>Если линк есть, но связи нет:</b> проверьте MAC на аплинке front-port 0 и ARP на граничном PE.'
+    },
+    'elx-p-spd': {
+      title: 'Speed / Duplex: 1000M / Full',
+      badge: 'Благоприятно · Гигабитный линк', cls: 'b-ok',
+      desc: 'Соединение между ONT и роутером клиента согласовано на 1 Гбит/с.',
+      bad: '<b>Если 100M при тарифе выше 100 Мбит/с:</b> проверьте медный патч-корд (4 пары) или порт WAN роутера клиента.'
+    },
+    'elx-p-dn': {
+      title: 'Eltex ONT Port Link: down',
+      badge: 'Критично · Нет связи с роутером клиента', cls: 'b-crit',
+      desc: 'Медный порт не видит подключения. Либо кабель воткнут не в LAN1, либо выключен роутер абонента.',
+      bad: '<b>Действие:</b> попросите абонента проверить кабель в первом порту ONT и питание своего роутера.'
     }
   };
 
