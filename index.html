@@ -499,8 +499,18 @@ details.deep-box summary{
   background:rgba(139,124,246,.08);
 }
 details.deep-box summary::-webkit-details-marker{display:none}
+/* =========================================================================
+   ВЫРАВНИВАНИЕ ЗАГОЛОВКА И КНОПКИ «РАЗВЕРНУТЬ» ВО ВРЕЗКЕ 2-Й ЛИНИИ
+   ========================================================================= */
+details.deep-box summary{
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:4px;
+}
 details.deep-box summary::after{
   content:'Развернуть ▾';
+  margin-left:auto;
+  flex:none;
   font-size:11px;
   font-weight:700;
   color:#94A3B8;
@@ -509,6 +519,7 @@ details.deep-box summary::after{
   background:#111A2E;
   border:1px solid #263552;
 }
+
 details.deep-box[open] summary::after{content:'Свернуть ▴';color:#C4B5FD}
 details.deep-box summary:hover{background:rgba(139,124,246,.15);color:#fff}
 details.deep-box .deep-in{padding:12px 14px;border-top:1px solid #1E2C47;font-size:13.5px;color:#CBD5E1}
@@ -8290,21 +8301,20 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       chWrap.parentNode.insertBefore(briefDeepHost, chWrap);
     }
 
+    /* =========================================================================
+       ВЫНОС ВРЕЗОК «УГЛУБЛЁННО (2-Я ЛИНИЯ)» НАВЕРХ В ОБА РЕЖИМА (ПОДРОБНО И КРАТКО)
+       ========================================================================= */
+    if (briefDeepHost) {
+      briefDeepHost.innerHTML = '';
+      deepInTheory.forEach(box => {
+        briefDeepHost.appendChild(box); // Переносим саму врезку наверх, чтобы она не дублировалась внутри главы
+      });
+      briefDeepHost.hidden = false;
+    }
+
     const applyReadMode = mode => {
       const isBrief = mode === 'brief';
       $$('[data-read-mode]', scroller).forEach(b => b.classList.toggle('on', b.dataset.readMode === mode));
-
-      // Переносим углублённые врезки из скрытой теории в видимую область режима «Кратко»
-      if (briefDeepHost) {
-        if (isBrief) {
-          briefDeepHost.innerHTML = '';
-          deepInTheory.forEach(box => briefDeepHost.appendChild(box.cloneNode(true)));
-          briefDeepHost.hidden = false;
-        } else {
-          briefDeepHost.hidden = true;
-          briefDeepHost.innerHTML = '';
-        }
-      }
 
       chs.forEach(ch => {
         if (ch.classList.contains('theory-ch')) {
