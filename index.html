@@ -468,6 +468,28 @@ input,select,textarea{font:inherit;color:var(--text)}
 
 .inline-tool{margin:4px 6px 4px 0}
 
+/* =========================================================================
+   ВЫДЕЛЯЮЩИЕСЯ КНОПКИ ПЕРЕХОДА К НУЖНЫМ ГЛАВАМ И РАЗДЕЛАМ (.jump-btn)
+   ========================================================================= */
+.jump-group{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.doc a.jump-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:32px;padding:4px 12px;
+  border-radius:8px;
+  background:rgba(40,104,232,.20);
+  border:1px solid rgba(67,137,245,.50);
+  color:#A8CBFF !important;
+  font-size:12.5px;font-weight:700;
+  text-decoration:none !important;
+  transition:background .15s,border-color .15s,color .15s,transform .12s;
+}
+.doc a.jump-btn:hover{
+  background:rgba(40,104,232,.36);
+  border-color:#60A5FA;
+  color:#fff !important;
+  transform:translateY(-1px);
+}
+
 /* ---------- Окно инструмента ---------- */
 .tool-dialog{width:min(1240px,100%)}
 .tool-root{color:var(--text-2);font-size:14px}
@@ -4844,7 +4866,7 @@ show pon power attenuation gpon-onu_1/2/1:15`)}
   State               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-sp-state">up</span></pre>
       </div>
 
-      ${N('info', 'Что делать, если на OLT всё в норме, но сервиса нет', '<p>Если ONT <code>online</code>, оптика в норме, <code>service-port</code> в статусе <code>up</code> и MAC клиента виден в <code>display mac-address vlan</code> — диагностика переходит на уровень L3 (граничный PE/BRAS) или на роутер клиента за ONT:</p><ul><li>Для проверки динамического <b>ARP (флаг D vs I)</b> и стыка <b>L3 → L2</b> откройте: <a href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">Раздел 01 MPLS · Проверка ARP (флаги I и D)</a> или <a href="#" data-doc="mpls-channel" data-faq-jump="Разбор стыка L3">Разбор стыка L3 → L2</a>.</li><li>Если за ONT в режиме Bridge установлен роутер <b>MikroTik</b> — откройте: <a href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">Раздел 01 MPLS · MikroTik (ARP, Bridge и VLAN)</a>.</li></ul>')}
+            ${N('info', 'Что делать, если на OLT всё в норме, но сервиса нет', '<p>Если ONT <code>online</code>, оптика в норме, <code>service-port</code> в статусе <code>up</code> и MAC клиента виден в <code>display mac-address vlan</code> — диагностика переходит на уровень <b>L3 (граничный PE/BRAS)</b> или на <b>роутер клиента</b> за ONT:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Проверка ARP (флаги I и D)</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Разбор стыка L3">↗ 01 MPLS · Разбор стыка L3 → L2</a><a class="jump-btn" href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">↗ 01 MPLS · MikroTik (ARP, Bridge и VLAN)</a></div>')}
       ${GPON_HW_NOTE}
     `],
     ['Теоретическая часть: стандарты ITU-T G.984, длины волн и стадии активации (O1–O7)', `
@@ -5455,7 +5477,7 @@ show interfaces vlans front-port 0`)}
 1      enable        <span class="arp-tok t-ok" tabindex="0" data-tip="elx-p-up">up</span>            <span class="arp-tok t-ok" tabindex="0" data-tip="elx-p-spd">1000M</span>     full
 2      enable        <span class="arp-tok t-crit" tabindex="0" data-tip="elx-p-dn">down</span>          -         -</pre>
       </div>
-      ${N('note', 'Если медный порт ONT в состоянии up, но связности нет', '<p>Проверьте изучение MAC-адреса клиента на аплинке <code>front-port 0</code>, а затем перейдите в <a href="#" data-doc="l2-diagnostics" data-faq-jump="Проверка MAC-таблицы">Раздел 01 MPLS · Проверка MAC-таблицы</a> или <a href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">Проверку ARP на шлюзе PE</a>.</p>')}
+            ${N('note', 'Если медный порт ONT в состоянии up, но связности нет', '<p>Проверьте изучение MAC-адреса клиента на аплинке <code>front-port 0</code>, а затем перейдите в нужную главу раздела MPLS:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="l2-diagnostics" data-faq-jump="Проверка MAC-таблицы">↗ 01 MPLS · Проверка MAC-таблицы</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Проверка ARP на шлюзе PE</a></div>')}
       ${N('info', 'Перезагрузка и сброс ONT на Eltex LTP', '<p>Если ONT в состоянии <code>OK</code>, но зависла программно, её можно перезагрузить с OLT командой <code>reconfigure interface ont 0/15</code> или <code>reset interface ont 0/15</code> из привилегированного режима (предупредите абонента о кратковременном разрыве связи).</p>')}
     `]
   ],
