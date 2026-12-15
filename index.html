@@ -8098,7 +8098,6 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
          <div class="mode-switch" role="group" aria-label="Режим чтения статьи">
           <button type="button" class="on" data-read-mode="full" title="Показать всю статью с теоретическими главами">Подробно</button>
           <button type="button" class="mode-switch-btn" data-read-mode="brief" title="Скрыть вводные теоретические главы и оставить только практику и команды">Кратко (только практика)</button>
-          <button type="button" class="mode-switch-btn" data-read-mode="deep" title="Показать практику и автоматически раскрыть углублённые материалы 2-й линии">🔬 2-я линия</button>
         </div>
         <button class="tool" type="button" data-act="expand">${icon('expand')}Развернуть все</button>
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
@@ -8140,37 +8139,51 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       if (THEORY_RE.test(titleText)) ch.classList.add('theory-ch');
     });
 
-       /* =========================================================================
-       ЛОГИКА ТРЁХ РЕЖИМОВ ЧТЕНИЯ: ПОДРОБНО / КРАТКО (ПРАКТИКА) / 2-Я ЛИНИЯ
+    /* =========================================================================
+       РЕЖИМ «КРАТКО (ТОЛЬКО ПРАКТИКА)» + ВЫВОД УГЛУБЛЁННОЙ ТЕОРИИ 2-Й ЛИНИИ ВНУТРИ НЕГО
        ========================================================================= */
+    const deepInTheory = [];
+    chs.forEach(ch => {
+      if (ch.classList.contains('theory-ch')) {
+        ch.querySelectorAll('details.deep-box').forEach(box => deepInTheory.push(box));
+      }
+    });
+
+    let briefDeepHost = null;
+    if (deepInTheory.length) {
+      briefDeepHost = document.createElement('div');
+      briefDeepHost.id = 'ncBriefDeepHost';
+      briefDeepHost.hidden = true;
+      const chWrap = $('.chapters', scroller);
+      chWrap.parentNode.insertBefore(briefDeepHost, chWrap);
+    }
+
     const applyReadMode = mode => {
       const isBrief = mode === 'brief';
-      const isDeep = mode === 'deep';
       $$('[data-read-mode]', scroller).forEach(b => b.classList.toggle('on', b.dataset.readMode === mode));
 
-      chs.forEach(ch => {
-        const titleText = ch.querySelector('.ch-h span')?.textContent.trim() || '';
-        const hasDeepInside = Boolean(ch.querySelector('details.deep-box')) || /^🔬/.test(titleText);
+      // Переносим углублённые врезки из скрытой теории в видимую область режима «Кратко»
+      if (briefDeepHost) {
+        if (isBrief) {
+          briefDeepHost.innerHTML = '';
+          deepInTheory.forEach(box => briefDeepHost.appendChild(box.cloneNode(true)));
+          briefDeepHost.hidden = false;
+        } else {
+          briefDeepHost.hidden = true;
+          briefDeepHost.innerHTML = '';
+        }
+      }
 
-        if (isDeep) {
-          // В режиме «2-я линия» показываем практику и все главы с углублёнными врезками
-          const showCh = !ch.classList.contains('theory-ch') || hasDeepInside;
-          ch.classList.toggle('hidden-brief', !showCh);
-          if (hasDeepInside) setChapter(ch, true);
-        } else if (ch.classList.contains('theory-ch')) {
+      chs.forEach(ch => {
+        if (ch.classList.contains('theory-ch')) {
           ch.classList.toggle('hidden-brief', isBrief);
         } else if (isBrief) {
           setChapter(ch, true);
         }
       });
 
-      // Автоматически раскрываем или сворачиваем фиолетовые врезки 2-й линии
-      $$('details.deep-box', scroller).forEach(det => {
-        det.open = isDeep;
-      });
-
       // Защита от пустого экрана, если в статье нет практических глав
-      if ((isBrief || isDeep) && chs.every(ch => ch.classList.contains('hidden-brief'))) {
+      if (isBrief && chs.every(ch => ch.classList.contains('hidden-brief'))) {
         chs.forEach(ch => { ch.classList.remove('hidden-brief'); setChapter(ch, true); });
       }
       store.set('readMode', mode);
