@@ -5542,7 +5542,6 @@ D({
   kw: ['GPON L3', 'стык OLT PE', 'BRAS', 'BNG', 'PPPoE', 'IPoE', 'serviceok', '1 VLAN на сплиттер', 'подсеть 30'],
   ch: [
     ['Ветка 1: Корпоративные клиенты (схема «1 VLAN на сплиттер + /30»)', `
-      /* === ВЕТКА 1: КОРПОРАТИВНЫЙ СТЫК GPON -> PE === */
       <h4>Проверка прохождения трафика от OLT до граничного PE</h4>
       <p>При подключении корпоративных клиентов по GPON на один сплиттер выделяется общий сервисный VLAN (например, <code>VLAN 820</code>), а каждому клиенту на граничном <span class="term" data-term="PE">PE</span> назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) внутри <span class="term" data-term="VRF">VRF</span>:</p>
       ${OL([
@@ -5566,10 +5565,8 @@ show ip arp vrf CUSTOMER-A
 show ip route vrf CUSTOMER-A
 ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 5`)}
 
-      /* -- Точечные ссылки в профильные темы раздела 01 MPLS -- */
       ${N('info', 'Подробный разбор L3-стыков, L2-каналов и роутеров клиентов — в разделе 01 · MPLS', '<p>Общие методики ядра, расшифровка флагов ARP и диагностика роутеров клиентов вынесены в профильные главы раздела MPLS:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Разбор ARP на стыке PE</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="IP-адресация и VRF">↗ 01 MPLS · Сверка IP компании и клиента</a><a class="jump-btn" href="#" data-doc="mpls-l2vpn" data-faq-jump="Практическая диагностика L2VC">↗ 01 MPLS · Проверка L2-канала (L2VC)</a><a class="jump-btn" href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">↗ 01 MPLS · MikroTik CE за ONT</a></div>')}
 
-      /* -- Таблица диагностики корпоративного стыка GPON -> PE -- */
       <h4>Типовые неисправности на стыке GPON OLT → PE и способы решения</h4>
       ${T(['Что видно при проверке', 'Причина сбоя', 'Как решить'], [
         ['MAC клиента есть на OLT (<code>gpon</code>), но на PE в ARP нет записи клиента (только шлюз)', 'VLAN сплиттера не пропущен на плате <code>GIU</code> OLT или на транспортном кольце до PE', 'Проверить тегирование VLAN на аплинке OLT и промежуточных коммутаторах агрегации (см. ' + L('l2-diagnostics', 'Диагностика L2') + ')'],
@@ -5579,7 +5576,6 @@ ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 5`)}
       ])}
     `],
     ['Ветка 2: Доступ в интернет (PPPoE / IPoE на BRAS / BNG)', `
-      /* === ВЕТКА 2: ПРОВЕРКА АБОНЕНТСКИХ СЕССИЙ GPON НА BRAS / BNG === */
       <h4>Пошаговая проверка выхода в интернет от ONT до BRAS</h4>
       <p>Если у абонента GPON горит индикатор PON (<code>online</code>), но сайты не открываются, проверьте цепочку авторизации и допуска на узле <span class="term" data-term="BNG / BRAS">BNG / BRAS</span>:</p>
       ${OL([
@@ -5600,7 +5596,6 @@ show subscriber session all | include 5489.98ab.cdef
 // 2. Проверка допуска IP-адреса в списке ACL (serviceok) и счётчиков matches
 show ip access-lists serviceok | include 100.64.15.42`)}
 
-      /* -- Интерактивный разбор выводов BRAS (благоприятный и неблагоприятный исход) -- */
       <h4>Интерактивный разбор: сессия абонента и допуск ACL на BRAS (норма и сбой)</h4>
       <div class="term-box" data-no-term-link>
         <div class="term-bar">
@@ -5619,7 +5614,6 @@ show ip access-lists serviceok | include 100.64.15.42`)}
 <span class="term-prompt">ASR1006#</span> show subscriber session all | include 5489.98ab.cdef
 <span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-uid">Vi2.1490</span>   <span class="arp-tok t-crit" tabindex="0" data-tip="gp-bras-unauth">unauthen</span> <span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-type">PPPoE</span>    <span class="arp-tok t-crit" tabindex="0" data-tip="gp-bras-noip">0.0.0.0</span>        5489.98ab.cdef   <span class="arp-tok t-warn" tabindex="0" data-tip="gp-bras-flap">00:00:04</span></pre>
       </div>
-            /* -- Таблица диагностики доступа в интернет на BRAS / BNG -- */
       <h4>Таблица диагностики абонентского интернета (благоприятный / неблагоприятный исход)</h4>
       ${T(['Симптом на BRAS / ONT', 'Что означает', 'Как решить'], [
         ['<code>authen</code>, IP выдан, есть в <code>serviceok</code> (<b>благоприятный исход</b>)', 'Авторизация и допуск на сети оператора полностью исправны', 'Если сайты всё равно не открываются — проверить DNS и MTU 1492 / MSS 1452 на роутере клиента (' + L('mpls-mtu', 'MTU, MSS и PMTUD') + ')'],
