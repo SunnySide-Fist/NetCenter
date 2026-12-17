@@ -11151,6 +11151,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
             <button type="button" class="ref-vbtn on" data-ref-sec-switch="mpls">01 · MPLS L3VPN</button>
             <button type="button" class="ref-vbtn" data-ref-sec-switch="gpon">02 · GPON</button>
             <button type="button" class="ref-vbtn" data-ref-sec-switch="fttb">03 · FTTB</button>
+            <button type="button" class="ref-vbtn" style="border-style:dashed;color:#93c5fd" data-ref-jump="gpon" title="Переключиться на следующий раздел">Перейти к GPON →</button>
+            <button type="button" class="ref-vbtn" style="border-style:dashed;color:#a5b4fc" data-ref-jump-edge="fttb" title="Быстрый переход между крайними разделами (MPLS ⇄ FTTB)">К FTTB ⇄</button>
           </div>
           <h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco) и доступа</h2>
         </div>
@@ -11464,6 +11466,31 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       ? 'Шпаргалка FTTB: коммутаторы доступа, кабель (TDR), VLAN и стыки'
       : 'Справочник MPLS, ядра (Huawei/Cisco) и доступа';
 
+    const jumpNext = overlay.querySelector('[data-ref-jump]');
+    if (jumpNext) {
+      if (isGpon) {
+        jumpNext.textContent = 'Перейти к FTTB →';
+        jumpNext.dataset.refJump = 'fttb';
+      } else if (isFttb) {
+        jumpNext.textContent = '← Вернуться к GPON';
+        jumpNext.dataset.refJump = 'gpon';
+      } else {
+        jumpNext.textContent = 'Перейти к GPON →';
+        jumpNext.dataset.refJump = 'gpon';
+      }
+    }
+
+    const jumpEdge = overlay.querySelector('[data-ref-jump-edge]');
+    if (jumpEdge) {
+      if (isFttb) {
+        jumpEdge.textContent = '⇄ В начало (MPLS)';
+        jumpEdge.dataset.refJumpEdge = 'mpls';
+      } else {
+        jumpEdge.textContent = '⇄ В конец (FTTB)';
+        jumpEdge.dataset.refJumpEdge = 'fttb';
+      }
+    }
+
     overlay.querySelectorAll('[data-ref-sec-switch]').forEach(b => {
       const isActive = b.dataset.refSecSwitch === activeRefSec;
       b.classList.toggle('on', isActive);
@@ -11526,9 +11553,14 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       switchRefSec(secSwitch.dataset.refSecSwitch, true);
       return;
     }
-    const jumpBtn = event.target.closest('[data-ref-jump]');
+        const jumpBtn = event.target.closest('[data-ref-jump]');
     if (jumpBtn) {
       switchRefSec(jumpBtn.dataset.refJump, true);
+      return;
+    }
+    const jumpEdgeBtn = event.target.closest('[data-ref-jump-edge]');
+    if (jumpEdgeBtn) {
+      switchRefSec(jumpEdgeBtn.dataset.refJumpEdge, true);
       return;
     }
     const vbtn = event.target.closest('[data-vfilter]');
