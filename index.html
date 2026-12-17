@@ -8425,12 +8425,24 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       'gpon-eltex',
       'gpon-verify',
       'gpon-faq'
+    ],
+    /* =========================================================================
+       МАРШРУТ 1-Й ЛИНИИ FTTB (БАЗОВЫЕ ТЕМЫ ПО ПОРЯДКУ ДИАГНОСТИКИ)
+       ========================================================================= */
+    fttb: [
+      'fttb-arch',
+      'fttb-case',
+      'fttb-phy',
+      'fttb-autoneg',
+      'fttb-vlan',
+      'fttb-faq'
     ]
   };
    
   const L1_SETS = {
     mpls: new Set(L1_ROUTES.mpls),
-    gpon: new Set(L1_ROUTES.gpon)
+    gpon: new Set(L1_ROUTES.gpon),
+    fttb: new Set(L1_ROUTES.fttb)
   };
   const hasLevels = secId => Boolean(L1_SETS[secId]);
   const docLevel = d => (!hasLevels(d.s) ? 'all' : (L1_SETS[d.s].has(d.id) ? 'l1' : 'l2'));
@@ -8474,11 +8486,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <span class="lvl-hint" id="lvlHint">Полный список материалов раздела</span>
       </div>` : '';
 
-    /* Кнопка вызова шпаргалки команд в шапке раздела (MPLS и GPON) */
+       /* =========================================================================
+       КНОПКА ВЫЗОВА ШПАРГАЛКИ КОМАНД В ШАПКЕ РАЗДЕЛА (MPLS / GPON / FTTB)
+       ========================================================================= */
     const cheatBtnHtml = id === 'mpls'
       ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands" data-ref-sec="mpls">${icon('scripts')}<span>Шпаргалка команд (VRF / IP / VLAN)</span></button>`
       : id === 'gpon'
       ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands" data-ref-sec="gpon">${icon('scripts')}<span>Шпаргалка команд GPON (OLT / ONT)</span></button>`
+      : id === 'fttb'
+      ? `<button class="btn-cheat" type="button" data-open-mpls-reference="commands" data-ref-sec="fttb">${icon('scripts')}<span>Шпаргалка команд FTTB (Порты / TDR / VLAN)</span></button>`
       : '';
 
     app.innerHTML = `
@@ -8512,13 +8528,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     const inp = $('#secQ');
     let activeLvl = 'all';
 
-    const L1_HINTS = {
+        const L1_HINTS = {
       mpls: 'Маршрут: Основы MPLS → Методология L1–L7 → Канал и ARP → Доступ → Проверка',
-      gpon: 'Маршрут: Диагностика отсутствия линка → Основы GPON → Аварии LOS → Конфигурация ONT → Проверка'
+      gpon: 'Маршрут: Методология GPON → База и профили → Кейс LOS → Конфигурация → Стык PE/BRAS → Проверка',
+      fttb: 'Маршрут: Архитектура FTTB → Низкая скорость → Кабель и TDR → Скорость/Duplex → VLAN и петли → FAQ'
     };
     const L2_HINTS = {
       mpls: 'Сложные кейсы: MTU/PMTUD, BGP VPNv4, ядро Huawei NE40E, Cisco ASR и L2-защиты',
-      gpon: 'Углублённо: регистрация ONT, повреждения ODN/сплиттеров, бюджет мощности и периодические обрывы'
+      gpon: 'Углублённо: регистрация ONT, повреждения ODN/сплиттеров, бюджет мощности, скорость/BIP и обрывы',
+      fttb: 'Углублённо: ошибки CRC/drops, перегрузка uplink и штормы (broadcast/multicast), замеры iperf3, нестабильность'
     };
 
     const renderFilteredList = () => {
@@ -8825,16 +8843,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <button class="tool" type="button" data-act="expand">${icon('expand')}Развернуть все</button>
         <button class="tool" type="button" data-act="collapse">${icon('collapse')}Свернуть все</button>
         <button class="tool" type="button" data-act="list">${icon('list')}К списку тем</button>
-        ${['mpls', 'gpon'].includes(d.s) ? `
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" data-ref-sec="${d.s}" data-hint="Шпаргалка команд (${d.s === 'gpon' ? 'GPON' : 'MPLS'})" aria-label="Шпаргалка команд">${icon('scripts')}</button>
-          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" data-ref-sec="${d.s}" data-hint="Словарь терминов (${d.s === 'gpon' ? 'GPON' : 'MPLS'})" aria-label="Словарь терминов">${icon(d.s)}</button>
+        ${['mpls', 'gpon', 'fttb'].includes(d.s) ? `
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="commands" data-ref-sec="${d.s}" data-hint="Шпаргалка команд (${d.s.toUpperCase()})" aria-label="Шпаргалка команд">${icon('scripts')}</button>
+          <button class="tool tool-icon" type="button" data-open-mpls-reference="terms" data-ref-sec="${d.s}" data-hint="Словарь терминов (${d.s.toUpperCase()})" aria-label="Словарь терминов">${icon(d.s)}</button>
         ` : ''}
         <button class="tool tool-verify" type="button" data-open-verify="${escHtml(d.id)}" title="Проверить результат и сформировать отчёт в заявку">
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
           <span>Проверка результата</span>
         </button>
       </div>
-      ${['troubleshooting-method', 'mpls-channel', 'gpon-case', 'gpon-method'].includes(d.id) ? '<div class="dtree" id="ncDecisionTree"></div>' : ''}
+      ${['troubleshooting-method', 'mpls-channel', 'gpon-case', 'gpon-method', 'fttb-case'].includes(d.id) ? '<div class="dtree" id="ncDecisionTree"></div>' : ''}
       <div class="chapters">
         ${d.ch.map((c, i) => chapterHtml(c[0], c[1], i, false)).join('')}
         ${srcHtml ? chapterHtml(d.faq ? 'Источники для самостоятельной проверки ответов' : 'Источники и документация', srcHtml, d.ch.length, false) : ''}
@@ -10828,6 +10846,43 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     }
   ];
 
+/* =========================================================================
+   СЛОВАРЬ ТЕРМИНОВ ДЛЯ ШПАРГАЛКИ (03 · FTTB) — ПО КЛАССИФИКАТОРУ КОМКОР
+   ========================================================================= */
+  const fttbTermGroups = [
+    {
+      title: 'Классификатор услуг в заявках (то, что предоставляется клиенту)',
+      rows: [
+        ['G — Точка-точка L2', 'Канальный сервис второго уровня между двумя точками.', 'Пропускается весь L2-трафик клиента (кроме служебных STP, CDP, VTP). Маршрутизации на PE нет — проверяем MAC и VLAN.'],
+        ['VPN и A / B', 'VPN — облако L2/L3; A — канал доступа к L2 VPN; B — канал доступа к L3 VPN.', 'При услуге B (L3VPN) на PE проверяем VRF, ARP (флаг D) и MTU 1508 Б; при услуге A — L2-связность и псевдопровод.'],
+        ['i — Интернет', 'Канал доступа в интернет через узел BNG / BRAS и CGNAT.', 'Проверяем сессию PPPoE/IPoE, выдачу IP по DHCP (Option 82) и наличие IP в списке допуска ACL serviceok.'],
+        ['H — Телематические услуги', 'Доп. подсети на интернет-канале, поднятие BGP-сессии, регистрация AS, ЦОД.', 'Проверяем маршрутизацию доп. подсети, статус BGP-соседства (Established) и фильтры префиксов.'],
+        ['Q — Услуги ОАСС', 'Бизнес-центры, Комкор-Банк, корпоративный Wi-Fi.', 'Всегда идёт в паре с базовой услугой (A, B или i); проверяем сначала базовый канал и шлюз.'],
+        ['P / V и KW', 'P / V — наследие ATM (фактически те же A, B или G); KW — услуга IPTV.', 'Для P/V диагностика ведётся как для A, B или G; для KW проверяем мультикаст и IGMP Snooping.'],
+        ['E / S и O / L', 'E — каналы SDH (E1) / DWDM; S — каналы PDH (n×64k); O / L — тех. листы.', 'O — маршрутный лист установки оборудования (часто через сотовых операторов); L — волокно в МВОС (не услуга).']
+      ]
+    },
+    {
+      title: 'Каналы привязки (как услуга доведена до клиента) и оборудование',
+      rows: [
+        ['F — Ethernet-оптика', 'Основная привязка для сетей FTTB и корпоративного Ethernet.', 'Диагностика по цепочке: порт доступа → VLAN / QinQ → агрегация → шлюз PE.'],
+        ['R / Y — GPON и BPON', 'R — доступ по GPON (Huawei); Y — доступ по BPON (Terawave).', 'При привязке R переходим к проверке OLT/ONT и уровней Rx/Tx в разделе 02 · GPON.'],
+        ['E / S — Привязка SDH/PDH', 'Канал привязки через транспорт SDH/PDH до нашего коммутатора/маршрутизатора.', 'В заявке всегда фигурирует вместе с номером основной услуги (обычно i или P).'],
+        ['Коммутаторы сегмента FTTB', 'Типовые модели доступа: DCN, EdgeCore, Raisecom, SNR, TP-Link.', 'Проверяем статус абонентского порта (UNI), скорость/дуплекс, счётчики CRC и MAC-таблицу.']
+      ]
+    },
+    {
+      title: 'Физический уровень Ethernet (L1), кабель и защита портов',
+      rows: [
+        ['100BASE-TX vs 1000BASE-T', 'Fast Ethernet (2 пары, 100 Мбит/с) vs Gigabit Ethernet (4 пары, 1 Гбит/с).', 'Если одна из 4 пар оборвана или плохо обжата, порт сбрасывается на 100 Мбит/с (downshift).'],
+        ['TDR (Кабельный тестер)', 'Встроенная диагностика витой пары (OK, Open, Short, Crosstalk) и длины.', 'Позволяет удалённо узнать расстояние в метрах до обрыва или замыкания в квартире.'],
+        ['Duplex Mismatch', 'Несовпадение режимов дуплекса (одна сторона Auto, другая принудительно Full).', 'Сторона Auto уходит в Half Duplex; растут Late Collisions и CRC, скорость падает в разы.'],
+        ['Loopback Detection и Storm', 'Блокировка порта при L2-петле у абонента и всплеск broadcast-трафика.', 'При шторме выявляем источник по топ-сабинтерфейсам broadcast и срабатыванию Storm Control.'],
+        ['Output Drops и 100 м', 'Отбросы очереди при перегрузке uplink и предел длины витой пары 100 м.', 'Рост drops в вечерний час пик на uplink сигнализирует о нехватке полосы аплинка.']
+      ]
+    }
+  ];
+
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
   const rawCommands = [
     // Интерфейсы, порты и L2
@@ -11028,15 +11083,57 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Eltex LTP-4X / LTP-8X', 'show interfaces counters front-port 0', 'Счётчики пакетов и ошибок на магистральном аплинке front-port 0.', 'История и качество линии', 'eltex'],
     ['Eltex LTP-4X / LTP-8X', 'reconfigure interface ont {PORT}/{ONT}', 'Повторная отправка конфигурации профилей на ONT Eltex без полной перезагрузки.', 'Состояние ONT и регистрация', 'eltex'],
     ['ZTE C300 / C320', 'show running-config interface gpon-onu_1/2/{PORT}:{ONT}', 'Проверка привязки профилей, SN и VLAN в конфигурации интерфейса ONU ZTE.', 'Сервис, MAC и профили', 'zte'],
-    ['ZTE C300 / C320', 'reboot', 'Перезагрузка зависшей ONU со стороны OLT ZTE (выполняется внутри pon-onu-mng gpon-onu_1/2/{PORT}:{ONT}).', 'Состояние ONT и регистрация', 'zte']
+        ['ZTE C300 / C320', 'reboot', 'Перезагрузка зависшей ONU со стороны OLT ZTE (выполняется внутри pon-onu-mng gpon-onu_1/2/{PORT}:{ONT}).', 'Состояние ONT и регистрация', 'zte']
+  ];
+
+/* =========================================================================
+   БЫСТРЫЕ КОМАНДЫ ДЛЯ ШПАРГАЛКИ (03 · FTTB)
+   ========================================================================= */
+  const fttbCommands = [
+    // 1. Статус порта, скорость, дуплекс и счётчики ошибок
+    ['Cisco Catalyst', 'show interfaces {IF} status', 'Сводный статус порта доступа: VLAN, линк, согласованная скорость и дуплекс.', 'Порты доступа и счётчики ошибок', 'cisco'],
+    ['Cisco Catalyst', 'show interfaces {IF} counters errors', 'Детальные счётчики ошибок порта (CRC, Align, Giants, Runts, Late Collisions).', 'Порты доступа и счётчики ошибок', 'cisco'],
+    ['Huawei S-series', 'display interface {IF}', 'Состояние порта доступа, автосогласование, скорость/дуплекс, CRC и отбросы.', 'Порты доступа и счётчики ошибок', 'huawei'],
+    ['Huawei S-series', 'display interface brief', 'Краткая таблица всех портов коммутатора (статус, скорость, дуплекс, загрузка).', 'Порты доступа и счётчики ошибок', 'huawei'],
+    ['Raisecom', 'show interface port {PORT}', 'Состояние абонентского порта UNI / NNI, скорость, дуплекс и счётчики CRC/drops.', 'Порты доступа и счётчики ошибок', 'raisecom'],
+    ['SNR / DCN / EdgeCore', 'show interface ethernet status', 'Сводный статус всех портов коммутатора (линк, скорость, дуплекс, VLAN).', 'Порты доступа и счётчики ошибок', 'snr'],
+    ['D-Link DES/DGS', 'show ports {PORT}', 'Состояние абонентского порта D-Link (Admin/Link, скорость, дуплекс).', 'Порты доступа и счётчики ошибок', 'dlink'],
+    ['D-Link DES/DGS', 'show error ports {PORT}', 'Счётчики ошибок приёма и передачи (CRC Error, Fragment, Drop Pkts, Late Collision).', 'Порты доступа и счётчики ошибок', 'dlink'],
+
+    // 2. Кабельный тестер (TDR)
+    ['Cisco Catalyst', 'test cable-diagnostics tdr interface {IF}', 'Запуск TDR-теста медного кабеля на порту (затем: show cable-diagnostics tdr interface {IF}).', 'Кабельный тестер (TDR)', 'cisco'],
+    ['Huawei S-series', 'virtual-cable-test', 'Запуск TDR-диагностики витой пары (выполняется внутри interface {IF}).', 'Кабельный тестер (TDR)', 'huawei'],
+    ['D-Link DES/DGS', 'cable_diag ports {PORT}', 'Встроенный кабельный тестер D-Link: проверка всех пар (OK, Open, Short) и длины.', 'Кабельный тестер (TDR)', 'dlink'],
+    ['SNR / DCN', 'cable-diagnostics interface ethernet 1/0/{PORT}', 'Запуск TDR-теста кабеля на коммутаторах доступа SNR / DCN.', 'Кабельный тестер (TDR)', 'snr'],
+
+    // 3. VLAN, MAC-таблицы, петли и штормы (Broadcast)
+    ['Cisco Catalyst', 'show mac address-table interface {IF}', 'Проверка MAC-адресов, изученных на конкретном абонентском порту.', 'VLAN, MAC и защита от петель', 'cisco'],
+    ['Cisco Catalyst', 'show interfaces status err-disabled', 'Список портов, заблокированных защитами (Loopback Detection, Port Security, Storm).', 'VLAN, MAC и защита от петель', 'cisco'],
+    ['Huawei S-series', 'display mac-address vlan {VLAN}', 'Поиск MAC-адресов клиента и шлюза в целевом VLAN на коммутаторе доступа.', 'VLAN, MAC и защита от петель', 'huawei'],
+    ['Huawei S-series', 'display loop-detect', 'Проверка срабатывания защиты от L2-петель на портах коммутатора Huawei.', 'VLAN, MAC и защита от петель', 'huawei'],
+    ['Raisecom', 'show mac-address-table l2-address port {PORT}', 'Просмотр MAC-адресов, изученных на абонентском порту UNI Raisecom.', 'VLAN, MAC и защита от петель', 'raisecom'],
+    ['SNR / DCN / EdgeCore', 'show mac-address-table interface ethernet 1/0/{PORT}', 'Просмотр MAC-адресов на порту коммутатора доступа.', 'VLAN, MAC и защита от петель', 'snr'],
+    ['D-Link DES/DGS', 'show fdb port {PORT}', 'Таблица MAC-адресов (FDB) на абонентском порту коммутатора D-Link.', 'VLAN, MAC и защита от петель', 'dlink'],
+    ['D-Link DES/DGS', 'show loopdetect ports {PORT}', 'Проверка блокировки порта механизмом Loopback Detection на D-Link.', 'VLAN, MAC и защита от петель', 'dlink'],
+
+    // 4. Транзитный вход на MikroTik CE и стык L3 -> L2
+    ['Cisco ASR / IOS', 'telnet {IP} /vrf {VRF}', 'Транзитный вход по Telnet на клиентский роутер MikroTik изнутри VRF клиента.', 'Стык L3 → L2 и MikroTik CE', 'cisco'],
+    ['Huawei VRP', 'telnet vpn-instance {VRF} {IP}', 'Транзитный вход по Telnet на клиентский роутер MikroTik изнутри vpn-instance.', 'Стык L3 → L2 и MikroTik CE', 'huawei'],
+    ['Cisco ASR / IOS', 'show ip arp vrf {VRF}', 'Проверка ARP-записи клиента на шлюзе PE (статус Incomplete = обрыв на L1/L2).', 'Стык L3 → L2 и MikroTik CE', 'cisco'],
+    ['Huawei VRP', 'display arp vpn-instance {VRF}', 'Проверка ARP на PE (флаг I — наш шлюз, флаг D — клиентский MAC на связи).', 'Стык L3 → L2 и MikroTik CE', 'huawei'],
+    ['MikroTik RouterOS', '/interface bridge port print', 'Поиск физических портов, объединённых в программный коммутатор Bridge.', 'Стык L3 → L2 и MikroTik CE', 'mikrotik'],
+    ['MikroTik RouterOS', '/interface bridge host print', 'MAC-таблица Bridge на MikroTik (показывает, за каким портом виден MAC клиента).', 'Стык L3 → L2 и MikroTik CE', 'mikrotik'],
+    ['MikroTik RouterOS', '/ping {IP} size=1500 do-not-fragment count=5', 'Проверка прохождения полноразмерного IP-пакета 1500 байт без фрагментации с CE.', 'Стык L3 → L2 и MikroTik CE', 'mikrotik']
   ];
 
   // Преобразование массивов в объекты
   const mapCmds = list => list.map(([platform, tpl, desc, group, vendor]) => ({ platform, tpl, desc, group, vendor }));
   const quickCommandsBySec = {
     mpls: mapCmds(rawCommands),
-    gpon: mapCmds(gponCommands)
+    gpon: mapCmds(gponCommands),
+    fttb: mapCmds(fttbCommands)
   };
+
   let activeRefSec = 'mpls';
   let savedScroll = 0;
 
@@ -11050,10 +11147,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     <div class="mpls-ref-dialog" role="dialog" aria-modal="true" aria-labelledby="mplsRefTitle">
       <div class="mpls-ref-top">
         <div>
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
             <button type="button" class="ref-vbtn on" data-ref-sec-switch="mpls">01 · MPLS L3VPN</button>
             <button type="button" class="ref-vbtn" data-ref-sec-switch="gpon">02 · GPON</button>
-            <button type="button" class="ref-vbtn" style="border-style:dashed;color:#93c5fd" data-ref-jump>Перейти к шпаргалкам GPON →</button>
+            <button type="button" class="ref-vbtn" data-ref-sec-switch="fttb">03 · FTTB</button>
           </div>
           <h2 id="mplsRefTitle">Справочник MPLS, ядра (Huawei/Cisco) и доступа</h2>
         </div>
@@ -11174,13 +11271,21 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         <label class="ref-var"><span>Порт доступа</span><input type="text" data-var="PORT" value="10"></label>
         <label class="ref-var"><span>VLAN ID</span><input type="text" data-var="VLAN" value="2502"></label>
       </div>
-      <div class="ref-vars" data-vars-sec="gpon" hidden title="Введите параметры из заявки — все команды GPON ниже обновятся автоматически">
+            <div class="ref-vars" data-vars-sec="gpon" hidden title="Введите параметры из заявки — все команды GPON ниже обновятся автоматически">
         <label class="ref-var"><span>Плата (F/S)</span><input type="text" data-var="FRAME" value="0/1"></label>
         <label class="ref-var"><span>PON-порт</span><input type="text" data-var="GPORT" value="4"></label>
         <label class="ref-var"><span>ONT-ID</span><input type="text" data-var="ONT" value="15"></label>
         <label class="ref-var"><span>Сервисный VLAN</span><input type="text" data-var="GVLAN" value="820"></label>
         <label class="ref-var"><span>Serial Number (SN)</span><input type="text" data-var="SN" value="48575443A1B2C3D4"></label>
         <label class="ref-var"><span>SRV-P / DBA ID</span><input type="text" data-var="SRVP" value="180"></label>
+      </div>
+      <div class="ref-vars" data-vars-sec="fttb" hidden title="Введите параметры из заявки — все команды FTTB ниже обновятся автоматически">
+        <label class="ref-var"><span>Интерфейс (Cisco/HW)</span><input type="text" data-var="FIF" value="GigabitEthernet1/0/5"></label>
+        <label class="ref-var"><span>Порт (D-Link/Raisecom)</span><input type="text" data-var="FPORT" value="5"></label>
+        <label class="ref-var"><span>Клиентский VLAN</span><input type="text" data-var="FVLAN" value="2502"></label>
+        <label class="ref-var"><span>VRF клиента</span><input type="text" data-var="FVRF" value="CUSTOMER-A"></label>
+        <label class="ref-var"><span>IP клиента (CE)</span><input type="text" data-var="FIP" value="198.51.100.10"></label>
+        <label class="ref-var"><span>MAC клиента</span><input type="text" data-var="FMAC" value="5489-98ab-cdef"></label>
       </div>
    </div>
     <div class="mpls-copy-status" aria-live="polite" data-copy-status></div>
@@ -11204,10 +11309,15 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     'Состояние ONT и регистрация',
     'Уровни оптического сигнала',
     'Сервис, MAC и профили',
-    'История и качество линии'
+    'История и качество линии',
+    // Группы FTTB
+    'Порты доступа и счётчики ошибок',
+    'Кабельный тестер (TDR)',
+    'VLAN, MAC и защита от петель',
+    'Стык L3 → L2 и MikroTik CE'
   ];
 
-  /* --- Подстановка параметров из активной панели (MPLS или GPON) в шаблоны команд --- */
+  /* --- Подстановка параметров из активной панели (MPLS / GPON / FTTB) в шаблоны команд --- */
   function applyVars(tpl, vendorKey) {
     const vars = {};
     commandPane.querySelectorAll('.ref-vars:not([hidden]) [data-var]').forEach(inp => {
@@ -11223,6 +11333,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         .replace(/\{SN\}/g, vars.SN || '48575443A1B2C3D4')
         .replace(/\{SRVP\}/g, vars.SRVP || '180')
         .replace(/\{DBA\}/g, vars.SRVP || '10');
+    }
+
+    if (activeRefSec === 'fttb') {
+      return String(tpl)
+        .replace(/\{IF\}/g, vars.FIF || 'GigabitEthernet1/0/5')
+        .replace(/\{PORT\}/g, vars.FPORT || '5')
+        .replace(/\{VLAN\}/g, vars.FVLAN || '2502')
+        .replace(/\{VRF\}/g, vars.FVRF || 'CUSTOMER-A')
+        .replace(/\{IP\}/g, vars.FIP || '198.51.100.10')
+        .replace(/\{MAC\}/g, vars.FMAC || '5489-98ab-cdef');
     }
 
     const iface = (vendorKey === 'mikrotik' && /^GigabitEthernet/i.test(vars.IF)) ? 'ether1' : vars.IF;
@@ -11291,7 +11411,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
  /* --- Отрисовка таблиц словаря терминов --- */
   function renderTerms() {
     const q = termSearch.value.trim().toLowerCase().replace(/ё/g, 'е');
-    const currentTermGroups = activeRefSec === 'gpon' ? gponTermGroups : termGroups;
+    const currentTermGroups = activeRefSec === 'gpon' ? gponTermGroups : activeRefSec === 'fttb' ? fttbTermGroups : termGroups;
     const html = currentTermGroups.map(group => {
       const rows = q
         ? group.rows.filter(r => r.join(' ').toLowerCase().replace(/ё/g, 'е').includes(q))
@@ -11334,35 +11454,36 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   dialogEl.addEventListener('scroll', () => { savedScroll = dialogEl.scrollTop; });
 
   function switchRefSec(sec, resetScroll = true) {
-    activeRefSec = sec === 'gpon' ? 'gpon' : 'mpls';
+    activeRefSec = ['gpon', 'fttb'].includes(sec) ? sec : 'mpls';
     const isGpon = activeRefSec === 'gpon';
+    const isFttb = activeRefSec === 'fttb';
 
     overlay.querySelector('#mplsRefTitle').textContent = isGpon
       ? 'Шпаргалка GPON: OLT / ONT, оптика и диагностика линии'
+      : isFttb
+      ? 'Шпаргалка FTTB: коммутаторы доступа, кабель (TDR), VLAN и стыки'
       : 'Справочник MPLS, ядра (Huawei/Cisco) и доступа';
 
-    const jump = overlay.querySelector('[data-ref-jump]');
-    if (jump) {
-      jump.textContent = isGpon ? '← Перейти к шпаргалкам MPLS' : 'Перейти к шпаргалкам GPON →';
-      jump.dataset.refJump = isGpon ? 'mpls' : 'gpon';
-    }
-
-         overlay.querySelectorAll('[data-ref-sec-switch]').forEach(b => {
+    overlay.querySelectorAll('[data-ref-sec-switch]').forEach(b => {
       const isActive = b.dataset.refSecSwitch === activeRefSec;
       b.classList.toggle('on', isActive);
       b.setAttribute('aria-pressed', String(isActive));
     });
 
-     overlay.querySelectorAll('[data-vars-sec]').forEach(box => {
-   box.hidden = box.dataset.varsSec !== activeRefSec;
- });
+    overlay.querySelectorAll('[data-vars-sec]').forEach(box => {
+      box.hidden = box.dataset.varsSec !== activeRefSec;
+    });
 
     /* -- Отображение кнопок фильтров платформ в зависимости от выбранного раздела -- */
     overlay.querySelectorAll('[data-vfilter]').forEach(b => {
       const v = b.dataset.vfilter;
-      b.style.display = isGpon
-        ? (['all', 'huawei', 'zte', 'eltex', 'cisco'].includes(v) ? '' : 'none')
-        : (v === 'zte' ? 'none' : '');
+      if (isGpon) {
+        b.style.display = ['all', 'huawei', 'zte', 'eltex', 'cisco'].includes(v) ? '' : 'none';
+      } else if (isFttb) {
+        b.style.display = ['all', 'cisco', 'huawei', 'raisecom', 'snr', 'mikrotik'].includes(v) ? '' : 'none';
+      } else {
+        b.style.display = (v === 'zte' ? 'none' : '');
+      }
     });
 
     activeVendor = 'all';
@@ -12711,7 +12832,124 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
    Маршрутизирует инженера в нужную тему, вопрос FAQ, инструмент или отчёт
    ========================================================================= */
 window.NC_DECISION_TREE = function (container, secId) {
-  const NODES = secId === 'gpon' ? {
+  const NODES = secId === 'fttb' ? {
+    start: {
+      q: 'Шаг 1. Какой код услуги и привязки указан в карточке заявки?',
+      hint: 'Код услуги определяет уровень терминации L3/L2, а буква привязки (F / R / Y) — технологию доступа.',
+      opts: [
+        { label: 'B (L3VPN), i (Интернет) или Q + B/i', cls: 'yes', next: 'ft_autotelnet' },
+        { label: 'G (L2 точка-точка) или A (доступ к L2 VPN)', cls: '', next: 'ft_res_l2' },
+        { label: 'H (Телематика: BGP, доп. подсети, AS)', cls: '', next: 'ft_res_bgp' },
+        { label: 'Привязка R (GPON Huawei) или Y (BPON)', cls: '', next: 'ft_res_gpon' }
+      ]
+    },
+    ft_autotelnet: {
+      q: 'Шаг 2. Заходит ли на граничный PE / коммутатор агрегации по авто-телнету?',
+      hint: 'Первая проверка после открытия заявки: доступность нашего узла управления.',
+      opts: [
+        { label: 'Да, вход на узел выполнен', cls: 'yes', next: 'ft_arp' },
+        { label: 'Нет, по авто-телнету не заходит', cls: 'no', next: 'ft_res_nomgmt' }
+      ]
+    },
+    ft_arp: {
+      q: 'Шаг 3. На шлюзе PE в таблице ARP есть динамический флаг D (клиентский MAC)?',
+      hint: 'Huawei: display arp vpn-instance <VRF> (ищем D-0). Cisco: show ip arp vrf <VRF> (не Incomplete).',
+      opts: [
+        { label: 'Да, флаг D есть (клиент виден)', cls: 'yes', next: 'ft_symptom' },
+        { label: 'Нет, только флаг I или Incomplete', cls: 'no', next: 'ft_carrier' }
+      ]
+    },
+    ft_carrier: {
+      q: 'Шаг 4. Канал идёт через смежный Ethernet-сегмент или стороннего оператора (лист O)?',
+      hint: 'Проверьте карточку канала: свой коммутатор доступа (DCN/EdgeCore/Raisecom/SNR) или смежный оператор.',
+      opts: [
+        { label: 'Да, смежный сегмент / сторонний оператор', cls: 'no', next: 'ft_res_carrier' },
+        { label: 'Нет, наш коммутатор доступа FTTB', cls: 'yes', next: 'ft_res_port' }
+      ]
+    },
+    ft_symptom: {
+      q: 'Шаг 4. Какой симптом при наличии ARP (D) на шлюзе PE?',
+      hint: 'Уточните жалобу клиента: скорость, обрывы, IPTV (KW) или доступ к отдельным сервисам.',
+      opts: [
+        { label: 'Низкая скорость (10 / 94 Мбит/с) или ошибки CRC', cls: '', next: 'ft_res_speed' },
+        { label: 'Периодические обрывы / флапы / шторм / IPTV (KW)', cls: '', next: 'ft_res_flaps' },
+        { label: 'У клиента MikroTik (проверка Bridge / MTU)', cls: '', next: 'ft_res_mikrotik' }
+      ]
+    },
+    ft_res_nomgmt: {
+      sev: 'crit',
+      verdict: '<b>Ветка 1 · Узел недоступен по авто-телнету:</b> проблема на транспорте, питании узла агрегации или маршруте управления. Индивидуальная проверка клиентского порта не требуется до восстановления доступа к узлу.',
+      actions: [
+        { type: 'doc', doc: 'mpls-faq', faq: 'авто-телнету', label: '↗ 01 MPLS · FAQ: Не заходит по авто-телнету' },
+        { type: 'verify', mode: 'clarify', check: 'autotelnet', label: '⚠️ Сформировать возврат (нет доступа к узлу)' }
+      ]
+    },
+    ft_res_carrier: {
+      sev: 'warn',
+      verdict: '<b>Ветка 2 · Проблема на смежном Ethernet-сегменте или у стороннего оператора:</b> на нашем стыке линк UP, есть свой IP (флаг <code>I</code>), но MAC клиента (<code>D</code>) не прилетает. Зафиксируйте стыковой VLAN, порт и передайте тикет на проверку смежному оператору.',
+      actions: [
+        { type: 'doc', doc: 'troubleshooting-method', faq: 'Взаимодействие со сторонним оператором', label: '↗ 01 MPLS · Регламент передачи оператору' },
+        { type: 'verify', mode: 'clarify', check: 'carrier', label: '⚠️ Сформировать возврат на оператора' }
+      ]
+    },
+    ft_res_port: {
+      sev: 'crit',
+      verdict: '<b>Ветка 3 · Обрыв на порту доступа FTTB или у клиента:</b> проверьте линк на абонентском порту коммутатора (DCN / EdgeCore / Raisecom / SNR / Cisco / Huawei), блокировки <code>Loopback Detection / err-disabled</code> и запустите кабельный тестер <code>TDR</code>.',
+      actions: [
+        { type: 'doc', doc: 'fttb-phy', label: '📖 Кабель и TDR-тест витой пары' },
+        { type: 'doc', doc: 'fttb-vlan', label: '📖 VLAN, петли и защита портов' },
+        { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить питание / кабель у клиента' }
+      ]
+    },
+    ft_res_speed: {
+      sev: 'warn',
+      verdict: '<b>Ветка 4 · Низкая скорость FTTB:</b> исключите Wi-Fi клиента, проверьте согласование <code>1000M/Full</code> (не 100M и не Half Duplex), прирост ошибок <code>CRC</code>, загрузку uplink и сделайте контрольный замер <code>iperf3</code>.',
+      actions: [
+        { type: 'doc', doc: 'fttb-case', label: '📖 Кейс: Низкая скорость FTTB' },
+        { type: 'doc', doc: 'fttb-autoneg', label: '📖 Auto-Negotiation и Duplex Mismatch' },
+        { type: 'tool', tool: 'console', arg: 'fttb:crc', label: '🎛 Инженерный пульт FTTB' }
+      ]
+    },
+    ft_res_flaps: {
+      sev: 'warn',
+      verdict: '<b>Ветка 5 · Обрывы, флапы порта, шторм или сбои IPTV (KW):</b> проверьте журнал событий порта, состояние <code>err-disabled</code>, <code>IGMP Snooping</code>, а при всплеске broadcast — выведите топ сабинтерфейсов по броадкасту.',
+      actions: [
+        { type: 'doc', doc: 'fttb-unstable', label: '📖 Причины нестабильного соединения' },
+        { type: 'doc', doc: 'fttb-load', label: '📖 Перегрузка, Broadcast и Multicast' },
+        { type: 'tool', tool: 'analyzer', arg: 'fttb-problem', label: '🔍 Анализатор счётчиков порта' }
+      ]
+    },
+    ft_res_l2: {
+      sev: 'info',
+      verdict: '<b>Ветка 6 · Услуга G (L2 точка-точка) или A (доступ к L2 VPN):</b> маршрутизации на PE нет (пропускается весь трафик, кроме STP/CDP/VTP). Проверьте MAC-адреса клиента на портах <code>UNI ↔ NNI</code>, теги <code>VLAN / QinQ</code> и статус <code>L2VC</code>.',
+      actions: [
+        { type: 'doc', doc: 'mpls-l2vpn', faq: 'Практическая диагностика L2VC', label: '↗ 01 MPLS · Проверка L2VC и тегов VLAN' },
+        { type: 'doc', doc: 'raisecom-basics', faq: 'MAC-таблица и VLAN', label: '↗ 01 MPLS · Raisecom (UNI/NNI)' }
+      ]
+    },
+    ft_res_bgp: {
+      sev: 'info',
+      verdict: '<b>Ветка 7 · Услуга H (Телематика: BGP-сессия, AS, доп. подсети):</b> проверьте состояние BGP-соседства (<code>Established</code>), совпадение <code>remote-as</code>, маршрутизацию выделенной подсети и фильтры префиксов.',
+      actions: [
+        { type: 'doc', doc: 'mpls-bgp', faq: 'Проверка соседства', label: '↗ 01 MPLS · Диагностика BGP' }
+      ]
+    },
+    ft_res_mikrotik: {
+      sev: 'info',
+      verdict: '<b>Ветка 8 · Проверка клиентского MikroTik (CE):</b> зайдите транзитом через <code>telnet &lt;IP&gt; /vrf</code> (или <code>asr_ppp</code>), проверьте <code>/interface print</code>, поиск Bridge (<code>/interface bridge port print</code>) и прохождение пакета 1500 байт с DF.',
+      actions: [
+        { type: 'doc', doc: 'mikrotik-basics', faq: 'ARP, Bridge и VLAN', label: '↗ 01 MPLS · MikroTik (Bridge и VLAN)' }
+      ]
+    },
+    ft_res_gpon: {
+      sev: 'info',
+      verdict: '<b>Ветка 9 · Канал привязки R (GPON Huawei) или Y (BPON):</b> последняя миля организована по пассивной оптике. Переходите в раздел GPON для проверки статуса ONT и уровней Rx/Tx.',
+      actions: [
+        { type: 'doc', doc: 'gpon-method', label: '↗ 02 GPON · Методология локализации' },
+        { type: 'doc', doc: 'gpon-case', label: '↗ 02 GPON · Кейс: нет линка / LOS' }
+      ]
+    }
+  } : secId === 'gpon' ? {
     start: {
       q: 'Шаг 1. Сколько терминалов ONT в статусе offline на этом PON-порту OLT?',
       hint: 'Проверьте на OLT: display ont info 0/1 0 all (Huawei) или show gpon onu state gpon-olt_1/2/1 (ZTE).',
