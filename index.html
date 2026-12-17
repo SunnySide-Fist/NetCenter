@@ -6023,7 +6023,7 @@ ${T(['Проблема', 'Признак', 'Решение'], [
 
       <h4>Практика дежурного: свитч за ONT, двойной NAT и перезагрузка ONT с OLT</h4>
       ${UL([
-        '<b>Неуправляемый свитч или несколько устройств за ONT:</b> если в <code>display ont-learned-mac</code> (Huawei) или <code>show mac gpon onu</code> (ZTE) за одним портом ONT видно несколько MAC-адресов, а работает только первый — на <code>service-port</code> или в профиле портов сработало ограничение количества MAC-адресов (<code>mac-address max-mac-count</code>).',
+        '<b>Неуправляемый свитч или несколько устройств за ONT:</b> если в <code>display ont-learned-mac</code> (Huawei) или <code>show mac gpon onu</code> (ZTE) за одним портом ONT видно несколько MAC-адресов, а работает только первый — на <code>service-port</code> или в профиле портов сработало ограничение количества MAC-адресов (<span class="term" data-term="max-mac-count">mac-address max-mac-count</span>).',
         '<b>ONT в режиме Router + свой роутер клиента (двойной NAT):</b> если ONT сама поднимает WAN-сессию (видно в <code>display ont wan-info</code>), а следом включён домашний роутер в порт WAN — возникает двойной NAT и проблемы с пробросом портов/игровыми сервисами. Либо переведите ONT в режим <b>Bridge</b>, либо включите роутер клиента в режим точки доступа.',
         '<b>Перезагрузка зависшей ONT со стороны OLT:</b> если ONT в статусе <code>online</code>, но не пропускает трафик или не отвечает на управление, выполните программную перезагрузку (предупредите абонента о разрыве связи на 1–2 минуты).'
       ])}
@@ -6080,7 +6080,7 @@ D({
       ${UL([
         '<b>Сквозная или портовая нумерация ONT:</b> на LTP-4X/8X каждая ONT привязывается к конкретному PON-порту (<code>interface ont 0/1</code> — порт 0, ONT-ID 1) и получает уникальный <code>ELTX...</code> серийный номер.',
         '<b>Магистральные аплинки (<span class="term" data-term="front-port">front-port</span>):</b> порты в сторону транспортной сети называются <code>front-port 0</code>, <code>front-port 1</code> (или <code>port-channel</code> при агрегации).',
-        '<b>Четыре базовых профиля услуги:</b> для работы сервиса на ONT назначаются профиль скорости (<code>dba</code>), профиль коммутации VLAN (<code>cross-connect</code>), профиль портов (<code>ports</code>) и профиль управления (<code>management</code>).'
+        '<b>Четыре базовых профиля услуги:</b> для работы сервиса на ONT назначаются профиль скорости (<code>dba</code>), профиль коммутации VLAN (<span class="term" data-term="cross-connect">cross-connect</span>), профиль портов (<code>ports</code>) и профиль управления (<code>management</code>).'
       ])}
 
       <!-- БЛОК 1.2: СПЕЦИФИЧЕСКИЕ ПОРОГИ ОПТИЧЕСКОГО СИГНАЛА ELTEX -->
