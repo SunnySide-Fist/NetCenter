@@ -5346,21 +5346,7 @@ show pon power attenuation gpon-onu_1/2/1:15`)}
           <span class="term-title">OLT-HUAWEI-MA5800 — MAC Address Table &amp; ONT Status</span>
           <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
         </div>
-        <pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display mac-address vlan 820
-<span class="term-dim">SRV-P  BUNDLE  TYPE     MAC             MAC TYPE  F /S /P   VPI   VCI   VLAN</span>
-<span class="term-dim">----------------------------------------------------------------------------</span>
-  <span class="arp-tok t-info" tabindex="0" data-tip="gp-srv-p">180</span>       <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-gpon">gpon</span>     <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-cli">5489-98ab-cdef</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-dyn">dynamic</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-fsp">0 /1 /4</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>    -      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-vlan">820</span>
-    1       -  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-eth">eth</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-up">00e0-fc12-3456</span>  dynamic   <span class="arp-tok t-info" tabindex="0" data-tip="gp-fsp-up">0 /9 /0</span>   -     -      820
-
-<span class="term-dim">// Благоприятный исход (рабочий терминал клиента):</span>
-<span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 15
-  Control flag            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-ctrl-act">active</span>
-  Run state               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-online">online</span>
-  Config state            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-cfg-norm">normal</span>
-  Match state             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-match">match</span>
-  DBA Profile-ID          : <span class="arp-tok t-info" tabindex="0" data-tip="gp-dba-id">10</span>
-
-<pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display mac-address vlan 820
+                <pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display mac-address vlan 820
 <span class="term-dim">SRV-P  BUNDLE  TYPE     MAC             MAC TYPE  F /S /P   VPI   VCI   VLAN</span>
 <span class="term-dim">----------------------------------------------------------------------------</span>
   <span class="arp-tok t-info" tabindex="0" data-tip="gp-srv-p">180</span>       <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-gpon">gpon</span>     <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-cli">5489-98ab-cdef</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-dyn">dynamic</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-fsp">0 /1 /4</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>    <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-vlan">820</span>
@@ -10713,7 +10699,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['Eltex LTP-4X / LTP-8X', 'Станционные оптические терминалы (OLT) на 4 или 8 PON-портов.', 'Адресация ONT имеет вид <PON-порт>/<ONT-ID> (0/15), а аплинки называются front-port.'],
         ['ONT серии NTU (NTU-1 / NTU-RG)', 'Абонентские терминалы Eltex с серийным номером вида ELTX...', 'Рабочий диапазон приёма Rx для Eltex NTU составляет −14 … −27 дБм (перегрузка выше −14 дБм).'],
         ['Столбцы F / S / P и VPI', 'Координаты в таблице MAC Huawei: Frame/Slot/Port и номер ONT-ID.', 'В выводе display mac-address vlan столбец VPI показывает точный номер ONT-ID абонента.'],
-        ['Замена SN (ont modify) и save', 'Привязка нового серийного номера к заготовке и сохранение в память.', 'Выполняется только после погасания LOS; после привязки обязательна команда save (do commit / write).']
+        ['Замена SN (ont modify) и save', 'Привязка нового серийного номера к заготовке и сохранение в память.', 'Выполняется только после погасания LOS; после привязки обязательна команда save (do commit / write).'],
         ['TDMA / TDM и WDM', 'Разделение потоков по времени и длинам волн (1490 нм вниз / 1310 нм вверх).', 'Перекос затухания между 1490 и 1310 нм объясняет сбой только исходящей (Upload) или только входящей скорости.'],
         ['T-CONT (Типы 1–5)', 'Контейнер восходящей полосы от ONT к OLT (Type 1 — фикс., Type 4 — Best Effort).', 'Определяет приоритет и гарантию скорости отдачи для физлиц и корпоративных каналов.'],
         ['Плата GIU и Front-Port', 'Магистральные аплинк-порты OLT Huawei (GIU 0/9) и Eltex (front-port 0).', 'Если на OLT MAC клиента есть, а на PE нет — проверяют пропуск сервисного VLAN именно на этих портах.'],
