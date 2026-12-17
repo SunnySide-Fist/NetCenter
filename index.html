@@ -6167,7 +6167,6 @@ show interfaces vlans front-port 0`)}
 2      enable        <span class="arp-tok t-crit" tabindex="0" data-tip="elx-p-dn">down</span>          -         -</pre>
       </div>
   
-  /* -- Точечная отсылка в раздел MPLS (проверка MAC на аплинке и ARP на PE) -- */
       ${N('note', 'Если медный порт ONT в состоянии up, но связности нет', '<p>Проверьте изучение MAC-адреса клиента на аплинке <code>front-port 0</code>, а затем перейдите в нужную главу раздела MPLS:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="l2-diagnostics" data-faq-jump="Проверка MAC-таблицы">↗ 01 MPLS · Проверка MAC-таблицы</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Проверка ARP на шлюзе PE</a></div>')}
       ${N('info', 'Перезагрузка и сброс ONT на Eltex LTP', '<p>Если ONT в состоянии <code>OK</code>, но зависла программно, её можно перезагрузить с OLT командой <code>reconfigure interface ont 0/15</code> или <code>reset interface ont 0/15</code> из привилегированного режима (предупредите абонента о кратковременном разрыве связи).</p>')}
     `]
@@ -6585,6 +6584,8 @@ write`)}
           <li><label><input type="checkbox" data-tg="медный порт ONT (eth-port 1) UP, счётчики ошибок BIP/FEC/CRC не растут" checked><span>Медный порт ONT (<code>eth-port 1</code>) в состоянии UP, счётчики ошибок (<code>BIP/FEC/CRC</code>) не растут</span></label></li>
           <li><label><input type="checkbox" data-tg="MAC клиента виден на OLT, динамический ARP (флаг D) на шлюзе PE получен" checked><span>MAC клиента виден на OLT, динамический <code>ARP</code> (флаг <code>D</code>) на шлюзе PE получен</span></label></li>
           <li><label><input type="checkbox" data-tg="контрольный ping 1500 байт (DF) без потерь, работа сервиса подтверждена клиентом" checked><span>Контрольный <code>ping</code> 1500 байт (DF) без потерь, работа сервиса подтверждена клиентом</span></label></li>
+          <li><label><input type="checkbox" data-tg="режим Bridge/Router согласован (двойного NAT нет), лимит MAC-адресов в норме"><span>Режим Bridge/Router согласован (двойного NAT нет), лимит MAC-адресов за ONT в норме</span></label></li>
+          <li><label><input type="checkbox" data-tg="плата аплинков GIU / front-port и соседние ONT на ветке проверены (массовых аварий нет)" checked><span>Плата аплинков <code>GIU</code> / <code>front-port</code> и соседние ONT на ветке проверены (массовых аварий нет)</span></label></li>
         </ul>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn-primary" data-tg-copy style="min-height:38px;padding:0 16px;font-size:13px">Скопировать итог для заявки</button>
@@ -6892,7 +6893,66 @@ display service-port 180
 display statistics ont-line-quality 4 15
 display statistics ont-eth 4 15 ont-port 1`)}
       <p>Если растут счётчики <code>BIP</code> или <code>FEC uncorrectable</code> — требуется чистка оптических коннекторов или устранение изгиба, даже если <code>LOS</code> не горит. Если ошибок на ONT нет, а потери массовые — проверьте плату аплинков <code>GIU</code> (<code>display board 0</code>).</p>
-      <p><a class="tool" href="#" data-doc="gpon-quality">→ Диагностика скорости, DBA и счётчиков BIP/FEC/HEC</a></p>
+            <p><a class="tool" href="#" data-doc="gpon-quality">→ Диагностика скорости, DBA и счётчиков BIP/FEC/HEC</a></p>
+    `],
+    /* === ДОПОЛНЕННЫЕ ВОПРОСЫ ПО ИТОГАМ ТЕМ 01–14 GPON === */
+    ['[Регистрация/Сервис] Абонент физлицо: ONT online, MAC доходит до OLT, но сайты не открываются — как проверить сессию на BRAS / CGNAT?', `
+      <p><b>Суть:</b> Нужно проверить на узле BNG/BRAS (Huawei NE40E или Cisco ASR 1000), авторизовалась ли сессия по RADIUS (<code>authen</code>) и есть ли выданный IP в списке допуска <code>serviceok</code>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei NE40E (BNG) / Cisco ASR 1000 (BRAS)', `
+// 1. Huawei NE40E BNG: поиск активной сессии по MAC или IP:
+display access-user mac-address 5489-98ab-cdef
+// 2. Cisco ASR 1000: проверка статуса сессии (authen vs unauthen) и допуска в ACL:
+show subscriber session all | include 5489.98ab.cdef
+show ip access-lists serviceok | include 100.64.15.42`)}
+      <p>Если сессия в статусе <code>unauthen</code> или IP отсутствует в <code>serviceok</code> — проверьте баланс/блокировку в биллинге и логин/пароль PPPoE. Если сессия <code>authen</code>, но сайты зависают — уменьшите MTU/MSS до <b>1492 / 1452</b> на роутере абонента.</p>
+      <p><a class="tool" href="#" data-doc="gpon-l3-handoff">→ Открыть тему: Сквозной стык GPON OLT → PE / BRAS</a></p>
+    `],
+    ['[Регистрация/Сервис] Корпоративный клиент включён по схеме «1 VLAN на сплиттер + подсеть /30» — как проверить стык до PE?', `
+      <p><b>Суть:</b> На OLT проверяем выход MAC клиента в общем VLAN сплиттера (например, <code>VLAN 820</code>), а на граничном PE — динамический ARP клиента (флаг <code>D</code>) и маршрут его LAN-подсети в VRF.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei MA5800 + PE (VRP / Cisco IOS XE)', `
+// 1. На OLT: убеждаемся, что видны MAC клиента (gpon) и MAC шлюза PE (eth):
+display mac-address vlan 820
+// 2. На PE (Huawei VRP): проверяем ARP клиента (флаг D) и ping 1500 байт с DF:
+display arp vpn-instance CUSTOMER-A
+ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10`)}
+      <p>Если на OLT MAC клиента есть, а на PE в ARP виден только собственный шлюз (флаг <code>I</code>) — проверьте пропуск VLAN сплиттера на плате аплинков <code>GIU</code> и кольце агрегации.</p>
+      <p><a class="tool" href="#" data-doc="gpon-l3-handoff">→ Стык GPON OLT → PE / BRAS</a> <a class="tool" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Разбор ARP</a></p>
+    `],
+    ['[Регистрация/Сервис] За ONT стоит неуправляемый свитч (работает только 1 ПК) или свой роутер клиента (двойной NAT) — как диагностировать?', `
+      <p><b>Суть:</b> При подключении свитча за ONT срабатывает ограничение <code>mac-address max-mac-count</code>, а при включении домашнего роутера в ONT в режиме Router возникает двойной NAT.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei MA5800', `
+// Внутри interface gpon 0/1 проверяем все MAC за ONT и статус WAN-сессии на самой ONT:
+display ont-learned-mac 4 15
+display ont wan-info 0/1 4 15`)}
+      <p>Если в <code>display ont wan-info</code> ONT сама поднимает PPPoE/IPoE и за ней стоит второй роутер — переведите ONT в режим <b>Bridge</b> (или роутер клиента в режим точки доступа). Если за портом ONT несколько MAC в <code>ont-learned-mac</code> — проверьте лимит MAC на <code>service-port</code>.</p>
+      <p><a class="tool" href="#" data-doc="gpon-config">→ Проверка конфигурации ONT и практика дежурного</a></p>
+    `],
+    ['[Eltex LTP/NTU] Как диагностировать абонента на OLT Eltex LTP-4X / LTP-8X и какие у него пороги сигнала?', `
+      <p><b>Суть:</b> На Eltex LTP используется адресация <code>&lt;PON-порт&gt;/&lt;ONT-ID&gt;</code> (например, <code>0/15</code>), а рабочий диапазон приёма для терминалов Eltex NTU строже: <b>−14 … −27 дБм</b>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Eltex LTP-4X / LTP-8X', `
+show interface ont 0/15 state
+show interface ont 0/15 ports
+show interfaces mac-address front-port 0`)}
+      <p>Если <code>ONT Rx power</code> выше <b>−14 дБм</b> (например, −11 дБм на короткой линии), возникает перегрузка приёмника Eltex. Новые терминалы ищутся командой <code>show interface ont 0-7 unactivated</code>, а изменения сохраняются через <code>do commit</code>.</p>
+      <p><a class="tool" href="#" data-doc="gpon-eltex">→ Открыть тему: GPON Eltex (LTP-4X / LTP-8X и ONT NTU)</a></p>
+    `],
+    ['[Оптика/Уровни] Как проверить плату аплинков OLT (GIU) и перегрев лазера ONT при периодических обрывах?', `
+      <p><b>Суть:</b> Массовые потери на всём шасси OLT указывают на аплинк-плату <code>GIU</code> (слот 0/9 или 0/19), а периодические перезагрузки одной ONT — на перегрев модуля (&gt; +65 °C) и рост тока смещения лазера (<code>Tx bias current</code> &gt; 35 мА).</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Huawei MA5800', `
+// 1. Проверка плат шасси OLT и состояния магистрального аплинка GIU:
+display board 0
+display interface giu 0/9/0
+// 2. Проверка температуры, тока смещения лазера и журнала отключений ONT:
+interface gpon 0/1
+display ont optical-info 4 15
+display ont register-info 4 15`)}
+      <p>Если в <code>display ont register-info</code> отключения совпадают с дневным нагревом и сопровождаются ростом <code>Tx bias current</code> — требуется замена деградирующей ONT или улучшение вентиляции.</p>
+      <p><a class="tool" href="#" data-doc="gpon-flap">→ Диагностика периодических обрывов</a> <a class="tool" href="#" data-doc="gpon-quality">→ Скорость и плата GIU</a></p>
     `]
   ],
   src: [
@@ -10761,7 +10821,9 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['Лимит MAC за ONT (max-mac-count)', 'Ограничение числа MAC-адресов на одном сервисном потоке.', 'Если за ONT стоит свитч и работает только 1 ПК — проверьте число адресов в display ont-learned-mac.'],
         ['Двойной NAT (Bridge vs Router)', 'Конфликт, когда ONT в режиме Router + за ней включён свой роутер клиента.', 'Переведите ONT в режим Bridge или переключите клиентский роутер в режим точки доступа.'],
         ['Tag-Transform (transparent / translate / default)', 'Режим обработки тегов VLAN в service-port Huawei OLT.', 'Неверный режим (например, untagged вместо translate) блокирует прохождение MAC клиента в аплинк.'],
-        ['Pause Frames (Flow Control)', 'Кадры приостановки трафика на медном порту ONT (ont-eth).', 'Указывают, что слабый роутер клиента не справляется с входящей скоростью тарифа.']
+        ['Pause Frames (Flow Control)', 'Кадры приостановки трафика на медном порту ONT (ont-eth).', 'Указывают, что слабый роутер клиента не справляется с входящей скоростью тарифа.'],
+        ['Tx Bias Current (Ток лазера)', 'Электрический ток питания лазерного диода ONT (норма 5–25 мА).', 'Рост выше 35–40 мА при перегреве (> +65 °C) приводит к флапам и падению мощности 1310 нм.'],
+        ['Точка невозврата GPON', 'Обязательный контроль перед закрытием заявки GPON.', 'Проверка запаса Rx/Tx, соседей по сплиттеру, ARP (флаг D) на PE и сохранение конфигурации OLT (save / commit).']
       ]
     }
   ];
@@ -11469,6 +11531,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       { id: 'mtu', text: 'Контрольный ping 1500 байт (DF) и traceroute в обе стороны — ОК', phrase: 'контрольный ping 1500 байт (DF) и traceroute в обе стороны проходят без потерь' },
       { id: 'bgp', text: 'Сессии BGP / LDP / BFD и метки в FIB стабильны', phrase: 'сессии BGP/MPLS и метки в FIB проверены и стабильны' },
       { id: 'gpon', text: 'ONT online (O5), уровни Rx/Tx в пределах нормы класса', phrase: 'ONT зарегистрирована (online, O5), уровни оптического сигнала Rx/Tx в норме' },
+      { id: 'gpon_sn', text: 'Новый SN привязан (ont modify), конфигурация OLT сохранена (save), соседи на ветке в норме', phrase: 'новый серийный номер (SN) привязан на OLT, конфигурация сохранена в память (save/commit), соседи на сплиттере без отклонений' },
       { id: 'lte', text: 'LTE-модем зарегистрирован, RSRP/SINR и маршрут в норме', phrase: 'LTE-канал активен, радиопоказатели RSRP/SINR и маршрут по умолчанию в норме' },
       { id: 'save', text: 'Конфигурация сохранена (save / write memory), дебаги сняты', phrase: 'конфигурация сохранена в память, временные настройки удалены' },
       { id: 'mon', text: 'Мониторинг в статусе OK, работа сервиса подтверждена клиентом', phrase: 'мониторинг в норме, работа сервиса подтверждена клиентом' }
@@ -11482,7 +11545,8 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       { id: 'access', text: 'Отсутствует доступ в помещение / серверную / кроссовую', phrase: 'отсутствует доступ в помещение/кроссовую для проведения диагностики на месте' },
       { id: 'data', text: 'Запросить у клиента актуальный IP, маску, шлюз или MAC-адрес', phrase: 'требуется уточнить у клиента сетевые реквизиты (IP/маску/шлюз или MAC-адрес устройства)' },
       { id: 'window', text: 'Требуется согласование окна работ с клиентом для изменения конфигурации', phrase: 'для применения изменений требуется согласование технологического окна работ с клиентом' },
-      { id: 'field', text: 'Требуется выезд инженера на объект (замеры линии / замена оборудования)', phrase: 'требуется выезд специалиста на объект для инструментальной проверки линии и оборудования' }
+      { id: 'field', text: 'Требуется выезд инженера на объект (замеры линии / замена оборудования)', phrase: 'требуется выезд специалиста на объект для инструментальной проверки линии и оборудования' },
+      { id: 'gpon_los_mount', text: 'Подрядчику на линии: погасить индикатор LOS на ONT (проверить кроссировку и уровень сигнала) для появления в autofind', phrase: 'на ONT горит красный индикатор LOS — монтажнику необходимо проверить кроссировку на сплиттере и уровень сигнала до появления терминала в autofind' }
     ]
   };
 
