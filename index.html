@@ -5205,7 +5205,6 @@ gpon-onu_1/2/4:15        enable       disable     <span class="arp-tok t-crit" t
         ['Обрыв дроп-кабеля в подъезде / на опоре', 'LOSi у одного ONT, на входе в квартиру сигнала нет', 'Выезд бригады: поиск разрыва (VFL / OTDR 1625 нм), сварка или замена дропа'],
         ['Неисправен передатчик ONT', 'Rx на ONT в норме (−19 дБм), но OLT Rx ниже −28 дБм', 'Замена абонентской ONT с привязкой нового SN через <code>ont modify</code>']
       ])}
-            /* -- Точечная отсылка в раздел MPLS, если проблема выше OLT -- */
       ${N('info', 'Если с оптикой и регистрацией ONT проблем нет, но связность отсутствует', '<p>Переходите к проверке медного порта ONT (<code>eth-port 1</code>) и сквозного стыка до PE / роутера клиента:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="gpon-l3-handoff">→ Стык GPON OLT → PE / BRAS</a><a class="jump-btn" href="#" data-doc="l2-diagnostics" data-faq-jump="Проверка MAC-таблицы">↗ 01 MPLS · Проверка MAC на агрегации</a></div>')}
     `]
   ],
@@ -5361,8 +5360,22 @@ show pon power attenuation gpon-onu_1/2/1:15`)}
   Match state             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-match">match</span>
   DBA Profile-ID          : <span class="arp-tok t-info" tabindex="0" data-tip="gp-dba-id">10</span>
 
+<pre class="term-body"><span class="term-prompt">MA5800(config)#</span> display mac-address vlan 820
+<span class="term-dim">SRV-P  BUNDLE  TYPE     MAC             MAC TYPE  F /S /P   VPI   VCI   VLAN</span>
+<span class="term-dim">----------------------------------------------------------------------------</span>
+  <span class="arp-tok t-info" tabindex="0" data-tip="gp-srv-p">180</span>       <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-gpon">gpon</span>     <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-cli">5489-98ab-cdef</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-dyn">dynamic</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-fsp">0 /1 /4</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>    <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-vlan">820</span>
+    <span class="arp-tok t-info" tabindex="0" data-tip="gp-srv-p-up">1</span>       <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-type-eth">eth</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-up">00e0-fc12-3456</span>  <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-dyn">dynamic</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-fsp-up">0 /9 /0</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>     <span class="arp-tok t-info" tabindex="0" data-tip="gp-bundle">-</span>      <span class="arp-tok t-info" tabindex="0" data-tip="gp-mac-vlan">820</span>
+
+<span class="term-dim">// Благоприятный исход (рабочий терминал клиента):</span>
+<span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 <span class="arp-tok t-ok" tabindex="0" data-tip="gp-mac-vpi">15</span>
+  Control flag            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-ctrl-act">active</span>
+  Run state               : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-online">online</span>
+  Config state            : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-cfg-norm">normal</span>
+  Match state             : <span class="arp-tok t-ok" tabindex="0" data-tip="gp-hw-match">match</span>
+  DBA Profile-ID          : <span class="arp-tok t-info" tabindex="0" data-tip="gp-dba-id">10</span>
+
 <span class="term-dim">// Неблагоприятный исход (терминал заблокирован или недоступен):</span>
-<span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 16
+<span class="term-prompt">MA5800(config)#</span> display ont info 0 1 4 <span class="arp-tok t-crit" tabindex="0" data-tip="gp-ont-bad">16</span>
   Control flag            : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-ctrl-deact">deactivated</span>
   Run state               : <span class="arp-tok t-crit" tabindex="0" data-tip="gp-hw-offline">offline</span>
   Config state            : <span class="arp-tok t-warn" tabindex="0" data-tip="gp-cfg-init">initial</span>
@@ -5518,55 +5531,61 @@ D({
    ПУНКТ А: СКВОЗНОЙ СТЫК «GPON OLT -> ТРАНСПОРТ -> PE / BRAS (L3)»
    Разбор для юрлиц (код B / S, схема 1 VLAN + /30) и физлиц (Интернет PPPoE/IPoE)
    ========================================================================= */
+/* =========================================================================
+   ТЕМА 04 GPON: СКВОЗНОЙ СТЫК GPON OLT -> ТРАНСПОРТ -> PE / BRAS (L3)
+   Без дублирования с MPLS, со ссылками на MPLS и интерактивным разбором CLI
+   ========================================================================= */
 D({
   id: 'gpon-l3-handoff', s: 'gpon', primary: true,
-  title: 'Сквозной стык GPON OLT → Транспорт → PE / BRAS (L3): проверка IP, ARP и сессий',
-  sum: 'Что делать после проверки OLT: как перейти на граничный маршрутизатор PE / BRAS, найти стыковой IP нашей компании (флаг I) и адрес клиента (флаг D) для юрлиц (B/S) или проверить сессию и ACL для физлиц.',
-  kw: ['GPON L3', 'стык OLT PE', 'BRAS', 'BNG', 'услуга B', 'услуга S', 'PPPoE', 'IPoE', 'serviceok', 'ARP GPON', 'флаг I', 'флаг D', '1 VLAN на сплиттер', 'подсеть 30'],
+  title: 'Сквозной стык GPON OLT → Транспорт → PE / BRAS (L3): проверка стыка и сессий',
+  sum: 'Что делать после проверки OLT: проверка стыка «1 VLAN на сплиттер + /30» на PE для корпоративных клиентов и проверка сессий PPPoE/IPoE на BRAS для доступа в интернет.',
+  kw: ['GPON L3', 'стык OLT PE', 'BRAS', 'BNG', 'PPPoE', 'IPoE', 'serviceok', '1 VLAN на сплиттер', 'подсеть 30'],
   ch: [
-    ['Как выбрать ветку проверки по коду услуги в заявке', `
-      <h4>Расшифровка кодов услуг и точка терминации L3</h4>
-      <p>Когда на OLT всё в порядке (<code>ONT online</code>, уровни Rx/Tx в норме, MAC клиента виден в <code>display mac-address vlan</code>), диагностика поднимается выше — на граничный маршрутизатор (<span class="term" data-term="PE">PE</span> или <span class="term" data-term="BNG / BRAS">BNG / BRAS</span>). Точка проверки зависит от типа услуги в карточке клиента:</p>
-      ${T(['Код / Тип услуги', 'Назначение', 'Где находится L3-шлюз', 'Что проверяем на уровне L3'], [
-        ['<b>Код B (L3VPN)</b>', 'Корпоративный IP-канал / объединение офисов', 'Граничный <span class="term" data-term="PE">PE</span> внутри клиентской <span class="term" data-term="VRF">VRF</span>', 'Сабинтерфейс с общим VLAN сплиттера, стыковой <code>/30</code>, флаг <code>I</code> (наш шлюз) и флаг <code>D</code> (IP клиента), маршруты в VRF'],
-        ['<b>Код S (L2VPN)</b>', 'Выделенный прозрачный L2-канал между точками', 'На PE шлюза <b>нет</b> (шлюз на роутере клиента)', 'Статус псевдопровода <code>display mpls l2vc</code> (<code>AC status: up</code>) и изучение MAC на противоположной стороне'],
-        ['<b>Интернет (Физлица / ИП)</b>', 'Доступ в интернет по PPPoE или IPoE (DHCP)', 'Узел <span class="term" data-term="BNG / BRAS">BNG / BRAS</span> (Cisco ASR 1000 / Huawei NE40E)', 'Наличие активной сессии абонента, выданный IP-адрес и разрешающий список <span class="term" data-term="ACL">ACL</span> (<code>serviceok</code>)']
-      ])}
-    `],
-    ['Ветка 1: Юрлица (схема «1 VLAN на сплиттер + /30 на клиента»)', `
-      <h4>Как отличить IP нашей компании от IP клиента на стыке</h4>
-      <p>При подключении корпоративных клиентов по GPON на один сплиттер выделяется общий сервисный VLAN (например, <code>VLAN 820</code>), а каждому клиенту на граничном <span class="term" data-term="PE">PE</span> назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) внутри <span class="term" data-term="VRF">VRF</span>. Сверяйте адреса по трём правилам:</p>
+    ['Ветка 1: Корпоративные клиенты (схема «1 VLAN на сплиттер + /30»)', `
+      /* === ВЕТКА 1: КОРПОРАТИВНЫЙ СТЫК GPON -> PE === */
+      <h4>Проверка прохождения трафика от OLT до граничного PE</h4>
+      <p>При подключении корпоративных клиентов по GPON на один сплиттер выделяется общий сервисный VLAN (например, <code>VLAN 820</code>), а каждому клиенту на граничном <span class="term" data-term="PE">PE</span> назначается своя стыковая подсеть <code>/30</code> (или <code>/31</code>) внутри <span class="term" data-term="VRF">VRF</span>:</p>
       ${OL([
-        '<b>Шаг 1. Проверьте, ушёл ли MAC клиента с аплинка OLT:</b> на OLT Huawei убедитесь, что в <code>display mac-address vlan 820</code> виден MAC клиента (со стороны <code>gpon</code>) и MAC шлюза PE (со стороны платы <code>GIU / eth</code>).',
-        '<b>Шаг 2. Зайдите по авто-телнету на граничный PE и проверьте ARP в VRF:</b> строка с флагом <code>I -</code> (Huawei) — это <b>собственный IP шлюза нашей компании</b>. Строка с флагом <code>D-0</code> — это <b>стыковой IP роутера клиента</b>.',
-        '<b>Шаг 3. Проверьте маршрутизацию дополнительной LAN-подсети клиента:</b> если клиенту выделена локальная подсеть (например, <code>/24</code> или <code>/29</code>), убедитесь, что в таблице маршрутизации VRF она прописана через стыковой IP клиента.'
+        '<b>Проверьте выход MAC клиента с аплинка OLT:</b> в <code>display mac-address vlan 820</code> должен светиться MAC клиента (со стороны <code>gpon</code>) и MAC шлюза PE (со стороны платы <span class="term" data-term="GIU">GIU</span> / <code>eth</code>).',
+        '<b>Проверьте L3-стык на граничном PE:</b> зайдите по авто-телнету на PE, проверьте сабинтерфейс с общим VLAN сплиттера (<code>Eth-Trunk1.820</code> / <code>TenGig0/0/1.820</code>) и разрешение стыкового IP роутера клиента.',
+        '<b>Проверьте маршрутизацию клиентской LAN-подсети:</b> убедитесь, что дополнительная подсеть клиента (например, <code>/24</code>) маршрутизируется в VRF через стыковой IP роутера клиента.'
       ])}
       ${C('Huawei VRP (PE — NE40E / CX600)', `
-// 1. Проверяем IP шлюза компании на сабинтерфейсе общего VLAN сплиттера
+// 1. Проверка сабинтерфейса общего VLAN сплиттера и привязки к VRF
 display ip interface Eth-Trunk1.820
-// 2. Сравниваем IP нашей компании (флаг I) и стыковой IP клиента (флаг D)
+// 2. Проверка разрешения адреса клиента и маршрута его LAN-подсети в VRF
 display arp vpn-instance CUSTOMER-A
-// 3. Проверяем маршрутизацию клиентской LAN-подсети через стыковой IP
 display ip routing-table vpn-instance CUSTOMER-A
-// 4. Контрольный ping из VRF до роутера клиента (в т.ч. 1500 байт с DF)
+// 3. Контрольный ping из VRF до роутера клиента (пакет 1500 байт с DF)
 ping -vpn-instance CUSTOMER-A -f -s 1472 -c 5 198.51.100.10`)}
       ${C('Cisco IOS XE (PE — ASR 1000)', `
-// 1. Проверяем IP шлюза компании и привязку VRF
+// 1. Проверка сабинтерфейса с общим VLAN сплиттера и привязки к VRF
 show ip interface TenGigabitEthernet0/0/1.820
-// 2. Проверяем ARP клиента (если статус Incomplete — клиентский CE не отвечает)
+// 2. Проверка разрешения адреса клиента и маршрутов в VRF
 show ip arp vrf CUSTOMER-A
-// 3. Проверяем маршруты в VRF и выполняем ping 1500 байт с DF
 show ip route vrf CUSTOMER-A
 ping vrf CUSTOMER-A 198.51.100.10 size 1500 df-bit repeat 5`)}
-      ${N('warn', 'Если на PE виден только наш IP (флаг I), а флага D нет', '<p>Это означает, что трафик от роутера клиента (CE) до PE не доходит. Вернитесь на шаг назад: проверьте линк на первом медном порту ONT (<code>eth-port 1</code>), правильность <code>VLAN</code> в <code>service-port</code> OLT и пропуск этого VLAN на транспортном кольце между OLT и PE.</p>')}
+
+      /* -- Точечные ссылки в профильные темы раздела 01 MPLS -- */
+      ${N('info', 'Подробный разбор L3-стыков, L2-каналов и роутеров клиентов — в разделе 01 · MPLS', '<p>Общие методики ядра, расшифровка флагов ARP и диагностика роутеров клиентов вынесены в профильные главы раздела MPLS:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Разбор ARP на стыке PE</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="IP-адресация и VRF">↗ 01 MPLS · Сверка IP компании и клиента</a><a class="jump-btn" href="#" data-doc="mpls-l2vpn" data-faq-jump="Практическая диагностика L2VC">↗ 01 MPLS · Проверка L2-канала (L2VC)</a><a class="jump-btn" href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">↗ 01 MPLS · MikroTik CE за ONT</a></div>')}
+
+      /* -- Таблица диагностики корпоративного стыка GPON -> PE -- */
+      <h4>Типовые неисправности на стыке GPON OLT → PE и способы решения</h4>
+      ${T(['Что видно при проверке', 'Причина сбоя', 'Как решить'], [
+        ['MAC клиента есть на OLT (<code>gpon</code>), но на PE в ARP нет записи клиента (только шлюз)', 'VLAN сплиттера не пропущен на плате <code>GIU</code> OLT или на транспортном кольце до PE', 'Проверить тегирование VLAN на аплинке OLT и промежуточных коммутаторах агрегации (см. ' + L('l2-diagnostics', 'Диагностика L2') + ')'],
+        ['MAC клиента отсутствует даже на OLT в <code>display mac-address vlan</code>', 'Нет линка на <code>eth-port 1</code> ONT, неверный VLAN в <code>service-port</code> или ONT не в режиме Bridge', 'Проверить <code>display ont port state</code> на OLT, привязку VLAN в <code>service-port</code> и включение кабеля в 1-й порт ONT'],
+        ['Стыковой IP клиента пингуется, но его локальная подсеть (<code>/24</code>) недоступна', 'Отсутствует статический/BGP маршрут на LAN-подсеть в VRF или неверная маска на CE', 'Сверить таблицу маршрутизации VRF на PE (<code>NextHop = стыковой IP клиента</code>) и маску подсети <code>/30</code> на CE'],
+        ['Малые пакеты проходят, а 1С / файлы по каналу зависают', 'Ограничение MTU на MPLS-метках (1508 Б) или в транспортном кольце', 'Выполнить <code>ping 1500 DF</code> в обе стороны и перейти в ' + L('mpls-case', 'Кейс MTU в MPLS L3VPN')]
+      ])}
     `],
-    ['Ветка 2: Физлица и Интернет (PPPoE / IPoE на BRAS / BNG)', `
+    ['Ветка 2: Доступ в интернет (PPPoE / IPoE на BRAS / BNG)', `
+      /* === ВЕТКА 2: ПРОВЕРКА АБОНЕНТСКИХ СЕССИЙ GPON НА BRAS / BNG === */
       <h4>Пошаговая проверка выхода в интернет от ONT до BRAS</h4>
       <p>Если у абонента GPON горит индикатор PON (<code>online</code>), но сайты не открываются, проверьте цепочку авторизации и допуска на узле <span class="term" data-term="BNG / BRAS">BNG / BRAS</span>:</p>
       ${OL([
-        '<b>Проверьте режим работы ONT (Bridge или Router):</b> если ONT работает в режиме моста (Bridge), сессию PPPoE/DHCP поднимает роутер абонента за <code>eth-port 1</code>. Если ONT работает в режиме роутера — проверьте статус WAN прямо с OLT командой <code>display ont wan-info</code>.',
+        '<b>Определите режим работы ONT (Bridge или Router):</b> в режиме моста (Bridge) сессию PPPoE/DHCP поднимает роутер абонента за <code>eth-port 1</code>; в режиме роутера статус WAN проверяется прямо с OLT командой <code>display ont wan-info</code>.',
         '<b>Проверьте изучение MAC-адреса на OLT и агрегации:</b> в <code>display mac-address vlan &lt;VLAN&gt;</code> должен светиться MAC WAN-порта роутера абонента.',
-        '<b>Проверьте активную сессию абонента и ACL на BRAS (Cisco ASR / Huawei NE40E):</b> убедитесь, что сессия авторизована по RADIUS, получила белый или серый (CGNAT <code>100.64.0.0/10</code>) IP-адрес и не заблокирована списком <code>ACL</code>.'
+        '<b>Проверьте активную сессию и допуск ACL на BRAS:</b> убедитесь, что сессия авторизована по <span class="term" data-term="RADIUS">RADIUS</span>, получила IP-адрес (белый или <span class="term" data-term="CGNAT">CGNAT</span>) и не блокируется списком доступа.'
       ])}
       ${C('Huawei MA5800 + NE40E (BNG)', `
 // 1. На OLT: проверка WAN-сессии (если ONT в режиме роутера) и MAC на порту
@@ -5580,7 +5599,34 @@ display access-user ip-address 100.64.15.42`)}
 show subscriber session all | include 5489.98ab.cdef
 // 2. Проверка допуска IP-адреса в списке ACL (serviceok) и счётчиков matches
 show ip access-lists serviceok | include 100.64.15.42`)}
-      ${N('info', 'Отработка «Теория + Интернет» (сессия есть, пинг есть, сайты не грузятся)', '<p>Если сессия на BRAS поднята и <code>ping 8.8.8.8</code> проходит, но страницы зависают — проверьте <b>DNS</b> (открывается ли сайт по IP) и <b>MTU / TCP MSS</b> (для PPPoE максимальный MTU равен <b>1492 байта</b>, а MSS — <b>1452 байта</b>; если на роутере клиента задан MTU 1500 без MSS Clamping, крупные пакеты HTTPS будут отбрасываться).</p>')}
+
+      /* -- Интерактивный разбор выводов BRAS (благоприятный и неблагоприятный исход) -- */
+      <h4>Интерактивный разбор: сессия абонента и допуск ACL на BRAS (норма и сбой)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">BRAS-CISCO-ASR1006 — Subscriber Session &amp; ACL Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на любое подсвеченное поле</span>
+        </div>
+        <pre class="term-body"><span class="term-dim">// Благоприятный исход (сессия авторизована, IP выдан, доступ разрешён):</span>
+<span class="term-prompt">ASR1006#</span> show subscriber session all | include 5489.98ab.cdef
+<span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-uid">Vi2.1482</span>   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-bras-authen">authen</span>   <span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-type">PPPoE</span>    <span class="arp-tok t-ok" tabindex="0" data-tip="gp-bras-ip">100.64.15.42</span>   5489.98ab.cdef   <span class="arp-tok t-ok" tabindex="0" data-tip="gp-bras-time">04:18:22</span>
+
+<span class="term-prompt">ASR1006#</span> show ip access-lists serviceok | include 100.64.15.42
+    1850 <span class="arp-tok t-ok" tabindex="0" data-tip="asr-acl-permit">permit ip host 100.64.15.42 any</span> (<span class="arp-tok t-ok" tabindex="0" data-tip="asr-acl-match">94210 matches</span>)
+
+<span class="term-dim">// Неблагоприятный исход (сессия зависла в unauthen или IP заблокирован ACL):</span>
+<span class="term-prompt">ASR1006#</span> show subscriber session all | include 5489.98ab.cdef
+<span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-uid">Vi2.1490</span>   <span class="arp-tok t-crit" tabindex="0" data-tip="gp-bras-unauth">unauthen</span> <span class="arp-tok t-info" tabindex="0" data-tip="gp-bras-type">PPPoE</span>    <span class="arp-tok t-crit" tabindex="0" data-tip="gp-bras-noip">0.0.0.0</span>        5489.98ab.cdef   <span class="arp-tok t-warn" tabindex="0" data-tip="gp-bras-flap">00:00:04</span></pre>
+      </div>
+            /* -- Таблица диагностики доступа в интернет на BRAS / BNG -- */
+      <h4>Таблица диагностики абонентского интернета (благоприятный / неблагоприятный исход)</h4>
+      ${T(['Симптом на BRAS / ONT', 'Что означает', 'Как решить'], [
+        ['<code>authen</code>, IP выдан, есть в <code>serviceok</code> (<b>благоприятный исход</b>)', 'Авторизация и допуск на сети оператора полностью исправны', 'Если сайты всё равно не открываются — проверить DNS и MTU 1492 / MSS 1452 на роутере клиента (' + L('mpls-mtu', 'MTU, MSS и PMTUD') + ')'],
+        ['Сессия в статусе <code>unauthen</code>, IP <code>0.0.0.0</code>, время жизни 2–5 сек', 'Ошибка авторизации по RADIUS (неверный логин/пароль PPPoE или блокировка по балансу)', 'Проверить статус договора в биллинге, логи RADIUS и правильность логина/пароля на роутере клиента или ONT'],
+        ['Сессия <code>authen</code>, но IP-адрес отсутствует в ACL <code>serviceok</code>', 'Сессия поднялась, но трафик в интернет режется фильтром допуска', 'Обновить статус услуги в биллинге / сбросить зависшую сессию на BRAS для повторной авторизации'],
+        ['В <code>show subscriber session</code> записей нет вообще', 'Запросы PPPoE/DHCP от клиента не доходят до узла BRAS', 'Проверить линк <code>eth-port 1</code> на ONT, наличие <code>dhcp-option82</code> (для IPoE) и пропуск сервисного VLAN на агрегации']
+      ])}
     `]
   ],
   src: [
@@ -10674,12 +10720,12 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['ONT серии NTU (NTU-1 / NTU-RG)', 'Абонентские терминалы Eltex с серийным номером вида ELTX...', 'Рабочий диапазон приёма Rx для Eltex NTU составляет −14 … −27 дБм (перегрузка выше −14 дБм).'],
         ['Столбцы F / S / P и VPI', 'Координаты в таблице MAC Huawei: Frame/Slot/Port и номер ONT-ID.', 'В выводе display mac-address vlan столбец VPI показывает точный номер ONT-ID абонента.'],
         ['Замена SN (ont modify) и save', 'Привязка нового серийного номера к заготовке и сохранение в память.', 'Выполняется только после погасания LOS; после привязки обязательна команда save (do commit / write).']
-      ],
         ['TDMA / TDM и WDM', 'Разделение потоков по времени и длинам волн (1490 нм вниз / 1310 нм вверх).', 'Перекос затухания между 1490 и 1310 нм объясняет сбой только исходящей (Upload) или только входящей скорости.'],
         ['T-CONT (Типы 1–5)', 'Контейнер восходящей полосы от ONT к OLT (Type 1 — фикс., Type 4 — Best Effort).', 'Определяет приоритет и гарантию скорости отдачи для физлиц и корпоративных каналов.'],
         ['Плата GIU и Front-Port', 'Магистральные аплинк-порты OLT Huawei (GIU 0/9) и Eltex (front-port 0).', 'Если на OLT MAC клиента есть, а на PE нет — проверяют пропуск сервисного VLAN именно на этих портах.'],
         ['PPPoE vs IPoE (Option 82)', 'Авторизация по логину/паролю (MTU 1492) vs автовыдача IP по порту/VLAN.', 'При проблемах выхода в интернет на ONT online проверяют режим Bridge/Router и активную сессию на BRAS.']
-    }
+      ]
+         }
   ];
 
   // Шаблоны команд: [платформа, команда, описание, группа, ключ_фильтра]
@@ -12409,11 +12455,72 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       desc: 'Соединение между ONT и роутером клиента согласовано на 1 Гбит/с.',
       bad: '<b>Если 100M при тарифе выше 100 Мбит/с:</b> проверьте медный патч-корд (4 пары) или порт WAN роутера клиента.'
     },
-    'elx-p-dn': {
+        'elx-p-dn': {
       title: 'Eltex ONT Port Link: down',
       badge: 'Критично · Нет связи с роутером клиента', cls: 'b-crit',
       desc: 'Медный порт не видит подключения. Либо кабель воткнут не в LAN1, либо выключен роутер абонента.',
       bad: '<b>Действие:</b> попросите абонента проверить кабель в первом порту ONT и питание своего роутера.'
+    },
+    /* === ПОДСКАЗКИ ДЛЯ НЕДОСТАЮЩИХ ПОЛЕЙ ТЕМЫ 02 И ИНТЕРАКТИВНОЙ КОНСОЛИ BRAS (ТЕМА 04) === */
+    'gp-srv-p-up': {
+      title: 'SRV-P: 1 (Аплинк service-port / VLAN)',
+      badge: 'Статическое поле · Магистральный поток', cls: 'b-info',
+      desc: 'Показывает, что MAC шлюза PE изучен через магистральный порт аплинка (а не со стороны абонентского PON-порта).',
+      bad: '<b>Примечание:</b> наличие этой строки подтверждает, что аплинк-порт OLT пропускает VLAN 820 в сторону PE.'
+    },
+    'gp-ont-bad': {
+      title: 'ONT-ID: 16 (Проблемный терминал)',
+      badge: 'Критично · Ошибка регистрации / блокировка', cls: 'b-crit',
+      desc: 'Пример карточки неисправного или заблокированного абонентского терминала на том же PON-порту 0/1/4.',
+      bad: '<b>Действие:</b> последовательно разберите поля Control flag, Run state, Match state и Last down cause ниже.'
+    },
+    'gp-bras-uid': {
+      title: 'Virtual-Access интерфейс (Vi2.1482)',
+      badge: 'Инфо · Виртуальный интерфейс сессии', cls: 'b-info',
+      desc: 'Динамический интерфейс сессии абонента, который маршрутизатор Cisco ASR создаёт при подключении по PPPoE или IPoE.',
+      bad: '<b>Примечание:</b> при переподключении абонента номер Vi2.xxxx меняется.'
+    },
+    'gp-bras-authen': {
+      title: 'Статус сессии: authen (Авторизован)',
+      badge: 'Благоприятно · RADIUS ОК', cls: 'b-ok',
+      desc: 'Абонент успешно прошёл проверку логина/пароля или Option 82 на сервере RADIUS.',
+      bad: '<b>Если статус unauthen:</b> сессия не прошла авторизацию — проверьте баланс, пароль PPPoE или привязку порта.'
+    },
+    'gp-bras-type': {
+      title: 'Тип сессии: PPPoE / IPoE',
+      badge: 'Инфо · Протокол доступа', cls: 'b-info',
+      desc: 'Указывает способ подключения абонента. Для PPPoE максимальный MTU составляет 1492 байта (MSS 1452).',
+      bad: '<b>При зависании сайтов:</b> проверьте MSS Clamping на роутере клиента.'
+    },
+    'gp-bras-ip': {
+      title: 'Выданный IP-адрес: 100.64.15.42 (CGNAT)',
+      badge: 'Благоприятно · Адрес назначен', cls: 'b-ok',
+      desc: 'Маршрутизатор выдал абоненту IP-адрес (белый или серый из пула CGNAT 100.64.0.0/10).',
+      bad: '<b>Если 0.0.0.0:</b> адрес не выдан из-за ошибки авторизации или исчерпания пула IP на BRAS.'
+    },
+    'gp-bras-time': {
+      title: 'Время жизни сессии: 04:18:22',
+      badge: 'Благоприятно · Сессия стабильна', cls: 'b-ok',
+      desc: 'Показывает, сколько времени сессия работает без разрывов.',
+      bad: '<b>Если время постоянно сбрасывается до 00:00:04:</b> циклическое переподключение (флапы сессии).'
+    },
+    'gp-bras-unauth': {
+      title: 'Статус сессии: unauthen (Неблагоприятный исход)',
+      badge: 'Критично · Отказ авторизации RADIUS', cls: 'b-crit',
+      desc: 'Запрос от роутера абонента дошёл до BRAS, но сервер RADIUS отклонил авторизацию.',
+      bad: '<b>Решение:</b> проверить логин/пароль PPPoE, состояние лицевого счёта или привязку Option 82.'
+    },
+    'gp-bras-noip': {
+      title: 'IP-адрес: 0.0.0.0 (Неблагоприятный исход)',
+      badge: 'Критично · IP не выдан', cls: 'b-crit',
+      desc: 'Из-за отказа авторизации абонент не получил IP-адрес и не имеет доступа в интернет.',
+      bad: '<b>Решение:</b> устранить причину unauthen и переподключить сессию на роутере клиента.'
+    },
+    'gp-bras-flap': {
+      title: 'Время жизни: 00:00:04 (Циклический сброс)',
+      badge: 'Предупреждение · Постоянные переподключения', cls: 'b-warn',
+      desc: 'Роутер абонента каждые несколько секунд пытается заново поднять сессию и получает отказ от BRAS.',
+      bad: '<b>Решение:</b> проверить учётные данные абонента и логи RADIUS.'
     }
   };
 
