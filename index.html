@@ -7786,21 +7786,22 @@ save`)}
 });
 
 /* =========================================================================
-   ОБНОВЛЁННАЯ ТЕМА FTTB FAQ: РЕЖИМ «АНТИПАНИКА» И ПРИКЛАДНЫЕ ВОПРОСЫ
+   ОБНОВЛЁННАЯ ТЕМА FTTB FAQ: РЕЖИМ «АНТИПАНИКА», ФИЛЬТРЫ И ПРИКЛАДНЫЕ ВОПРОСЫ
    ========================================================================= */
 D({
   id: 'fttb-faq', s: 'fttb', faq: true,
   title: 'Возможные вопросы инженера: FTTB (FAQ)',
-  sum: 'Режим «Антипаника»: быстрый старт по симптомам FTTB, коды услуг (B, S, G, i, H), скорость 94/100 Мбит/с, кабель TDR, duplex mismatch, Loopback Detection и MikroTik за портом доступа.',
-  kw: ['вопросы', 'FAQ', 'FTTB вопросы', 'антипаника', 'почему 94 мбит', 'почему 100 вместо 1000', 'TDR', 'duplex mismatch', 'loopback detection', 'err-disabled', 'код B', 'код G', 'MikroTik Bridge'],
+  sum: 'Режим «Антипаника»: быстрый старт по симптомам FTTB, коды услуг Комкор (G, B, i, H, Q, R), скорость 94/100 Мбит/с, кабель TDR, смежные сегменты QinQ, Raisecom, поиск шторма и MikroTik CE.',
+  kw: ['вопросы', 'FAQ', 'FTTB вопросы', 'антипаника', 'почему 94 мбит', 'почему 100 вместо 1000', 'TDR', 'duplex mismatch', 'loopback detection', 'err-disabled', 'код B', 'код G', 'QinQ', 'Raisecom', 'шторм', 'MikroTik Bridge'],
   ch: [
     ['🚨 Срочные сценарии: Быстрый старт за 10 секунд', `
-      <p>Выберите симптом из заявки, чтобы сразу получить первичные шаги и перейти в нужную тему или инструмент:</p>
+      <p>Выберите симптом из заявки, чтобы сразу получить первичные шаги и перейти к нужному ответу, теме или инструменту:</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:12px 0">
         <div style="background:#0B1324;border:1px solid rgba(229,96,79,.45);border-left:4px solid #E5604F;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Нет связи / порт в состоянии Down или err-disabled</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> 1) Проверьте статус порта доступа и блокировку <code>Loopback Detection</code> → 2) Запустите кабельный тестер <code>TDR</code> (проверка 4 пар) → 3) Уточните питание роутера у клиента.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="loopback">↓ Ответ в FAQ</button>
             <a class="tool" href="#" data-doc="fttb-phy">→ Кабель и TDR</a>
             <a class="tool" href="#" data-doc="fttb-vlan">→ VLAN и петли</a>
           </div>
@@ -7808,8 +7809,9 @@ D({
 
         <div style="background:#0B1324;border:1px solid rgba(229,162,58,.45);border-left:4px solid #E5A23A;border-radius:10px;padding:13px">
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟡 Скорость упёрлась в ~94 Мбит/с или ~10 Мбит/с</div>
-          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> 92–94 Мбит/с на тарифе 100 Мбит/с — это норма TCP. Если тариф выше 100 Мбит/с, но порт встал в <code>100M</code> — оборвана одна из 4 пар витой пары (проверяйте <code>TDR</code>).</p>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> 92–94 Мбит/с на тарифе 100 Мбит/с — норма TCP. Если тариф выше 100 Мбит/с, но порт встал в <code>100M</code> — оборвана одна из 4 пар витой пары (проверяйте <code>TDR</code>).</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="94 мбит">↓ Ответы про скорость</button>
             <a class="tool" href="#" data-doc="fttb-case">→ Кейс: Низкая скорость</a>
             <button class="tool" type="button" data-tool="console" data-arg="fttb:crc">Пульт FTTB</button>
           </div>
@@ -7819,17 +7821,19 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🔴 Скорость «плавает», растут CRC или Half Duplex</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Снимите счётчики порта в динамике. Если порт в <code>Half Duplex</code> — несовпадение автосогласования (<code>Duplex Mismatch</code>); если <code>Full</code>, но растут <code>CRC</code> — плохой обжим или наводки.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="duplex">↓ Ответ про Duplex</button>
             <a class="tool" href="#" data-doc="fttb-autoneg">→ Duplex Mismatch</a>
             <button class="tool" type="button" data-tool="analyzer" data-arg="fttb-problem">Анализатор логов</button>
           </div>
         </div>
 
         <div style="background:#0B1324;border:1px solid rgba(67,137,245,.45);border-left:4px solid #4389F5;border-radius:10px;padding:13px">
-          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Непонятный код услуги в заявке (G, B, i, H, Q, R)</div>
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">🔵 Коды услуг (G, B, i, H, Q, R) и смежные сети QinQ</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> <code>B</code> — L3VPN (ARP на PE), <code>G/A</code> — L2-канал (без ARP на PE), <code>i</code> — интернет (BRAS), <code>H</code> — BGP/доп. подсети, привязка <code>R</code> — GPON.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="qinq">↓ Ответы по QinQ и кодам</button>
             <a class="tool" href="#" data-doc="fttb-method">→ Классификатор услуг</a>
-            <button class="tool" type="button" data-open-mpls-reference="terms" data-ref-sec="fttb">Словарь кодов</button>
+            <a class="tool" href="#" data-doc="fttb-transit">→ Смежный сегмент QinQ</a>
           </div>
         </div>
 
@@ -7837,30 +7841,34 @@ D({
           <div style="font-weight:800;color:#fff;margin-bottom:6px">🟣 Вечерние просадки у всего дома или шторм</div>
           <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Проверьте загрузку <code>uplink</code> и счётчики <code>output drops</code> в час пик, а при всплеске broadcast — вычислите шумящий сабинтерфейс.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="tool" type="button" data-faq-symptom="шторм">↓ Ответ про поиск шторма</button>
             <a class="tool" href="#" data-doc="fttb-load">→ Перегрузка и штормы</a>
             <button class="tool" type="button" data-tool="console" data-arg="fttb:drops">Сценарий Drops</button>
           </div>
         </div>
 
         <div style="background:#0B1324;border:1px solid rgba(45,212,191,.45);border-left:4px solid #2DD4BF;border-radius:10px;padding:13px">
-          <div style="font-weight:800;color:#fff;margin-bottom:6px">💠 За портом FTTB стоит роутер MikroTik (CE)</div>
-          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> Заходите транзитом через <code>telnet &lt;IP&gt; /vrf</code> (или <code>asr_ppp</code>), проверяйте <code>/interface print</code> и поиск порта в <code>Bridge</code>.</p>
+          <div style="font-weight:800;color:#fff;margin-bottom:6px">💠 Демаркатор Raisecom или роутер MikroTik (CE)</div>
+          <p style="font-size:13px;margin:0 0 10px"><b>Алгоритм:</b> На Raisecom проверяем порты <code>UNI/NNI</code> и <code>PVID</code>. На MikroTik заходим транзитом через <code>telnet &lt;IP&gt; /vrf</code> и ищем порт в <code>Bridge</code>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <a class="tool" href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">↗ 01 MPLS · MikroTik (Bridge)</a>
-            <a class="tool" href="#" data-doc="mpls-channel" data-faq-jump="Подключение к оборудованию">↗ 01 MPLS · Транзитный вход</a>
+            <button class="tool" type="button" data-faq-symptom="raisecom">↓ Ответы про Raisecom / MikroTik</button>
+            <a class="tool" href="#" data-doc="fttb-raisecom-adv">→ Raisecom FTTB</a>
+            <a class="tool" href="#" data-doc="fttb-verify">→ Проверка результата</a>
           </div>
         </div>
       </div>
     `],
-    ['Почему на тарифе 100 Мбит/с тест показывает 92–94 Мбит/с?', `
+
+    /* --- Группа 1: Физика, кабель TDR и скорость --- */
+    ['[Физика/Скорость] Почему на тарифе 100 Мбит/с тест показывает 92–94 Мбит/с?', `
       <p><b>Суть:</b> Это физический максимум полезной нагрузки TCP поверх Fast Ethernet 100 Мбит/с, а не неисправность.</p>
       <p>Из-за заголовков Ethernet (14 Б + 4 FCS + преамбула 8 Б + межкадровый интервал 12 Б), IP (20 Б) и TCP (20 Б) при стандартном MTU 1500 теоретический предел составляет <b>94,9 Мбит/с</b> (а при PPPoE — <b>94,4 Мбит/с</b>).</p>
-      <p><a class="tool" href="#" data-doc="fttb-case">→ Открыть кейс: Низкая скорость FTTB</a></p>
+      <p><a class="tool" href="#" data-doc="fttb-case">→ Открыть кейс: Низкая скорость FTTB</a> <a class="tool" href="#" data-doc="fttb-verify">→ Проверка результата</a></p>
     `],
-    ['Почему гигабитный порт коммутатора согласовался только на 100 Мбит/с?', `
+    ['[Физика/Скорость] Почему гигабитный порт коммутатора согласовался только на 100 Мбит/с?', `
       <p><b>Суть:</b> Для 1000BASE-T требуются все 4 исправные пары витой пары; при повреждении хотя бы одной жилы в 3-й или 4-й паре порт автоматически сбрасывается на 100 Мбит/с (работает только по 2 парам: 1-2 и 3-6).</p>
       <h4>Что сделать прямо сейчас</h4>
-      ${C('Cisco / Huawei / D-Link', `
+      ${C('Cisco / Huawei / D-Link / SNR', `
 // Запустите встроенный кабельный тестер (TDR) на порту абонента:
 test cable-diagnostics tdr interface GigabitEthernet1/0/5
 // Huawei (внутри интерфейса):
@@ -7868,42 +7876,105 @@ virtual-cable-test
 // D-Link:
 cable_diag ports 5`)}
       <p>Если TDR покажет <code>Open</code> или <code>Short</code> на одной из пар с указанием расстояния (например, 15 м — в квартире у абонента, 65 м — в стояке), оформляйте ремонт/переобжим кабеля.</p>
-      <p><a class="tool" href="#" data-doc="fttb-phy">→ Открыть тему: Физический уровень и TDR</a></p>
+      <p><a class="tool" href="#" data-doc="fttb-phy">→ Открыть тему: Физический уровень и TDR</a> <button class="tool" type="button" data-open-verify="fttb-faq" data-verify-mode="clarify" data-verify-check="fttb_tdr_bad">→ Оформить ремонт кабеля (TDR)</button></p>
     `],
-     ['Как распознать duplex mismatch и почему нельзя ставить скорость/дуплекс принудительно только на коммутаторе?', `
+    ['[Физика/Скорость] Как распознать duplex mismatch и почему нельзя ставить скорость/дуплекс принудительно только на коммутаторе?', `
       <p><b>Суть:</b> Если на коммутаторе принудительно задать <code>100/Full</code>, а роутер абонента оставить в режиме <code>Auto</code>, роутер не получит служебных импульсов автосогласования и по стандарту (Parallel Detection) перейдёт в <b>Half Duplex</b>.</p>
       <p>Признаки: на стороне Half Duplex растут <code>Late Collisions</code>, на стороне Full Duplex — ошибки <code>CRC</code> и <code>Runts</code>, а скорость при скачивании падает в 5–10 раз. На обоих концах всегда должен быть включён режим <code>auto</code>.</p>
       <p><a class="tool" href="#" data-doc="fttb-autoneg">→ Открыть тему: Auto-Negotiation и Duplex Mismatch</a></p>
     `],
-    ['Что означают растущие CRC на абонентском порту?', `
-      <p><b>Суть:</b> Коммутатор принимает кадры с нарушенной контрольной суммой (FCS) и отбрасывает их, что вызывает повторные передачи TCP и падение скорости.</p>
-      <p>Основные причины: плохой обжим коннектора RJ-45, повреждение витой пары, прокладка кабеля вплотную к силовым проводам 220 В или длина трассы более 100 метров.</p>
-      <p><a class="tool" href="#" data-doc="fttb-errors">→ Открыть тему: CRC Errors и Packet Drops</a></p>
+    ['[Физика/Скорость] Что означают растущие CRC на абонентском порту и какая максимальная длина витой пары?', `
+      <p><b>Суть:</b> Коммутатор принимает кадры с нарушенной контрольной суммой (FCS) и отбрасывает их. Максимальная длина сегмента 10/100/1000BASE-T по стандарту IEEE 802.3 — <b>100 метров</b>.</p>
+      <p>Основные причины роста <code>CRC</code>: плохой обжим коннектора RJ-45, повреждение витой пары, прокладка кабеля вплотную к силовым проводам 220 В, использование омеднённого кабеля (CCA) или превышение длины 100 м.</p>
+      <p><a class="tool" href="#" data-doc="fttb-errors">→ Открыть тему: CRC Errors и Packet Drops</a> <a class="tool" href="#" data-doc="fttb-phy">→ Физический уровень Ethernet</a></p>
     `],
-    ['Что делать, если абонентский порт заблокировался по Loopback Detection (err-disabled)?', `
-      <p><b>Суть:</b> В сети абонента образовалась L2-петля (например, клиент соединил два LAN-порта своего роутера патч-кордом или включил неуправляемый свитч кольцом), и коммутатор заблокировал порт для защиты всего дома от шторма.</p>
-      <p>Попросите клиента отключить лишний патч-корд из роутера, проверьте отсутствие петель в логах и восстановите порт из состояния <code>err-disabled</code> / <code>loopdetect</code>.</p>
-      <p><a class="tool" href="#" data-doc="fttb-vlan">→ Открыть тему: VLAN и проблемы коммутации</a></p>
-    `],
-         ['Почему по Wi-Fi скорость ниже, чем по кабелю, и как правильно замерять скорость?', `
+    ['[Физика/Скорость] Почему по Wi-Fi скорость ниже, чем по кабелю, и как правильно замерять скорость (iperf3)?', `
       <p><b>Суть:</b> В диапазоне 2,4 ГГц из-за помех от соседних роутеров реальная скорость Wi-Fi редко превышает 30–50 Мбит/с даже на гигабитном тарифе. Оператор гарантирует скорость только на порту коммутатора / по кабелю.</p>
-      <p>Замер всегда выполняется по кабелю напрямую (или через гигабитный роутер без фоновых загрузок) в 4 потока TCP (<code>iperf3 -c &lt;сервер&gt; -P 4 -t 30 -R</code>) до локального сервера оператора.</p>
-      <p><a class="tool" href="#" data-doc="fttb-test">→ Методика замера скорости (iperf3)</a></p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Linux / macOS / Windows (iperf3)', `
+// Многопоточный замер TCP в 4 потока (загрузка к клиенту)
+iperf3 -c <сервер_оператора> -P 4 -t 30 -R`)}
+      <p><a class="tool" href="#" data-doc="fttb-test">→ Методика замера скорости (iperf3)</a> <a class="tool" href="#" data-doc="fttb-verify">→ Чек-лист перед закрытием</a></p>
     `],
-    ['Почему скорость падает только вечером или mtr показывает потери на промежуточном узле?', `
+
+    /* --- Группа 2: Услуги Комкор, QinQ, стыки L3->L2 и Raisecom --- */
+    ['[Услуги/Стыки] Как по коду услуги в заявке (G, B, i, H, Q, R) сразу понять, где искать неисправность?', `
+      <p><b>Суть:</b> Буква услуги определяет наличие L3-шлюза на PE, а буква привязки (<code>F</code> / <code>R</code> / <code>Y</code>) — среду «последней мили».</p>
+      ${UL([
+        '<b>B (L3VPN) и i (Интернет):</b> проверяем вход по авто-телнету на PE/BRAS и наличие динамического ARP клиента (флаг <code>D</code>).',
+        '<b>G (L2 точка-точка) и A (доступ к L2 VPN):</b> маршрутизации на PE нет; проверяем MAC на портах <code>UNI/NNI</code> и псевдопровод <code>L2VC</code>.',
+        '<b>H (Телематика):</b> доп. подсети, BGP-сессия клиента или ЦОД — проверяем BGP-соседство (<code>Established</code>) и маршрутизацию подсети.',
+        '<b>Привязка R (GPON Huawei) или Y (BPON):</b> переходим в раздел <b>02 · GPON</b> для проверки ONT и уровней Rx/Tx.'
+      ])}
+      <p><a class="tool" href="#" data-doc="fttb-method">→ Открыть тему: Классификатор услуг Комкор</a> <button class="tool" type="button" data-open-mpls-reference="terms" data-ref-sec="fttb">→ Открыть словарь кодов</button></p>
+    `],
+    ['[Услуги/Стыки] Как диагностировать канал через смежный Ethernet-сегмент (QinQ / сторонний оператор)?', `
+      <p><b>Суть:</b> Трафик проходит через смежную сеть в двойном теге <b>QinQ</b> (внешний транспортный <code>S-VLAN</code> + внутренний клиентский <code>C-VLAN</code>). Если на нашем стыковом PE линк UP, виден только наш IP шлюза (флаг <code>I</code>), а MAC клиента (флаг <code>D</code>) не прилетает — проблема на стороне смежного оператора.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Cisco IOS XE / Huawei VRP', `
+// Cisco ASR: проверка сабинтерфейса QinQ и статуса ARP в VRF
+show running-config interface TenGigabitEthernet0/0/1.2502
+show ip arp vrf CUSTOMER-A
+// Huawei VRP: проверка QinQ-терминации и ARP (флаг I vs D)
+display arp vpn-instance CUSTOMER-A`)}
+      <p><a class="tool" href="#" data-doc="fttb-transit">→ Открыть тему: Каналы через смежный Ethernet-сегмент (QinQ)</a> <button class="tool" type="button" data-open-verify="fttb-faq" data-verify-mode="clarify" data-verify-check="carrier">→ Сформировать возврат на оператора</button></p>
+    `],
+    ['[Услуги/Стыки] Как отследить стык L3 → L2 (Cisco ASR → Huawei → Raisecom) и сверить IP компании и клиента?', `
+      <p><b>Суть:</b> На граничном PE проверяем сабинтерфейс и соседей L2 (<code>show cdp neighbors</code>), на агрегации Huawei — изучение MAC в клиентском VLAN (<code>display mac-address vlan</code>), на демаркаторе Raisecom — порт <code>UNI</code>. IP шлюза компании имеет флаг <code>I</code> в ARP, а стыковой IP клиента — флаг <code>D</code>.</p>
+      <p><a class="tool" href="#" data-doc="fttb-transit" data-faq-jump="Стыки L3">→ Открыть тему: Трассировка стыка L3 → L2</a> <a class="tool" href="#" data-doc="mpls-channel" data-faq-jump="IP-адресация и VRF">↗ 01 MPLS · Сверка IP компании и клиента</a></p>
+    `],
+    ['[Услуги/Стыки] Какие особенности эксплуатации нужно учитывать на коммутаторах и демаркаторах Raisecom?', `
+      <p><b>Суть:</b> На устройствах Raisecom (ISCOM / RAX) важно разделять абонентский порт <code>UNI</code> и магистральный аплинк <code>NNI</code>, проверять совпадение <code>PVID</code> для нетегированного трафика, увеличение размера кадра под тег <code>QinQ</code> (+4 байта) и сообщения о петлях в <code>show logging file</code>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Raisecom ISCOM / RAX', `
+show interface port 10
+show mac-address-table l2-address port 10
+show logging file`)}
+      <p><a class="tool" href="#" data-doc="fttb-raisecom-adv">→ Открыть тему: Raisecom в сетях FTTB</a> <a class="tool" href="#" data-doc="raisecom-basics">↗ 01 MPLS · Базовая диагностика Raisecom</a></p>
+    `],
+
+    /* --- Группа 3: L2, петли, штормы и клиентский MikroTik --- */
+    ['[L2/MikroTik] Что делать, если абонентский порт заблокировался по Loopback Detection (err-disabled)?', `
+      <p><b>Суть:</b> В сети абонента образовалась L2-петля (например, клиент соединил два LAN-порта своего роутера патч-кордом или включил неуправляемый свитч кольцом), и коммутатор заблокировал порт для защиты всего дома от шторма.</p>
+      <p>Попросите клиента отключить лишний патч-корд из роутера, проверьте отсутствие петель в логах (<code>show logging</code> / <code>display logbuffer</code>) и восстановите порт из состояния <code>err-disabled</code> / <code>loopdetect</code>.</p>
+      <p><a class="tool" href="#" data-doc="fttb-vlan">→ Открыть тему: VLAN и проблемы коммутации</a> <button class="tool" type="button" data-open-verify="fttb-faq" data-verify-mode="clarify" data-verify-check="fttb_lbd">→ Шаблон уточнения (петля LBD)</button></p>
+    `],
+    ['[L2/MikroTik] Как быстро вычислить источник широковещательного шторма (топ сабинтерфейсов по броадкасту)?', `
+      <p><b>Суть:</b> При резком росте CPU (<code>CPCAR</code>) и broadcast-трафика на агрегации выведите статистику сабинтерфейсов по входящим <code>broadcast</code>-пакетам — проблемный клиентский VLAN покажет тысячи пакетов в секунду при единицах у соседей.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('Cisco IOS XE / Huawei VRP', `
+// Cisco IOS XE:
+show interfaces TenGigabitEthernet0/0/1.2502 | include broadcast|rate
+// Huawei VRP:
+display interface Eth-Trunk1.2502 | include Broadcast|Last 300 seconds`)}
+      <p>По номеру найденного VLAN спуститесь на коммутатор доступа (<code>display mac-address vlan</code>) и временно заблокируйте шумящий порт до устранения петли.</p>
+      <p><a class="tool" href="#" data-doc="fttb-load" data-faq-jump="Углублённо">→ Открыть тему: Перегрузка и поиск шторма</a></p>
+    `],
+    ['[L2/MikroTik] Почему скорость падает только вечером или mtr показывает потери на промежуточном узле?', `
       <p><b>Суть:</b> Потери ICMP на одном из транзитных маршрутизаторов в <code>mtr</code> / <code>pathping</code> при <b>0% потерь</b> на конечном узле — это штатное ограничение скорости ответов ICMP (CoPP / CPCAR), а не потеря клиентского трафика.</p>
       <p>Если же скорость реально падает в вечерний час пик сразу у многих абонентов дома — проверьте загрузку <code>uplink</code> коммутатора доступа и рост <code>output drops</code>.</p>
       <p><a class="tool" href="#" data-doc="fttb-load">→ Открыть тему: Перегрузка интерфейса и Broadcast</a></p>
     `],
-    ['Как диагностировать канал через смежный Ethernet-сегмент (QinQ / сторонний оператор)?', `
-      <p><b>Суть:</b> Если трафик идёт через смежную сеть доступа в двойном теге <code>QinQ</code> (внешний S-VLAN + внутренний C-VLAN), на нашем стыковом PE проверяем наличие динамического ARP клиента (флаг <code>D</code>).</p>
-      <p>Если на нашем стыке линк UP, виден только наш шлюз (флаг <code>I</code>), а MAC клиента (<code>D</code>) не прилетает — фиксируем внешний/внутренний VLAN, порт стыка и передаём тикет на проверку смежному оператору.</p>
-      <p><a class="tool" href="#" data-doc="fttb-transit">→ Открыть тему: Каналы через смежный Ethernet-сегмент</a></p>
+    ['[L2/MikroTik] Как зайти на клиентский MikroTik (CE) за портом FTTB и найти нужный Bridge?', `
+      <p><b>Суть:</b> Транзитный вход выполняется с граничного маршрутизатора через <code>asr_ppp</code> или <code>telnet &lt;IP&gt; /vrf &lt;VRF&gt;</code>, а порт клиента внутри роутера находится через сопоставление <code>/interface bridge port print</code> и таблицы MAC-адресов <code>/interface bridge host print</code>.</p>
+      <h4>Что сделать прямо сейчас</h4>
+      ${C('MikroTik RouterOS', `
+/interface print
+/interface bridge port print
+/interface bridge host print`)}
+      <p><a class="tool" href="#" data-doc="fttb-vlan" data-faq-jump="Клиентские роутеры MikroTik">→ MikroTik в сетях FTTB</a> <a class="tool" href="#" data-doc="mikrotik-basics" data-faq-jump="ARP, Bridge и VLAN">↗ 01 MPLS · Полная инструкция по MikroTik</a></p>
     `]
   ],
-  src: [SRC.ieee8023('Ethernet 100BASE-TX / 1000BASE-T'), SRC.ciscoAutoneg('автосогласование и duplex mismatch'), rfc(6349, 'методика измерения TCP'), SRC.iperf('iperf3')]
+  src: [
+    SRC.ieee8023('Ethernet 100BASE-TX / 1000BASE-T'),
+    SRC.ieee8021('VLAN 802.1Q и двойное тегирование QinQ'),
+    SRC.ciscoAutoneg('автосогласование и duplex mismatch'),
+    rfc(6349, 'методика измерения TCP'),
+    SRC.iperf('iperf3'),
+    ['Внутренняя база знаний компании — Типы услуг Комкор, сегмент QinQ и Raisecom', 'АО «ЭР-Телеком Холдинг»', '#internal-wiki', 'прикладные ответы для дежурных инженеров FTTB']
+  ]
 });
-
+     
 /* =========================================================
    NetCenter 2.0 — каталог команд по производителям
    Формат варианта: [платформа, команда, примечание, требуетПроверки]
@@ -9366,9 +9437,10 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       btn.addEventListener('click', () => applyReadMode(btn.dataset.readMode));
     });
 
-    /* --- Вкладки-фильтры и быстрый поиск для режима «Антипаника» в FAQ (MPLS и GPON) --- */
-    if (['mpls-faq', 'gpon-faq'].includes(d.id)) {
+       /* --- Вкладки-фильтры и быстрый поиск для режима «Антипаника» в FAQ (MPLS, GPON и FTTB) --- */
+    if (['mpls-faq', 'gpon-faq', 'fttb-faq'].includes(d.id)) {
       const isGponFaq = d.id === 'gpon-faq';
+      const isFttbFaq = d.id === 'fttb-faq';
       const bar = document.createElement('div');
       bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;background:#0B1324;border:1px solid var(--line-2);border-radius:10px';
       bar.innerHTML = isGponFaq ? `
@@ -9381,6 +9453,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button type="button" class="vt" data-faq-tab="eltex">💠 Eltex LTP/NTU</button>
         </div>
         <input type="search" data-faq-q placeholder="Фильтр вопросов (LOS, dying-gasp, Rx, APC, SN…)" autocomplete="off"
+               style="flex:1 1 220px;min-height:34px;padding:0 10px;background:#060C1C;border:1px solid var(--line-2);border-radius:7px;font-size:13px">
+      ` : isFttbFaq ? `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;flex:1 1 auto" role="tablist">
+          <button type="button" class="vt on" data-faq-tab="all">Все (${chs.length})</button>
+          <button type="button" class="vt" data-faq-tab="urgent">🚨 Быстрый старт</button>
+          <button type="button" class="vt" data-faq-tab="phy">🔴 Порты, кабель TDR и скорость</button>
+          <button type="button" class="vt" data-faq-tab="srv">🌐 Услуги (G/B/i/H), QinQ и стыки</button>
+          <button type="button" class="vt" data-faq-tab="l2mt">🛡️ Петли, шторм и MikroTik</button>
+        </div>
+        <input type="search" data-faq-q placeholder="Фильтр вопросов (94 Мбит, TDR, QinQ, Raisecom, шторм, Bridge…)" autocomplete="off"
                style="flex:1 1 220px;min-height:34px;padding:0 10px;background:#060C1C;border:1px solid var(--line-2);border-radius:7px;font-size:13px">
       ` : `
         <div style="display:flex;gap:4px;flex-wrap:wrap;flex:1 1 auto" role="tablist">
@@ -9410,6 +9492,11 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
             else if (activeTab === 'optic') tabOk = /^\[Оптика\/Уровни\]/i.test(title);
             else if (activeTab === 'cfg') tabOk = /^\[Регистрация\/Сервис\]/i.test(title);
             else if (activeTab === 'eltex') tabOk = /eltex|ntu|front-port/i.test(bodyText);
+          } else if (isFttbFaq) {
+            if (activeTab === 'urgent') tabOk = idx === 0;
+            else if (activeTab === 'phy') tabOk = /^\[Физика\/Скорость\]/i.test(title);
+            else if (activeTab === 'srv') tabOk = /^\[Услуги\/Стыки\]/i.test(title);
+            else if (activeTab === 'l2mt') tabOk = /^\[L2\/MikroTik\]/i.test(title);
           } else {
             if (activeTab === 'urgent') tabOk = idx === 0;
             else if (activeTab === 'l2l3') tabOk = /^\[(Регламент|L2\/L3|MPLS\/BGP)\]/i.test(title);
