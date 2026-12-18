@@ -13327,90 +13327,114 @@ window.NC_DECISION_TREE = function (container, secId) {
       ]
     },
     ft_carrier: {
-      q: 'Шаг 4. Канал идёт через смежный Ethernet-сегмент или стороннего оператора (лист O)?',
-      hint: 'Проверьте карточку канала: свой коммутатор доступа (DCN/EdgeCore/Raisecom/SNR) или смежный оператор.',
+      q: 'Шаг 4. Какой участок доступа между нашим PE и клиентом?',
+      hint: 'Уточните по карточке канала: смежный сегмент (QinQ / лист O), узел Raisecom или домовой коммутатор FTTB.',
       opts: [
-        { label: 'Да, смежный сегмент / сторонний оператор', cls: 'no', next: 'ft_res_carrier' },
-        { label: 'Нет, наш коммутатор доступа FTTB', cls: 'yes', next: 'ft_res_port' }
+        { label: 'Смежный Ethernet-сегмент (QinQ) / сторонний оператор', cls: 'no', next: 'ft_res_carrier' },
+        { label: 'Демаркатор / коммутатор доступа Raisecom', cls: '', next: 'ft_res_raisecom' },
+        { label: 'Наш коммутатор доступа FTTB (DCN / EdgeCore / SNR / Cisco / HW)', cls: 'yes', next: 'ft_res_port' }
       ]
     },
     ft_symptom: {
       q: 'Шаг 4. Какой симптом при наличии ARP (D) на шлюзе PE?',
-      hint: 'Уточните жалобу клиента: скорость, обрывы, IPTV (KW) или доступ к отдельным сервисам.',
+      hint: 'Уточните жалобу клиента: скорость, обрывы, шторм, IPTV (KW) или проверка роутера клиента.',
       opts: [
         { label: 'Низкая скорость (10 / 94 Мбит/с) или ошибки CRC', cls: '', next: 'ft_res_speed' },
         { label: 'Периодические обрывы / флапы / шторм / IPTV (KW)', cls: '', next: 'ft_res_flaps' },
-        { label: 'У клиента MikroTik (проверка Bridge / MTU)', cls: '', next: 'ft_res_mikrotik' }
+        { label: 'У клиента MikroTik (транзитный вход / поиск Bridge)', cls: '', next: 'ft_res_mikrotik' },
+        { label: 'Сверка IP шлюза компании и IP клиента / стык L3→L2', cls: '', next: 'ft_res_handoff' }
       ]
     },
     ft_res_nomgmt: {
       sev: 'crit',
       verdict: '<b>Ветка 1 · Узел недоступен по авто-телнету:</b> проблема на транспорте, питании узла агрегации или маршруте управления. Индивидуальная проверка клиентского порта не требуется до восстановления доступа к узлу.',
       actions: [
+        { type: 'doc', doc: 'fttb-method', label: '📖 Методология FTTB (алгоритм 2 минут)' },
         { type: 'doc', doc: 'mpls-faq', faq: 'авто-телнету', label: '↗ 01 MPLS · FAQ: Не заходит по авто-телнету' },
         { type: 'verify', mode: 'clarify', check: 'autotelnet', label: '⚠️ Сформировать возврат (нет доступа к узлу)' }
       ]
     },
     ft_res_carrier: {
       sev: 'warn',
-      verdict: '<b>Ветка 2 · Проблема на смежном Ethernet-сегменте или у стороннего оператора:</b> на нашем стыке линк UP, есть свой IP (флаг <code>I</code>), но MAC клиента (<code>D</code>) не прилетает. Зафиксируйте стыковой VLAN, порт и передайте тикет на проверку смежному оператору.',
+      verdict: '<b>Ветка 2 · Проблема на смежном Ethernet-сегменте (QinQ) или у стороннего оператора:</b> на нашем стыке линк UP, есть свой IP (флаг <code>I</code>), но MAC клиента (<code>D</code>) не прилетает. Проверьте пару тегов <code>S-VLAN / C-VLAN</code> и передайте тикет на проверку смежному оператору.',
       actions: [
+        { type: 'doc', doc: 'fttb-transit', label: '📖 Смежный Ethernet-сегмент (QinQ) и стыки' },
         { type: 'doc', doc: 'troubleshooting-method', faq: 'Взаимодействие со сторонним оператором', label: '↗ 01 MPLS · Регламент передачи оператору' },
         { type: 'verify', mode: 'clarify', check: 'carrier', label: '⚠️ Сформировать возврат на оператора' }
       ]
     },
+    ft_res_raisecom: {
+      sev: 'warn',
+      verdict: '<b>Ветка 3 · Диагностика участка Raisecom (UNI / NNI):</b> проверьте линк и счётчики на порту <code>UNI</code>, согласование <code>PVID</code> и двойного тега <code>QinQ</code>, а также журнал <code>show logging file</code> на срабатывание <code>Loopback Detection</code>.',
+      actions: [
+        { type: 'doc', doc: 'fttb-raisecom-adv', label: '📖 Raisecom: особенности, QinQ и управление' },
+        { type: 'doc', doc: 'raisecom-basics', faq: 'MAC-таблица и VLAN', label: '↗ 01 MPLS · Базовая диагностика Raisecom' },
+        { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить питание / кабель у клиента' }
+      ]
+    },
     ft_res_port: {
       sev: 'crit',
-      verdict: '<b>Ветка 3 · Обрыв на порту доступа FTTB или у клиента:</b> проверьте линк на абонентском порту коммутатора (DCN / EdgeCore / Raisecom / SNR / Cisco / Huawei), блокировки <code>Loopback Detection / err-disabled</code> и запустите кабельный тестер <code>TDR</code>.',
+      verdict: '<b>Ветка 4 · Обрыв на порту доступа FTTB или у клиента:</b> проверьте линк на абонентском порту коммутатора (DCN / EdgeCore / SNR / Cisco / Huawei / D-Link), блокировки <code>Loopback Detection / err-disabled</code> и запустите кабельный тестер <code>TDR</code>.',
       actions: [
         { type: 'doc', doc: 'fttb-phy', label: '📖 Кабель и TDR-тест витой пары' },
         { type: 'doc', doc: 'fttb-vlan', label: '📖 VLAN, петли и защита портов' },
-        { type: 'verify', mode: 'clarify', check: 'power', label: '⚠️ Запросить питание / кабель у клиента' }
+        { type: 'doc', doc: 'fttb-verify', label: '✅ Проверка результата после ремонта' }
       ]
     },
     ft_res_speed: {
       sev: 'warn',
-      verdict: '<b>Ветка 4 · Низкая скорость FTTB:</b> исключите Wi-Fi клиента, проверьте согласование <code>1000M/Full</code> (не 100M и не Half Duplex), прирост ошибок <code>CRC</code>, загрузку uplink и сделайте контрольный замер <code>iperf3</code>.',
+      verdict: '<b>Ветка 5 · Низкая скорость FTTB:</b> исключите Wi-Fi клиента, проверьте согласование <code>1000M/Full</code> (не 100M и не Half Duplex), прирост ошибок <code>CRC</code>, загрузку uplink и сделайте контрольный замер <code>iperf3</code>.',
       actions: [
         { type: 'doc', doc: 'fttb-case', label: '📖 Кейс: Низкая скорость FTTB' },
         { type: 'doc', doc: 'fttb-autoneg', label: '📖 Auto-Negotiation и Duplex Mismatch' },
-        { type: 'tool', tool: 'console', arg: 'fttb:crc', label: '🎛 Инженерный пульт FTTB' }
+        { type: 'tool', tool: 'console', arg: 'fttb:crc', label: '🎛 Инженерный пульт FTTB' },
+        { type: 'doc', doc: 'fttb-verify', label: '✅ Контроль и закрытие заявки' }
       ]
     },
     ft_res_flaps: {
       sev: 'warn',
-      verdict: '<b>Ветка 5 · Обрывы, флапы порта, шторм или сбои IPTV (KW):</b> проверьте журнал событий порта, состояние <code>err-disabled</code>, <code>IGMP Snooping</code>, а при всплеске broadcast — выведите топ сабинтерфейсов по броадкасту.',
+      verdict: '<b>Ветка 6 · Обрывы, флапы порта, шторм или сбои IPTV (KW):</b> проверьте журнал событий порта, состояние <code>err-disabled</code>, <code>IGMP Snooping</code>, а при всплеске broadcast — выведите топ сабинтерфейсов по броадкасту на агрегации.',
       actions: [
+        { type: 'doc', doc: 'fttb-load', faq: 'Углублённо', label: '📖 Поиск шторма (топ сабинтерфейсов broadcast)' },
         { type: 'doc', doc: 'fttb-unstable', label: '📖 Причины нестабильного соединения' },
-        { type: 'doc', doc: 'fttb-load', label: '📖 Перегрузка, Broadcast и Multicast' },
         { type: 'tool', tool: 'analyzer', arg: 'fttb-problem', label: '🔍 Анализатор счётчиков порта' }
-      ]
-    },
-    ft_res_l2: {
-      sev: 'info',
-      verdict: '<b>Ветка 6 · Услуга G (L2 точка-точка) или A (доступ к L2 VPN):</b> маршрутизации на PE нет (пропускается весь трафик, кроме STP/CDP/VTP). Проверьте MAC-адреса клиента на портах <code>UNI ↔ NNI</code>, теги <code>VLAN / QinQ</code> и статус <code>L2VC</code>.',
-      actions: [
-        { type: 'doc', doc: 'mpls-l2vpn', faq: 'Практическая диагностика L2VC', label: '↗ 01 MPLS · Проверка L2VC и тегов VLAN' },
-        { type: 'doc', doc: 'raisecom-basics', faq: 'MAC-таблица и VLAN', label: '↗ 01 MPLS · Raisecom (UNI/NNI)' }
-      ]
-    },
-    ft_res_bgp: {
-      sev: 'info',
-      verdict: '<b>Ветка 7 · Услуга H (Телематика: BGP-сессия, AS, доп. подсети):</b> проверьте состояние BGP-соседства (<code>Established</code>), совпадение <code>remote-as</code>, маршрутизацию выделенной подсети и фильтры префиксов.',
-      actions: [
-        { type: 'doc', doc: 'mpls-bgp', faq: 'Проверка соседства', label: '↗ 01 MPLS · Диагностика BGP' }
       ]
     },
     ft_res_mikrotik: {
       sev: 'info',
-      verdict: '<b>Ветка 8 · Проверка клиентского MikroTik (CE):</b> зайдите транзитом через <code>telnet &lt;IP&gt; /vrf</code> (или <code>asr_ppp</code>), проверьте <code>/interface print</code>, поиск Bridge (<code>/interface bridge port print</code>) и прохождение пакета 1500 байт с DF.',
+      verdict: '<b>Ветка 7 · Проверка клиентского MikroTik (CE):</b> зайдите транзитом через <code>telnet &lt;IP&gt; /vrf</code> (или <code>asr_ppp</code>), проверьте <code>/interface print</code>, поиск Bridge (<code>/interface bridge port print</code>) и прохождение пакета 1500 байт с DF.',
       actions: [
-        { type: 'doc', doc: 'mikrotik-basics', faq: 'ARP, Bridge и VLAN', label: '↗ 01 MPLS · MikroTik (Bridge и VLAN)' }
+        { type: 'doc', doc: 'fttb-vlan', faq: 'Клиентские роутеры MikroTik', label: '📖 MikroTik в сетях FTTB (вход и Bridge)' },
+        { type: 'doc', doc: 'mikrotik-basics', faq: 'ARP, Bridge и VLAN', label: '↗ 01 MPLS · Полная инструкция по MikroTik' }
+      ]
+    },
+    ft_res_handoff: {
+      sev: 'info',
+      verdict: '<b>Ветка 8 · Стык L3 → L2 (Cisco ASR → Huawei → Raisecom) и сверка IP:</b> проверьте IP шлюза компании (флаг <code>I</code>), стыковой IP клиента (флаг <code>D</code>), маску <code>/30</code> или <code>/31</code> и прохождение MAC по цепочке узлов.',
+      actions: [
+        { type: 'doc', doc: 'fttb-transit', faq: 'Стыки L3', label: '📖 Трассировка стыка L3 → L2 и сверка IP' },
+        { type: 'doc', doc: 'mpls-channel', faq: 'IP-адресация и VRF', label: '↗ 01 MPLS · Сверка IP компании и клиента' }
+      ]
+    },
+    ft_res_l2: {
+      sev: 'info',
+      verdict: '<b>Ветка 9 · Услуга G (L2 точка-точка) или A (доступ к L2 VPN):</b> маршрутизации на PE нет (пропускается весь трафик, кроме STP/CDP/VTP). Проверьте MAC-адреса клиента на портах <code>UNI ↔ NNI</code>, теги <code>VLAN / QinQ</code> и статус <code>L2VC</code>.',
+      actions: [
+        { type: 'doc', doc: 'fttb-raisecom-adv', label: '📖 Raisecom: UNI/NNI и QinQ' },
+        { type: 'doc', doc: 'mpls-l2vpn', faq: 'Практическая диагностика L2VC', label: '↗ 01 MPLS · Проверка L2VC и тегов VLAN' }
+      ]
+    },
+    ft_res_bgp: {
+      sev: 'info',
+      verdict: '<b>Ветка 10 · Услуга H (Телематика: BGP-сессия, AS, доп. подсети):</b> проверьте состояние BGP-соседства (<code>Established</code>), совпадение <code>remote-as</code>, маршрутизацию выделенной подсети и фильтры префиксов.',
+      actions: [
+        { type: 'doc', doc: 'mpls-bgp', faq: 'Проверка соседства', label: '↗ 01 MPLS · Диагностика BGP' },
+        { type: 'doc', doc: 'fttb-verify', label: '✅ Проверка результата и отчёт' }
       ]
     },
     ft_res_gpon: {
       sev: 'info',
-      verdict: '<b>Ветка 9 · Канал привязки R (GPON Huawei) или Y (BPON):</b> последняя миля организована по пассивной оптике. Переходите в раздел GPON для проверки статуса ONT и уровней Rx/Tx.',
+      verdict: '<b>Ветка 11 · Канал привязки R (GPON Huawei) или Y (BPON):</b> последняя миля организована по пассивной оптике. Переходите в раздел GPON для проверки статуса ONT и уровней Rx/Tx.',
       actions: [
         { type: 'doc', doc: 'gpon-method', label: '↗ 02 GPON · Методология локализации' },
         { type: 'doc', doc: 'gpon-case', label: '↗ 02 GPON · Кейс: нет линка / LOS' }
