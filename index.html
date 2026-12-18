@@ -12272,7 +12272,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <button type="button" class="ref-vbtn" data-vfilter="eltex">Eltex</button>
           <button type="button" class="ref-vbtn" data-vfilter="snr">SNR</button>
           <button type="button" class="ref-vbtn" data-vfilter="raisecom">Raisecom</button>
-          <button type="button" class="nc-vendor-btn" data-vendor="dlink">D-Link</button>
+          <button type="button" class="ref-vbtn" data-vfilter="dlink">D-Link</button>
           <button type="button" class="ref-vbtn" data-vfilter="mikrotik">MikroTik</button>
           <button type="button" class="ref-vbtn" data-vfilter="juniper">Juniper</button>
           <button type="button" class="ref-vbtn" data-vfilter="zte">ZTE OLT</button>
@@ -12522,7 +12522,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       if (isGpon) {
         b.style.display = ['all', 'huawei', 'zte', 'eltex', 'cisco'].includes(v) ? '' : 'none';
       } else if (isFttb) {
-        b.style.display = ['all', 'cisco', 'huawei', 'raisecom', 'snr', 'mikrotik'].includes(v) ? '' : 'none';
+         b.style.display = ['all', 'cisco', 'huawei', 'raisecom', 'snr', 'dlink', 'mikrotik'].includes(v) ? '' : 'none';
       } else {
         b.style.display = (v === 'zte' ? 'none' : '');
       }
