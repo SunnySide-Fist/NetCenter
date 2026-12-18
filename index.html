@@ -9945,7 +9945,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
           <span>Проверка результата</span>
         </button>
-                ${d.s === 'fttb' ? `
+                d.s === 'fttb' && d.id !== 'fttb-faq'
           <button type="button" class="btn-phone-check" data-doc="fttb-faq" data-faq-jump="Что проверить у клиента по телефону" title="Открыть 30-секундный чек-лист опроса клиента по телефону в FAQ FTTB">
             📞 По телефону (30 сек)
           </button>
@@ -10089,7 +10089,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
             else if (activeTab === 'cfg') tabOk = /^\[Регистрация\/Сервис\]/i.test(title);
             else if (activeTab === 'eltex') tabOk = /eltex|ntu|front-port/i.test(bodyText);
           } else if (isFttbFaq) {
-            if (activeTab === 'urgent') tabOk = idx === 0;
+            if (activeTab === 'urgent') tabOk = /Срочные сценарии|Что проверить у клиента по телефону/i.test(title);
             else if (activeTab === 'phy') tabOk = /^\[Физика\/Скорость\]/i.test(title);
             else if (activeTab === 'srv') tabOk = /^\[Услуги\/Стыки\]/i.test(title);
             else if (activeTab === 'l2mt') tabOk = /^\[L2\/MikroTik\]/i.test(title);
