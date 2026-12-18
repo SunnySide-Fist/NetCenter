@@ -9945,7 +9945,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
           <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
           <span>Проверка результата</span>
         </button>
-                d.s === 'fttb' && d.id !== 'fttb-faq'
+          ${d.s === 'fttb' && d.id !== 'fttb-faq' ? `
           <button type="button" class="btn-phone-check" data-doc="fttb-faq" data-faq-jump="Что проверить у клиента по телефону" title="Открыть 30-секундный чек-лист опроса клиента по телефону в FAQ FTTB">
             📞 По телефону (30 сек)
           </button>
