@@ -524,6 +524,49 @@ details.deep-box summary::after{
 }
 
 details.deep-box[open] summary::after{content:'Свернуть ▴';color:#C4B5FD}
+   /* ==========================================================================
+   ПЛАШКА ПРОВЕРКИ ПО ТЕЛЕФОНУ ДЛЯ 1-Й ЛИНИИ FTTB (.phone-check-box)
+   ========================================================================== */
+.phone-check-box {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(14, 165, 233, 0.06));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-left: 4px solid #10b981;
+  border-radius: 10px;
+  padding: 13px 16px;
+  margin: 14px 0;
+}
+.phone-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.93rem;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.phone-check-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  white-space: nowrap;
+}
+[data-theme="dark"] .phone-check-badge {
+  color: #34d399;
+}
+.phone-check-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.89rem;
+  line-height: 1.5;
+}
+.phone-check-list li {
+  margin-bottom: 4px;
+}
+   
 details.deep-box summary:hover{background:rgba(139,124,246,.15);color:#fff}
 details.deep-box .deep-in{padding:12px 14px;border-top:1px solid #1E2C47;font-size:13.5px;color:#CBD5E1}
 
@@ -7229,6 +7272,33 @@ D({
         '<b>Шаг 4. Отсеките смежный сегмент или стороннего оператора:</b> если «последняя миля» проходит через смежный Ethernet-сегмент или арендованный канал (лист <code>O</code>), а MAC клиента на наш стык не прилетает — фиксируйте стыковой VLAN/порт и передавайте тикет на проверку смежному оператору.',
         '<b>Шаг 5. Проверьте порт доступа FTTB и витую пару:</b> если сеть доступа наша — спускайтесь на коммутатор дома (DCN, EdgeCore, Raisecom, SNR, Huawei, Cisco, D-Link), проверяйте линк порта, блокировки <code>Loopback Detection</code> и запускайте кабельный тестер <code>TDR</code>.'
       ])}
+      
+      <!-- =====================================================================
+     ВРЕЗКА В ТЕМУ 01 (FTTB-METHOD): ТЕЛЕФОННЫЙ ЧЕК-ЛИСТ И БЛОК 2-Й ЛИНИИ
+     ===================================================================== -->
+<div class="phone-check-box">
+  <div class="phone-check-head">
+    <span>📞 Что проверить у клиента по телефону (до спуска на порт и выезда)</span>
+    <span class="phone-check-badge">30 секунд · 1-я линия</span>
+  </div>
+  <ul class="phone-check-list">
+    <li><strong>Питание и индикация CPE:</strong> горит ли индикатор питания на роутере/медиаконвертере и не мигает ли красным <code>LOS / Internet</code>.</li>
+    <li><strong>Порт подключения кабеля:</strong> кабель от щитка должен быть воткнут в синий/отдельный порт <code>WAN / Internet</code>, а не в жёлтый <code>LAN</code> (частая причина после уборки или перестановки).</li>
+    <li><strong>Перезагрузка по питанию (30 сек):</strong> попросите обесточить роутер на 30 секунд для переинициализации DHCP/PPPoE-сессии и сброса зависшего NAT.</li>
+    <li><strong>Исключение Wi-Fi 2.4 ГГц:</strong> при жалобе на низкую скорость уточните, как делался замер — по проводу или по Wi-Fi через две стены.</li>
+  </ul>
+</div>
+
+<details class="deep-block">
+  <summary>🔬 Углублённо (2-я линия): различия диагностики B2B (услуги B/H) и B2C (услуга i)</summary>
+  <div class="deep-body">
+    <ul>
+      <li><strong>Корпоративный сегмент (услуги <code>B</code>, <code>H</code>, <code>G</code>):</strong> трафик идёт через агрегацию (Huawei / Cisco) и демаркатор (Raisecom / DCN) напрямую в индивидуальный VLAN на граничный маршрутизатор <code>PE (Cisco ASR / Huawei NE)</code>. Диагностика начинается с проверки <code>VRF</code> и таблицы <code>ARP</code> на <code>PE</code>.</li>
+      <li><strong>Массовый абонентский FTTB (услуга <code>i</code>):</strong> используется общий VLAN на дом/подъезд с изоляцией портов (<code>Port Isolation</code>), <code>DHCP Snooping</code> и подстановкой <code>Option 82</code> (идентификатор коммутатора и номера порта). Здесь на <code>PE</code> индивидуального сабинтерфейса нет — проверяем привязку MAC в биллинге, выдачу IP на <code>BRAS/BNG</code> и счётчики <code>Option 82</code> на коммутаторе доступа.</li>
+    </ul>
+  </div>
+</details>
+
       ${N('info', 'Подробный разбор общих методик OSI (L1–L7) и работы с ARP — в разделе 01 · MPLS', '<p>Чтобы не дублировать базовые инструкции по работе с таблицами ARP и регламенту передачи заявок внешним операторам, используйте прямые переходы:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="troubleshooting-method" data-faq-jump="Поуровневая проверка">↗ 01 MPLS · Матрица уровней OSI (L1–L7)</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Разбор флагов ARP (I и D)</a><a class="jump-btn" href="#" data-doc="troubleshooting-method" data-faq-jump="Взаимодействие со сторонним оператором">↗ 01 MPLS · Регламент передачи оператору</a></div>')}
     `],
     ['Классификатор услуг и каналов привязки', `
@@ -7324,6 +7394,22 @@ ${S('Шаг 1. Уточнение симптома у абонента', OL([
   'Все ли ресурсы медленные или отдельные.',
   'Попросить выполнить замер по кабелю напрямую или через роутер с одного устройства, без фоновых загрузок, на сервере оператора.'
 ]))}
+
+<!-- =====================================================================
+     ВРЕЗКА В ТЕМУ 02 (FTTB-CASE): БЫСТРАЯ ОТСЕЧКА ПРИЧИН ПО ТЕЛЕФОНУ
+     ===================================================================== -->
+<div class="phone-check-box">
+  <div class="phone-check-head">
+    <span>📞 Что проверить у клиента по телефону при низкой скорости</span>
+    <span class="phone-check-badge">Отсечка до выезда</span>
+  </div>
+  <ul class="phone-check-list">
+    <li><strong>Диапазон Wi-Fi:</strong> на частоте <code>2,4 ГГц</code> реальный потолок в многоквартирном доме составляет 35–50 Мбит/с — это норма радиоэфира, а не авария FTTB.</li>
+    <li><strong>Ограничение порта самого роутера:</strong> у бюджетных моделей (например, старых TP-Link WR841N / D-Link DIR-300) порты физически ограничены <code>100 Мбит/с</code> даже при тарифе 300–500 Мбит/с.</li>
+    <li><strong>Фоновая нагрузка и VPN:</strong> попросите на время замера отключить торрент-клиенты, облачную синхронизацию и сторонние VPN-сервисы на ПК/телефоне.</li>
+  </ul>
+</div>
+
 ${S('Шаг 2. Состояние абонентского порта', `
 ${C('Cisco IOS / IOS XE (Catalyst)', `
 show interfaces status | include Gi1/0/5
@@ -7595,6 +7681,43 @@ show mac-address-table l2-address port 10`)}
         <a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Разбор стыка L3">↗ 01 MPLS · Пошаговый разбор стыка Cisco ASR → Huawei → Raisecom</a>
         <a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="IP-адресация и VRF">↗ 01 MPLS · Как проверить IP компании и IP клиента</a>
       </div>
+
+      <!-- =====================================================================
+     ВРЕЗКА В ТЕМУ 04 (FTTB-TRANSIT): ПРИМЕР ВЫВОДА CLI И ЛОВУШКИ 2-Й ЛИНИИ
+     ===================================================================== -->
+<div class="card">
+  <h3>Пример вывода CLI на стыке Cisco ASR → Huawei → Raisecom</h3>
+  <p>Наглядное сравнение рабочего стыка (MAC клиента долетает до PE и изучен на всех участках) и обрыва на «последней миле»:</p>
+  <pre class="cli-block"><code>// 1. Cisco ASR (L3 PE) — проверка ARP в VRF клиента:
+ASR-PE# show ip arp vrf CUSTOMER-A TenGigabitEthernet0/0/1.2502
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.240.15.1             -   a493.4c11.2201  ARPA   TenGigabitEthernet0/0/1.2502  // Наш шлюз (флаг I на Huawei)
+Internet  10.240.15.2             4   c83a.3588.9902  ARPA   TenGigabitEthernet0/0/1.2502  // Живой CPE клиента (есть MAC!)
+// Если вместо MAC написано Incomplete — клиент не отвечает на ARP-запросы на L2-участке.
+
+// 2. Huawei (агрегация L2) — проверка изучения MAC в клиентском VLAN 2502:
+&lt;HUAWEI-AGG&gt; display mac-address vlan 2502
+MAC Address      VLAN/VSI   Learned-From        Type
+----------------------------------------------------------------------------
+a493-4c11-2201   2502/-     10GE1/0/1           dynamic   // Пришёл со стороны ASR (Uplink)
+c83a-3588-9902   2502/-     GE1/0/14            dynamic   // Пришёл со стороны Raisecom (Downlink)
+
+// 3. Raisecom (демаркатор L2 на узле клиента) — проверка порта UNI:
+Raisecom# show mac-address-table l2-address port 10
+Mac Address       Vlan   Port    Type
+c83a.3588.9902    2502   10      Dynamic   // CPE клиента светится на порту 10 — L1/L2 полностью исправны</code></pre>
+</div>
+
+<details class="deep-block">
+  <summary>🔬 Углублённо (2-я линия): почему CDP/LLDP не видит соседа и ловушки MTU при QinQ</summary>
+  <div class="deep-body">
+    <ul>
+      <li><strong>Почему <code>show cdp neighbors</code> на Cisco ASR не показывает Huawei или Raisecom:</strong> протоколы <code>CDP</code> и <code>LLDP</code> работают только между соседними устройствами на уровне канала и не проходят сквозь прозрачный L2-туннель (<code>L2VC / EoMPLS</code>) или через транзитный коммутатор, где отключён <code>lldp enable</code>. Если соседа нет в CDP/LLDP — ориентируйтесь по описанию интерфейса (<code>description</code>), схеме включения и таблице MAC на агрегации.</li>
+      <li><strong>Скрытая потеря пакетов из-за MTU 1526 в QinQ:</strong> при упаковке клиентского трафика в двойной тег <code>S-VLAN + C-VLAN</code> размер Ethernet-кадра увеличивается на 8 байт. Если на промежуточном коммутаторе агрегации забыли увеличить <code>jumboframe enable</code> (хотя бы до 1536–1600 байт), пинг по умолчанию (64 байта) будет ходить идеально, а реальный трафик 1500 байт (VPN-туннели, 1С, крупные страницы) будет молча отбрасываться. Всегда проверяйте прохождение командой <code>ping vrf &lt;VRF&gt; &lt;IP_клиента&gt; size 1500 df-bit</code>.</li>
+    </ul>
+  </div>
+</details>
+
     `]
   ],
   src: [
