@@ -7683,6 +7683,109 @@ ${FTTB_NOTE}
 });
 
 /* =========================================================================
+   НОВАЯ ТЕМА FTTB: ПРОВЕРКА РЕЗУЛЬТАТА ПОСЛЕ УСТРАНЕНИЯ НЕИСПРАВНОСТИ
+   ========================================================================= */
+D({
+  id: 'fttb-verify', s: 'fttb',
+  title: 'Проверка результата после устранения неисправности FTTB',
+  sum: 'Пошаговый контроль перед закрытием заявки FTTB: согласование 1000M/Full, чистые счётчики порта в динамике, снятие блокировок LBD/err-disabled, контрольный замер iperf3, «Точка невозврата» и генератор отчёта.',
+  kw: ['проверка результата FTTB', 'верификация FTTB', 'закрытие заявки FTTB', 'точка невозврата', 'отчёт FTTB', 'проверка после работ', 'контрольный замер', 'iperf3'],
+  ch: [
+    ['Когда неисправность FTTB считается устранённой', `
+      <h4>Главное правило закрытия заявки по Ethernet-доступу</h4>
+      <p>Заявка в сети FTTB закрывается только после подтверждения стабильного физического линка, отсутствия прироста ошибок на порту под нагрузкой, проверки скорости по кабелю (не по Wi-Fi) и сохранения конфигурации на коммутаторе доступа.</p>
+      ${T(['Этап контроля', 'Что именно проверяем на FTTB', 'Критерий успешного результата'], [
+        ['<b>1. Состояние порта и дуплекс</b>', 'Абонентский порт (<code>UNI</code>) и магистральный аплинк (<code>NNI</code>)', 'Порт в состоянии <code>UP</code>, согласованы <code>1000M/Full</code> (или <code>100M/Full</code> для 2-парного тарифа), нет <code>Half Duplex</code> и блокировок <code>err-disabled</code>.'],
+        ['<b>2. Целостность витой пары</b>', 'Результаты кабельного тестера <code>TDR</code> после переобжима/ремонта', 'Все 4 пары в статусе <code>OK / Normal</code>, длина сегмента не превышает <b>100 метров</b>.'],
+        ['<b>3. Счётчики ошибок в динамике</b>', 'Прирост <code>CRC</code>, <code>Late Collisions</code>, <code>Giants</code> и <code>Output Drops</code>', 'После сброса счётчиков и 5–10 минут нагрузки прирост ошибок равен <b>0</b>.'],
+        ['<b>4. L2-коммутация и VLAN / QinQ</b>', 'Таблица MAC на коммутаторе доступа и агрегации', 'MAC-адрес роутера клиента (CE) изучен на абонентском порту в нужном VLAN без <code>MAC Flapping</code>.'],
+        ['<b>5. Скорость и задержки по кабелю</b>', 'Замер <code>iperf3</code> (TCP в 4 потока) и <code>ping</code> до шлюза', 'Скорость по кабелю соответствует тарифу (92–94 Мбит/с для 100M; 900+ Мбит/с для 1G), потерь пакетов 0%.'],
+        ['<b>6. Подтверждение работы сервиса</b>', 'Проверка у клиента или на выезде (L7)', 'Клиент подтвердил работу интернета, корпоративного канала или ТВ (<code>KW</code>).']
+      ])}
+      ${N('info', 'Если услуга завязана на L3VPN (B), BGP (H) или L2VC (S)', '<p>После проверки порта доступа FTTB выполните сквозную верификацию ARP (флаг <code>D</code>), стека меток MPLS и прохождения пакетов 1500 байт с DF по регламенту раздела 01 · MPLS:</p><div class="jump-group"><a class="jump-btn" href="#" data-doc="verification" data-faq-jump="Проверка больших пакетов">↗ 01 MPLS · Проверка больших пакетов (1500 Б DF), BGP и MPLS</a><a class="jump-btn" href="#" data-doc="mpls-channel" data-faq-jump="Проверка ARP">↗ 01 MPLS · Сверка ARP (флаг D) на шлюзе PE</a></div>')}
+    `],
+    ['Команды контрольной проверки по платформам FTTB', `
+      <h4>Снятие контрольных показателей перед закрытием тикета</h4>
+      ${C('Cisco Catalyst (IOS / IOS XE)', `
+// 1. Проверка статуса порта (a-1000 / a-full) и отсутствия err-disabled
+show interfaces GigabitEthernet1/0/5 status
+// 2. Проверка счётчиков ошибок (CRC, Late Collisions, drops)
+show interfaces GigabitEthernet1/0/5 counters errors
+// 3. Проверка изучения MAC-адреса клиента на порту и сохранение конфигурации
+show mac address-table interface GigabitEthernet1/0/5
+write memory`)}
+      ${C('Huawei S-series (VRP)', `
+// 1. Проверка статуса порта, автосогласования, CRC и отбросов
+display interface GigabitEthernet0/0/5
+// 2. Проверка отсутствия петель и наличия MAC клиента в VLAN
+display loop-detect
+display mac-address vlan 2502
+// 3. Сохранение конфигурации коммутатора
+save`)}
+      ${C('Raisecom ISCOM / RAX', `
+// 1. Проверка порта UNI (Admin Enable, Link Up, 1000M/Full, CRC = 0)
+show interface port 10
+// 2. Проверка MAC-адреса клиента на порту и отсутствие свежих флапов в логах
+show mac-address-table l2-address port 10
+show logging file`)}
+      ${C('SNR / DCN / EdgeCore', `
+// Проверка статуса порта и MAC-адресов на абонентском интерфейсе
+show interface ethernet status
+show mac-address-table interface ethernet 1/0/5`)}
+      ${C('D-Link DES / DGS', `
+// Проверка статуса порта, счётчиков ошибок и таблицы FDB
+show ports 5
+show error ports 5
+show fdb port 5
+save`)}
+      ${FTTB_NOTE}
+    `],
+    ['Контрольный замер скорости (iperf3) и наблюдение', `
+      <h4>Как корректно зафиксировать восстановление скорости</h4>
+      ${OL([
+        '<b>Попросите клиента выполнить тест строго по кабелю:</b> отключить Wi-Fi на тестируемом устройстве, закрыть торренты и фоновые обновления.',
+        '<b>Запустите многопоточный тест TCP до сервера оператора:</b> <code>iperf3 -c &lt;сервер_оператора&gt; -P 4 -t 30 -R</code> (загрузка к клиенту) и без флага <code>-R</code> (отдача от клиента).',
+        '<b>Поставьте тикет на контроль при плавающих сбоях:</b> если исходная жалоба касалась периодических флапов порта или вечерних просадок <code>uplink</code>, сверьте графики загрузки и счётчики ошибок через 2–4 часа.'
+      ])}
+    `],
+    ['Чек-лист «Точка невозврата» (перед закрытием заявки FTTB)', `
+      <h4>Обязательный контроль перед завершением работ</h4>
+      ${K([
+        '<b>Конфигурация коммутатора сохранена в память:</b> выполнена команда <code>save</code> (Huawei / D-Link) или <code>write memory</code> (Cisco / SNR / Raisecom) — чтобы после отключения света в доме порт не вернулся в старый VLAN или заблокированное состояние.',
+        '<b>Временные диагностические правки удалены:</b> снят ручной <code>shutdown</code> с соседних портов (если искали источник шторма), отключены отладки и тестовые ограничения скорости.',
+        '<b>Порт доступа и витая пара в норме:</b> линк <code>1000M/Full</code> (или по тарифу), все пары по <code>TDR</code> в статусе <code>OK</code>, защита от петель не срабатывает, счётчики <code>CRC</code> и <code>drops</code> не растут.',
+        '<b>Мониторинг и связность подтверждены:</b> коммутатор и порт в мониторинге в статусе <code>OK / UP</code>, контрольный замер скорости по кабелю соответствует тарифу, клиент подтвердил работу сервиса.'
+      ])}
+      ${N('ok', 'Готовность к закрытию', '<p>Когда все пункты «Точки невозврата» выполнены, сформируйте структурированный итог для заявки с помощью конструктора ниже.</p>')}
+    `],
+    ['Генератор финального отчёта в тикет FTTB', `
+      <h4>Конструктор итогового комментария</h4>
+      <p>Отметьте выполненные при закрытии проверки FTTB и нажмите кнопку, чтобы скопировать готовый отчёт в буфер обмена:</p>
+      <div class="ticket-gen" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:14px;margin:10px 0">
+        <ul class="chk" style="margin-bottom:12px">
+          <li><label><input type="checkbox" data-tg="порт доступа UP (1000M/Full), блокировок LBD/err-disabled нет" checked><span>Порт доступа в состоянии UP (<code>1000M/Full</code>), блокировок <code>LBD / err-disabled</code> нет</span></label></li>
+          <li><label><input type="checkbox" data-tg="кабель проверен (TDR — все пары OK), счётчики CRC и drops не растут" checked><span>Витая пара проверена (<code>TDR</code> — все пары OK), счётчики <code>CRC</code> и <code>drops</code> не растут</span></label></li>
+          <li><label><input type="checkbox" data-tg="MAC клиента изучен на порту в нужном VLAN/QinQ, трафик на uplink проходит" checked><span>MAC-адрес клиента изучен на порту в нужном <code>VLAN / QinQ</code>, трафик на <code>uplink</code> проходит</span></label></li>
+          <li><label><input type="checkbox" data-tg="контрольный замер скорости по кабелю (iperf3) соответствует тарифу" checked><span>Контрольный замер скорости по кабелю (<code>iperf3</code>) соответствует тарифу</span></label></li>
+          <li><label><input type="checkbox" data-tg="сквозная проверка L3/ARP/MTU на PE выполнена" checked><span>Сквозная проверка L3 / ARP (флаг <code>D</code>) / MTU на PE выполнена</span></label></li>
+          <li><label><input type="checkbox" data-tg="конфигурация коммутатора сохранена (save/wr), работа сервиса подтверждена клиентом" checked><span>Конфигурация коммутатора сохранена (<code>save / wr</code>), работа сервиса подтверждена клиентом</span></label></li>
+        </ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn-primary" data-tg-copy style="min-height:38px;padding:0 16px;font-size:13px">Скопировать итог для заявки</button>
+          <span class="muted" data-tg-preview style="font-size:12.5px"></span>
+        </div>
+      </div>
+    `]
+  ],
+  src: [
+    SRC.ieee8023('автосогласование, 1000BASE-T и контроль ошибок FCS/CRC'),
+    rfc(6349, 'методика контрольного замера пропускной способности TCP после работ'),
+    SRC.iperf('параметры контрольного тестирования iperf3'),
+    SRC.ciscoNic('проверка статуса порта, err-disabled и счётчиков после восстановления')
+  ]
+});
+
+/* =========================================================================
    ОБНОВЛЁННАЯ ТЕМА FTTB FAQ: РЕЖИМ «АНТИПАНИКА» И ПРИКЛАДНЫЕ ВОПРОСЫ
    ========================================================================= */
 D({
@@ -8763,6 +8866,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       'fttb-phy',
       'fttb-autoneg',
       'fttb-vlan',
+      'fttb-verify',
       'fttb-faq'
     ]
   };
@@ -8776,7 +8880,7 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
   const docLevel = d => (!hasLevels(d.s) ? 'all' : (L1_SETS[d.s].has(d.id) ? 'l1' : 'l2'));
 
   function topicRow(d) {
-    const tag = ['mpls-basics', 'troubleshooting-method', 'gpon-start', 'gpon-method'].includes(d.id)
+    const tag = ['mpls-basics', 'troubleshooting-method', 'gpon-start', 'gpon-method', 'fttb-method'].includes(d.id)
       ? ''
       : d.primary ? '<span class="k">Кейс</span>'
       : d.faq ? '<span class="k faq">FAQ</span>' : '';
