@@ -538,6 +538,16 @@ details.deep-box summary::after{
   border-color: #10b981 !important;
   color: #fff !important;
 }
+   /* Выравниваем подсказку по левому краю, чтобы она не обрезалась у края окна */
+.btn-phone-check::after {
+  left: 0 !important;
+  transform: translateY(4px) !important;
+}
+.btn-phone-check:hover::after,
+.btn-phone-check:focus-visible::after {
+  transform: translateY(0) !important;
+}
+
 .phone-faq-item {
   padding: 11px 13px;
   border-radius: 9px;
