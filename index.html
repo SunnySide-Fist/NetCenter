@@ -7256,6 +7256,7 @@ D({
         <a class="jump-btn" href="#" data-doc="mpls-l2vpn" data-faq-jump="Практическая диагностика L2VC">↗ 01 MPLS · Услуги G / A (L2VC и VSI)</a>
         <a class="jump-btn" href="#" data-doc="mpls-bgp" data-faq-jump="Проверка соседства">↗ 01 MPLS · Услуга H (Диагностика BGP)</a>
         <a class="jump-btn" href="#" data-doc="gpon-method">↗ 02 GPON · Привязка R (GPON Huawei)</a>
+        <a class="jump-btn" href="#" data-doc="gpon-power" data-faq-jump="Нормы оптических уровней">↗ 02 GPON · Уровни сигнала Rx / Tx</a>
       </div>
     `],
     ['Применение моделей OSI и TCP/IP в заявках FTTB (примеры 1-й линии)', `
@@ -7663,6 +7664,13 @@ D({
     ['Глава 1: Теоретическая часть', `
 <h4>Определение</h4>
 <p><span class="t">FTTB</span> (Fiber To The Building) — архитектура доступа, при которой оптика доводится до здания, а абоненты подключаются к коммутатору доступа по медной витой паре (Ethernet).</p>
+      <div class="callout info">
+        <strong>Если оптика заведена напрямую в квартиру или офис (в карточке привязка R — GPON):</strong> коммутатор FTTB не используется, клиент подключён через абонентский терминал ONT к порту OLT.
+        <div class="jump-group" style="margin-top:8px;">
+          <a class="jump-btn" href="#" data-doc="gpon-method">↗ 02 GPON · Алгоритм диагностики GPON и статус ONT</a>
+          <a class="jump-btn" href="#" data-doc="gpon-power">↗ 02 GPON · Проверка уровней Rx / Tx</a>
+        </div>
+      </div>
 <h4>Состав</h4>
 ${UL([
   '<b>Коммутатор доступа</b> в здании (L2/L2+): абонентские порты 100/1000 Мбит/с, оптический uplink.',
@@ -8096,6 +8104,11 @@ ${OL([
   'Восстановить порт из блокировки после устранения причины.',
   'Наблюдать за журналом и счётчиками 24 часа.'
 ])}
+      <!-- === ПЕРЕХОД В РАЗДЕЛ 02 · GPON ПРИ ОБРЫВАХ НА ОПТИЧЕСКОЙ ПРИВЯЗКЕ R === -->
+      <div class="jump-group">
+        <a class="jump-btn" href="#" data-doc="gpon-flap">↗ 02 GPON · Нестабильная связь, статусы LOS и Dying Gasp</a>
+        <a class="jump-btn" href="#" data-doc="gpon-power">↗ 02 GPON · Проверка оптических уровней Rx / Tx</a>
+      </div>
 ${FTTB_NOTE}
 `]
   ],
@@ -8327,6 +8340,10 @@ iperf3 -c <сервер_оператора> -P 4 -t 30 -R`)}
         '<b>Привязка R (GPON Huawei) или Y (BPON):</b> переходим в раздел <b>02 · GPON</b> для проверки ONT и уровней Rx/Tx.'
       ])}
       <p><a class="tool" href="#" data-doc="fttb-method">→ Открыть тему: Классификатор услуг Комкор</a> <button class="tool" type="button" data-open-mpls-reference="terms" data-ref-sec="fttb">→ Открыть словарь кодов</button></p>
+<div class="jump-group">
+  <a class="jump-btn" href="#" data-doc="gpon-method">↗ 02 GPON · Привязка R и статус ONT</a>
+  <a class="jump-btn" href="#" data-doc="gpon-power">↗ 02 GPON · Уровни сигнала Rx / Tx</a>
+</div>
     `],
     ['[Услуги/Стыки] Как диагностировать канал через смежный Ethernet-сегмент (QinQ / сторонний оператор)?', `
       <p><b>Суть:</b> Трафик проходит через смежную сеть в двойном теге <b>QinQ</b> (внешний транспортный <code>S-VLAN</code> + внутренний клиентский <code>C-VLAN</code>). Если на нашем стыковом PE линк UP, виден только наш IP шлюза (флаг <code>I</code>), а MAC клиента (флаг <code>D</code>) не прилетает — проблема на стороне смежного оператора.</p>
