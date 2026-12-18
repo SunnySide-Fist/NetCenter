@@ -7018,14 +7018,15 @@ D({
         <a class="jump-btn" href="#" data-doc="gpon-method">↗ 02 GPON · Привязка R (GPON Huawei)</a>
       </div>
     `],
-    ['Применение моделей OSI и TCP/IP в заявках FTTB', `
+    ['Применение моделей OSI и TCP/IP в заявках FTTB (примеры 1-й линии)', `
       <h4>Практическая логика: от физического кабеля (L1) к сервису (L7)</h4>
-      <p>В сетях FTTB 80% неисправностей лежат на первых двух уровнях (кабель, обжим, дуплекс, VLAN или петля), поэтому проверка всегда идёт снизу вверх:</p>
-      ${T(['Уровень', 'Что проверяем в FTTB', 'Типовой признак сбоя'], [
-        ['<b>L1 (Физика)</b>', 'Состояние порта коммутатора (Up/Down), скорость (100/1000 Мбит/с), дуплекс, тест кабеля <code>TDR</code>', 'Порт сбросился в <code>100M</code> из-за обрыва одной из 4 пар, <code>Half Duplex</code> или растут <code>CRC</code>.'],
-        ['<b>L2 (Канальный)</b>', 'Привязка порта к <code>VLAN</code>, теги <code>QinQ</code>, MAC-таблица, отсутствие блокировки <code>Loopback Detection</code>', 'Порт в <code>err-disabled</code> из-за петли у клиента или MAC клиента не доходит до аплинка.'],
-        ['<b>L3 (Сетевой)</b>', 'Наличие ARP (флаг <code>D</code>) на PE, IP-адрес и маска клиента, прямой и обратный маршруты, MTU 1500 Б', 'Клиент пингует свой шлюз, но не видит удалённые сети (неверная маска или нет обратного маршрута).'],
-        ['<b>L4 / L7 (Транспорт и сервис)</b>', 'Замер скорости <code>iperf3</code> (в 4 потока TCP), доступность портов, разрешение имён DNS', 'Спидтест по Wi-Fi занижен, тогда как по кабелю на сервер оператора идёт полная скорость тарифа.']
+      <p>В сетях FTTB более 80% неисправностей возникают на первых двух уровнях (витая пара, разъём RJ-45, согласование дуплекса, VLAN или петля), поэтому проверка всегда идёт строго снизу вверх. Сопоставление моделей <b>OSI</b> и <b>TCP/IP</b> на реальных заявках 1-й линии:</p>
+      ${T(['Уровень OSI / TCP/IP', 'Что проверяем в FTTB', 'Реальный пример из заявки 1-й линии и действие'], [
+        ['<b>L1 · Физический</b><br>(Network Access)', 'Состояние порта (Up/Down), скорость (100/1000 Мбит/с), дуплекс, кабельный тестер <code>TDR</code>', '<b>Заявка:</b> «Тариф 500 Мбит/с, но скорость ровно 94 Мбит/с».<br><b>Проверка L1:</b> порт встал в <code>100M/Full</code> из-за обрыва 3-й пары на 18 метре по <code>TDR</code> → оформляем ремонт кабеля.'],
+        ['<b>L2 · Канальный</b><br>(Network Access)', 'Привязка порта к <code>VLAN</code>, теги <code>QinQ</code>, MAC-таблица, блокировки <code>Loopback Detection</code>', '<b>Заявка:</b> «После перестановки роутера пропал интернет, линк на ПК горит».<br><b>Проверка L2:</b> порт в <code>err-disabled</code> из-за петли патч-кордом → просим убрать петлю и поднимаем порт.'],
+        ['<b>L3 · Сетевой</b><br>(Internet)', 'Наличие динамического ARP (флаг <code>D</code>) на PE, IP-адрес и маска (<code>/30</code> или <code>/31</code>), маршруты и MTU 1500 Б', '<b>Заявка:</b> «Шлюз пингуется, а центральный офис и 1С недоступны».<br><b>Проверка L3:</b> на CE задана маска <code>/24</code> вместо <code>/30</code> или нет обратного маршрута в VRF → сверяем стык.'],
+        ['<b>L4 · Транспортный</b><br>(Transport)', 'Порты TCP/UDP, согласование <code>TCP MSS</code>, трансляция <code>CGNAT</code>, окно TCP (BDP)', '<b>Заявка:</b> «Пинг идёт, но при скачивании крупных файлов соединение зависает».<br><b>Проверка L4:</b> <code>ping 1500 DF</code> не проходит из-за тега QinQ → проверяем MTU и MSS Clamping.'],
+        ['<b>L7 · Прикладной</b><br>(Application)', 'Разрешение имён <code>DNS</code>, замер скорости <code>iperf3</code> (в 4 потока TCP), доступность веб-ресурсов', '<b>Заявка:</b> «IP-адреса 8.8.8.8 пингуются, но ни один сайт не открывается».<br><b>Проверка L7:</b> сбой DNS-сервера в настройках роутера клиента → проверяем выдачу DNS по DHCP.']
       ])}
     `]
   ],
@@ -7092,6 +7093,61 @@ show ports 5
 show error ports 5
 show packet ports 5`)}
 ${R('<p>Порт up, скорость и дуплекс соответствуют ожидаемым (a-100/a-full или a-1000/a-full), ошибки CRC/FCS, alignment, collisions не растут. Время с последнего изменения состояния (flap) — большое.</p>')}
+      <h4>Интерактивный разбор вывода порта доступа (норма и неисправность)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">SW-ACCESS-FTTB — Cisco Catalyst &amp; Huawei VRP CLI</span>
+          <span class="term-hint">Наведите или нажмите на подсвеченные поля</span>
+        </div>
+        <pre class="term-body"><span class="term-dim">// 1. Благоприятный исход (Cisco Catalyst — гигабитный тариф без ошибок):</span>
+<span class="term-prompt">SW-FTTB#</span> show interfaces GigabitEthernet1/0/5
+GigabitEthernet1/0/5 is <span class="arp-tok t-ok" tabindex="0" data-tip="ft-if-up">up, line protocol is up (connected)</span>
+  <span class="arp-tok t-ok" tabindex="0" data-tip="ft-full-1000">Full-duplex, 1000Mb/s</span>, media type is 10/100/1000BaseTX
+  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: <span class="arp-tok t-ok" tabindex="0" data-tip="ft-drops-ok">0</span>
+     0 runts, 0 giants, 0 throttles
+     0 input errors, <span class="arp-tok t-ok" tabindex="0" data-tip="ft-crc-ok">0 CRC</span>, 0 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 0 interface resets
+
+<span class="term-dim">// 2. Неблагоприятный исход (Duplex Mismatch, сброс на 100M и рост CRC):</span>
+<span class="term-prompt">SW-FTTB#</span> show interfaces GigabitEthernet1/0/6
+GigabitEthernet1/0/6 is up, line protocol is up (connected)
+  <span class="arp-tok t-crit" tabindex="0" data-tip="ft-half-100">Half-duplex, 100Mb/s</span>, media type is 10/100/1000BaseTX
+  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: <span class="arp-tok t-warn" tabindex="0" data-tip="ft-drops-bad">1532</span>
+     152 input errors, <span class="arp-tok t-crit" tabindex="0" data-tip="ft-crc-bad">148 CRC</span>, 4 frame, 0 overrun, 0 ignored
+     0 output errors, 37 collisions, <span class="arp-tok t-crit" tabindex="0" data-tip="ft-late-col">12 late collision</span></pre>
+      </div>
+
+      <h4>Мини-тренажёр 1-й линии FTTB: проверь себя на 3 реальных задачах</h4>
+      <div class="gpon-quiz" style="display:grid;gap:12px;margin:12px 0">
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 1. Клиент на тарифе 500 Мбит/с жалуется, что скорость ровно 93 Мбит/с. На порту <code>GigabitEthernet1/0/5</code> статус <code>a-full a-100</code>, ошибок <code>CRC = 0</code>. В чём причина?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="f1|ok|Верно! Для 1000BASE-T нужны все 4 исправные пары. При обрыве 3-й или 4-й пары порт автоматически сбрасывается на 100 Мбит/с (2 пары) без роста CRC. Запустите TDR-тест кабеля.">Оборвана одна из 4 пар витой пары (downshift до 100M) — нужен TDR-тест</button>
+            <button type="button" class="tool" data-gq="f1|no|Неверно: при Duplex Mismatch порт переходит в Half-duplex и массово растут ошибки CRC / Late Collisions.">Duplex Mismatch на порту</button>
+            <button type="button" class="tool" data-gq="f1|no|Неверно: 93 Мбит/с — это предел физического порта 100 Мбит/с, а не тарифа 500 Мбит/с.">Неверно настроен шейпер на BRAS</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 2. Абонент на тарифе 100 Мбит/с прислал скриншот замера с телефона по Wi-Fi (2,4 ГГц) — скорость 38 Мбит/с. На порту коммутатора <code>a-full a-100</code>, <code>CRC = 0</code>, <code>drops = 0</code>. Ваши действия?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="f2|no|Ошибка! Порт и линия полностью исправны — выезд монтажника будет ложным.">Оформить выезд бригады на замену кабеля</button>
+            <button type="button" class="tool" data-gq="f2|ok|Верно! В диапазоне 2,4 ГГц скорость Wi-Fi ограничена радиоэфиром и помехами. Попросите клиента выполнить замер по кабелю до сервера оператора (норма 92–94 Мбит/с).">Попросить замер по кабелю (норма 92–94 Мбит/с) или переключить на Wi-Fi 5 ГГц</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+
+        <div class="gq-item" style="background:#0B1324;border:1px solid var(--line-2);border-radius:10px;padding:13px">
+          <div style="font-weight:700;color:#fff;margin-bottom:8px">Задача 3. Каждый вечер с 20:00 до 23:00 у 40 абонентов одного дома падает скорость и растёт пинг. На абонентских портах ошибок нет, но на порту <code>uplink</code> загрузка 99% и растут <code>Total output drops</code>. В чём причина?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="tool" data-gq="f3|ok|Верно! Массовая вечерняя просадка при утилизации uplink ~100% и росте output drops — классическая перегрузка магистрального канала дома. Требуется эскалация на расширение полосы uplink.">Перегрузка uplink-порта коммутатора в час пик (эскалация на расширение)</button>
+            <button type="button" class="tool" data-gq="f3|no|Неверно: при петле трафик забивает порт круглосуточно, а не строго в вечерний час пик.">Петля у одного из абонентов</button>
+          </div>
+          <div class="gq-res" style="margin-top:8px;font-size:13px;display:none"></div>
+        </div>
+      </div>
 ${T(['Наблюдение', 'Интерпретация', 'Действие'], [
   ['100 Мбит/с при гигабитных устройствах и тарифе', 'Используются 2 пары: повреждённая пара, кабель/розетка категории ниже, оборудование абонента 100 Мбит/с', 'Тест кабеля, проверка сетевой карты/роутера'],
   ['10 Мбит/с', 'Серьёзный дефект кабеля или устаревшее оборудование', 'Тест кабеля'],
@@ -7397,6 +7453,32 @@ ${T(['Результат', 'Значение'], [
   ['No cable', 'Кабель не подключён']
 ])}
 ${N('note', 'Точность', '<p>Точность измерения расстояния TDR — порядка нескольких метров; на D-Link длина кабеля определяется при определённых условиях (наличие линка, тип партнёра). При выключенном оборудовании абонента обрыв на конце кабеля отображается как Open на длине кабеля.</p>')}
+      <h4>Интерактивный разбор кабельного теста TDR (Cisco / Huawei / D-Link)</h4>
+      <div class="term-box" data-no-term-link>
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">SW-ACCESS-FTTB — TDR Cable Diagnostics</span>
+          <span class="term-hint">Наведите или нажмите на статусы пар</span>
+        </div>
+        <pre class="term-body"><span class="term-prompt">SW-FTTB#</span> show cable-diagnostics tdr interface GigabitEthernet1/0/5
+<span class="term-dim">Interface Speed Local pair Pair length        Remote pair Pair status</span>
+<span class="term-dim">--------- ----- ---------- ------------------ ----------- --------------------</span>
+Gi1/0/5   100M  Pair A     42   +/- 2  meters Pair B      <span class="arp-tok t-ok" tabindex="0" data-tip="ft-tdr-ok">Normal</span>
+                Pair B     42   +/- 2  meters Pair A      <span class="arp-tok t-ok" tabindex="0" data-tip="ft-tdr-ok">Normal</span>
+                Pair C     18   +/- 2  meters N/A         <span class="arp-tok t-crit" tabindex="0" data-tip="ft-tdr-open">Open</span>
+                Pair D     18   +/- 2  meters N/A         <span class="arp-tok t-crit" tabindex="0" data-tip="ft-tdr-short">Short</span></pre>
+      </div>
+
+      <details class="deep-box">
+        <summary>🔬 Углублённо (2-я линия): расщеплённые пары (Split Pair), кабель CCA и наводки</summary>
+        <div class="deep-in">
+          ${UL([
+            '<b>Расщеплённая пара (Split Pair):</b> возникает при неправильном обжиме, когда провода одной дифференциальной пары попадают в разные витые пары кабеля (например, жилы 3 и 6 взяты из разных скруток). Обычный кабельный тестер и <code>TDR</code> покажут статус <code>Normal / OK</code> на всех 4 парах, но из-за отсутствия взаимной скрутки возникают сильные перекрёстные наводки (<code>NEXT / FEXT</code>) и лавинообразный рост ошибок <code>CRC</code> при малейшей нагрузке.',
+            '<b>Омеднённый алюминий (CCA) вместо чистой меди:</b> кабель CCA имеет высокое активное сопротивление и затухание. На длинах свыше 50–65 метров сигнал 1000BASE-T затухает раньше паспортных 100 метров — порт либо не поднимается выше 100 Мбит/с, либо постоянно флапает.',
+            '<b>Ложный статус Open на выключенном ПК/роутере:</b> если роутер клиента обесточен (и не имеет терминаторов на входе), <code>TDR</code> покажет <code>Open</code> на полной длине кабеля (например, 68 м для всех 4 пар). Обрыв именно в линии подтверждается, когда 2 пары показывают <code>Normal</code> на 68 м, а 1–2 пары — <code>Open</code> на меньшем расстоянии (например, 18 м).'
+          ])}
+        </div>
+      </details>
 ${FTTB_NOTE}
 `]
   ],
@@ -7446,6 +7528,16 @@ show ports 5
 config ports 5 speed auto`)}
 ${R('<p>В выводе Cisco автосогласованные значения отмечены префиксом <code>a-</code> (например, <code>a-full a-1000</code>). Обе стороны в одинаковом режиме, ошибок нет.</p>')}
 ${N('info', 'Рекомендация', '<p>Используйте автосогласование на обеих сторонах. Принудительная установка допустима только для совместимости с проблемным оборудованием и только одинаково на обеих сторонах.</p>')}
+      <details class="deep-box">
+        <summary>🔬 Углублённо (2-я линия): как доказать Duplex Mismatch по счётчикам без доступа к роутеру клиента</summary>
+        <div class="deep-in">
+          <p>Когда доступа к клиентскому роутеру (<span class="term" data-term="CE">CE</span>) нет, асимметрия режимов дуплекса однозначно доказывается по сочетанию счётчиков на порту нашего коммутатора:</p>
+          ${UL([
+            '<b>Случай А (Наш порт в <code>Half Duplex</code>, роутер клиента принудительно в <code>100/Full</code>):</b> наш коммутатор слушает среду (CSMA/CD), а клиент шлёт кадры непрерывно. На нашем порту растут <b><code>Late Collisions</code></b> и <code>Collisions</code>, при этом <code>CRC</code> на нашем порту равны 0.',
+            '<b>Случай Б (Наш порт принудительно в <code>100/Full</code>, роутер клиента в <code>Auto</code> → упал в <code>Half</code>):</b> наш порт шлёт кадры без проверки занятости линии, а клиент обрывает передачу при коллизии. На нашем порту массово растут <b><code>CRC / FCS</code></b> и <b><code>Runts</code></b> (обрывки кадров &lt; 64 байт), а счётчик <code>Late Collisions</code> на нашем порту остаётся равен 0.'
+          ])}
+        </div>
+      </details>
 ${FTTB_NOTE}
 `]
   ],
@@ -7584,6 +7676,36 @@ show fdb port 5
 show loopdetect ports 5
 show log`)}
 ${R('<p>Порт в правильном VLAN, на uplink VLAN разрешён, MAC абонента изучен на порту, порт не заблокирован loop detection, нет частых topology change.</p>')}
+      <h4>Вывод порта из блокировки Loopback Detection / err-disabled (после устранения петли)</h4>
+      ${C('Cisco Catalyst (IOS / IOS XE)', `
+// Проверка причины блокировки и перезапуск порта после отключения петли у клиента
+show interfaces status err-disabled
+configure terminal
+interface GigabitEthernet1/0/5
+ shutdown
+ no shutdown
+end`)}
+      ${C('Huawei S-series (VRP)', `
+// Проверка срабатывания защиты от петель и восстановление порта
+display loop-detect
+system-view
+interface GigabitEthernet0/0/5
+ shutdown
+ undo shutdown`)}
+      ${C('D-Link DES/DGS', `
+// Просмотр статуса LBD и повторное включение заблокированного порта
+show loopdetect ports 5
+config ports 5 state enable`)}
+
+      <details class="deep-box">
+        <summary>🔬 Углублённо (2-я линия): кольцевая агрегация (STP / ERPS) и изоляция портов (Port Isolation)</summary>
+        <div class="deep-in">
+          ${UL([
+            '<b>Перестроения кольца (STP Topology Change / ERPS):</b> если в <code>show spanning-tree detail</code> счётчик <code>Number of topology changes</code> растёт каждые несколько секунд, а <code>last change occurred</code> указывает на магистральный аплинк — в кольце агрегации флапает линк или не включён <code>PortFast / edged-port</code> на абонентских портах. Каждое перестроение очищает MAC-таблицу и вызывает провал связи на 15–30 секунд у всего дома.',
+            '<b>Изоляция абонентов (Port Isolation / Private VLAN):</b> в общем абонентском VLAN порты изолированы друг от друга на уровне L2 (обмен разрешён только с магистральным <code>uplink</code>). Если у клиента две точки в одном доме должны видеть друг друга напрямую без маршрутизации, проверьте, не включён ли на портах режим <code>port-isolate</code>.'
+          ])}
+        </div>
+      </details>
 
 <h4>Клиентские роутеры MikroTik в сетях FTTB: транзитный вход и поиск Bridge</h4>
 <p>На корпоративных подключениях FTTB за портом коммутатора часто установлен маршрутизатор <b>MikroTik (<span class="term" data-term="CE">CE</span>)</b>. Если прямое подключение недоступно, вход выполняется транзитом с граничного PE (через <code>asr_ppp</code> или <code>telnet &lt;IP&gt; /vrf &lt;VRF&gt;</code>), после чего проверяются начальный и конечный узлы:</p>
@@ -7636,6 +7758,17 @@ ping -c 100 -i 0.2 <шлюз_абонента>
 mtr -rwc 100 <тестовый_сервер>`)}
 ${R('<p>TCP-скорость по кабелю близка к тарифу (с учётом ≈5% накладных расходов); UDP-тест на скорости ниже тарифа — потери < 0,1%; потери ping до шлюза — 0.</p>')}
 ${N('warn', 'Интерпретация потерь ICMP', '<p>Потери ICMP на промежуточных узлах mtr/pathping при отсутствии потерь до конечного узла — следствие ограничения скорости ответов ICMP на маршрутизаторах, а не потери трафика.</p>')}
+      <details class="deep-box">
+        <summary>🔬 Углублённо (2-я линия): расчёт BDP и почему до удалённого сервера скорость ниже тарифа</summary>
+        <div class="deep-in">
+          <p>Когда клиент жалуется: <i>«На ваш сервер в городе скорость 500 Мбит/с, а при скачивании в один поток с сервера в Европе — всего 25 Мбит/с»</i>, срабатывает ограничение размера окна TCP (<span class="term" data-term="BDP">BDP</span>):</p>
+          ${UL([
+            '<b>Формула скорости одного TCP-потока:</b> <code>Скорость (бит/с) = Размер окна TCP (байт) × 8 / Задержка RTT (сек)</code>.',
+            '<b>Пример расчёта:</b> при стандартном окне <code>64 КБ</code> (65 535 байт) и задержке до удалённого сервера <code>RTT = 40 мс</code> (0,04 с) один TCP-поток физически не разгонится быстрее <b>13,1 Мбит/с</b> (<code>65535 × 8 / 0.04</code>), даже на гигабитном канале.',
+            '<b>Как доказать клиенту исправность линии:</b> выполните замер <code>iperf3</code> в <b>4–8 параллельных потоков</b> (<code>-P 4</code> или <code>-P 8</code>) — суммарная скорость вырастет пропорционально числу потоков и упрётся в тариф.'
+          ])}
+        </div>
+      </details>
 `]
   ],
   src: [rfc(6349, 'измерение пропускной способности TCP'), rfc(2544, 'методология тестирования'), SRC.iperf('iperf3'), SRC.msPing('ping в Windows')]
@@ -12556,6 +12689,76 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
       badge: 'Критично · MAC не получен', cls: 'b-crit',
       desc: 'Фирменный вывод Cisco IOS / IOS XE для неразрешённого ARP: запрос ушёл в VLAN, но MAC-адрес клиента не получен.',
       bad: '<b>Что делать:</b> проверить MAC-таблицу на нижестоящей агрегации Huawei и порту UNI демаркатора Raisecom.'
+    },
+
+     /* =========================================================================
+   ПОДСКАЗКИ ДЛЯ ИНТЕРАКТИВНЫХ ТЕРМИНАЛОВ FTTB (ПОРТЫ ДОСТУПА И TDR)
+   ========================================================================= */
+    'ft-if-up': {
+      title: 'Интерфейс up, line protocol up (connected)',
+      badge: 'Благоприятно · Физический линк поднят', cls: 'b-ok',
+      desc: 'Порт коммутатора видит электрический сигнал от роутера или сетевой карты абонента.',
+      bad: '<b>Если down / notconnect:</b> кабель отключён, повреждён в квартире или выключен роутер клиента.'
+    },
+    'ft-full-1000': {
+      title: 'Full-duplex, 1000Mb/s (Автосогласование ОК)',
+      badge: 'Благоприятно · Полная скорость', cls: 'b-ok',
+      desc: 'Все 4 пары витой пары исправны, порт согласован на 1 Гбит/с в полнодуплексном режиме.',
+      bad: '<b>Если 100Mb/s на гигабитном тарифе:</b> повреждена одна из 4 пар (проверьте TDR) или порт WAN роутера клиента ограничен 100 Мбит/с.'
+    },
+    'ft-drops-ok': {
+      title: 'Total output drops: 0',
+      badge: 'Благоприятно · Очередь порта свободна', cls: 'b-ok',
+      desc: 'Отбросов пакетов на исходящей очереди абонентского порта нет.',
+      bad: '<b>Если счётчик растёт:</b> микровсплески трафика, работа полисера скорости или перегрузка uplink.'
+    },
+    'ft-crc-ok': {
+      title: '0 CRC (Ошибок целостности кадра нет)',
+      badge: 'Благоприятно · Линия чистая', cls: 'b-ok',
+      desc: 'Все принятые Ethernet-кадры имеют корректную контрольную сумму FCS.',
+      bad: '<b>Если CRC растёт:</b> плохой обжим RJ-45, повреждение кабеля, наводки от силовой проводки 220 В или Duplex Mismatch.'
+    },
+    'ft-half-100': {
+      title: 'Half-duplex, 100Mb/s (Неблагоприятный исход)',
+      badge: 'Критично · Duplex Mismatch', cls: 'b-crit',
+      desc: 'Одна сторона настроена принудительно (100/Full), а вторая осталась в Auto и по Parallel Detection перешла в Half-duplex.',
+      bad: '<b>Решение:</b> включить автосогласование (speed auto / duplex auto) на обеих сторонах канала.'
+    },
+    'ft-drops-bad': {
+      title: 'Total output drops: 1532 (Неблагоприятный исход)',
+      badge: 'Предупреждение · Отбросы в очереди', cls: 'b-warn',
+      desc: 'Буфер исходящей очереди порта переполняется.',
+      bad: '<b>Проверка:</b> сверьте с текущей загрузкой порта/uplink и настройками тарифного шейпера.'
+    },
+    'ft-crc-bad': {
+      title: '148 CRC (Неблагоприятный исход)',
+      badge: 'Критично · Битые кадры на приёме', cls: 'b-crit',
+      desc: 'Коммутатор принимает повреждённые кадры и отбрасывает их, вызывая повторные передачи TCP и падение скорости.',
+      bad: '<b>Решение:</b> запустить кабельный тестер TDR, переобжать коннектор RJ-45 и устранить Duplex Mismatch.'
+    },
+    'ft-late-col': {
+      title: '12 late collision (Поздние коллизии)',
+      badge: 'Критично · Признак Duplex Mismatch', cls: 'b-crit',
+      desc: 'Коллизия зафиксирована после передачи первых 64 байт кадра — классический признак несовпадения дуплекса или превышения длины кабеля 100 м.',
+      bad: '<b>Решение:</b> привести настройки дуплекса на обоих концах к единому режиму Auto.'
+    },
+    'ft-tdr-ok': {
+      title: 'Pair status: Normal (Пара исправна)',
+      badge: 'Благоприятно · Целостность жилы ОК', cls: 'b-ok',
+      desc: 'Электрическая целостность пары подтверждена, длина сегмента 42 м укладывается в стандарт 100 м.',
+      bad: '<b>Примечание:</b> для 100 Мбит/с достаточно исправных Pair A и Pair B; для 1 Гбит/с нужны все 4 пары.'
+    },
+    'ft-tdr-open': {
+      title: 'Pair C: Open на 18 м (Обрыв жилы)',
+      badge: 'Критично · Обрыв в линии', cls: 'b-crit',
+      desc: 'На расстоянии ~18 метров от коммутатора зафиксирован обрыв 3-й пары (обычно в слаботочном стояке или розетке). Из-за этого порт сбросился на 100 Мбит/с.',
+      bad: '<b>Решение:</b> оформить выезд на переобжим или ремонт витой пары на указанном расстоянии.'
+    },
+    'ft-tdr-short': {
+      title: 'Pair D: Short на 18 м (Короткое замыкание)',
+      badge: 'Критично · Замыкание проводов в паре', cls: 'b-crit',
+      desc: 'Жилы 4-й пары замкнуты между собой на расстоянии ~18 м (пережатие кабеля скобой, дверью или брак розетки).',
+      bad: '<b>Решение:</b> устранить механическое повреждение кабеля в точке замыкания.'
     },
 
     /* --- Подсказки для MikroTik RouterOS --- */
