@@ -2378,6 +2378,27 @@ Object.assign(window.NC_TERMS, {
     title: 'Eltex LTP-16NT (Станционный GPON OLT на 16 портов)',
     simple: 'Старшая модель станционного оптического терминала Eltex высокой ёмкости (до 2048 абонентов на шасси).',
     detail: 'Использует ту же логику профилей (dba, cross-connect, ports, management) и команды диагностики show interface ont, что и младшие модели LTP-4X / LTP-8X.'
+  },
+     /* === НОВЫЕ ТЕРМИНЫ ИЗ ПЕРВЫХ 4 ТЕМ РАЗДЕЛА 03 · FTTB === */
+  'C-VLAN': {
+    title: 'C-VLAN — Customer VLAN (Внутренний тег клиента в QinQ)',
+    simple: 'Индивидуальный номер VLAN клиента, упакованный внутрь внешнего транспортного тега оператора (S-VLAN).',
+    detail: 'Используется в схеме двойного тегирования QinQ (IEEE 802.1ad) при подключении через смежные Ethernet-сети. На граничном маршрутизаторе PE внутренний тег распознаётся параметром second-dot1q (Cisco) или ce-vid (Huawei).'
+  },
+  'second-dot1q': {
+    title: 'Encapsulation dot1q ... second-dot1q (Cisco QinQ)',
+    simple: 'Настройка сабинтерфейса Cisco ASR для приёма кадров с двумя тегами VLAN (внешний S-VLAN + внутренний C-VLAN).',
+    detail: 'Позволяет принимать трафик клиента из смежного Ethernet-сегмента, где каждый клиент выделен внутренним тегом C-VLAN внутри общего транспортного S-VLAN.'
+  },
+  'CDP / LLDP': {
+    title: 'CDP / LLDP — Протоколы обнаружения соседних устройств на L2',
+    simple: 'Служебные протоколы, позволяющие увидеть имя, модель и порт соседнего коммутатора/маршрутизатора.',
+    detail: 'Помогают быстро отследить цепочку L3 → L2 (например, увидеть с Cisco ASR, в какой порт коммутатора агрегации Huawei включён линк) командами show cdp neighbors или show lldp neighbors.'
+  },
+  'downshift': {
+    title: 'Ethernet Downshift (Автоматическое снижение скорости 1000M → 100M)',
+    simple: 'Автоматический переход гигабитного порта на 100 Мбит/с при обрыве 3-й или 4-й пары витой пары.',
+    detail: 'Для 1000BASE-T требуются все 4 исправные пары. Если оборвана жила в синей или коричневой паре (Pair C / Pair D), современные порты сбрасывают скорость до 100BASE-TX (2 пары: 1-2 и 3-6), чтобы сохранить связь. Диагностируется тестом TDR.'
   }
 });
    
@@ -11586,6 +11607,18 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
         ['Loopback Detection и Storm', 'Блокировка порта при L2-петле у абонента и всплеск broadcast-трафика.', 'При шторме выявляем источник по топ-сабинтерфейсам broadcast и срабатыванию Storm Control.'],
         ['Output Drops и 100 м', 'Отбросы очереди при перегрузке uplink и предел длины витой пары 100 м.', 'Рост drops в вечерний час пик на uplink сигнализирует о нехватке полосы аплинка.']
       ]
+    },
+         ,
+    /* === ДОПОЛНЕНИЕ ШПАРГАЛКИ ТЕРМИНОВ ИЗ ТЕМ 02, 03 И 04 FTTB === */
+    {
+      title: 'Смежные сети (QinQ), стыки L3 → L2 и замеры скорости',
+      rows: [
+        ['S-VLAN и C-VLAN (QinQ)', 'Внешний транспортный тег смежной сети (S-VLAN) + внутренний тег клиента (C-VLAN).', 'Добавляет 4 байта к кадру (1522–1526 Б); на PE проверяется через second-dot1q (Cisco) или qinq termination (Huawei).'],
+        ['CDP / LLDP (Поиск соседей L2)', 'Протоколы обнаружения соседнего оборудования на канальном уровне.', 'Позволяют с Cisco ASR (show cdp/lldp neighbors) сразу найти порт и имя коммутатора агрегации Huawei.'],
+        ['Downshift (1000M → 100M)', 'Автоматический сброс гигабитного порта на 100 Мбит/с при дефекте 3-й или 4-й пары.', 'Подтверждается кабельным тестом TDR: Pair A/B в норме, а Pair C/D показывают Open или Short.'],
+        ['Полезная скорость TCP (94,9 Мбит/с)', 'Теоретический максимум скорости TCP/IPv4 на порту 100 Мбит/с (94,4 Мбит/с с PPPoE).', 'Результат 92–94 Мбит/с на тарифе 100 Мбит/с является нормой, а не неисправностью.'],
+        ['Замер iperf3 (-P 4 -R)', 'Многопоточный контрольный тест пропускной способности по кабелю до сервера оператора.', 'Исключает влияние Wi-Fi 2,4 ГГц и ограничения окна одного TCP-потока при проверке тарифа.']
+      ]
     }
   ];
 
@@ -11829,7 +11862,16 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     ['Huawei VRP', 'display arp vpn-instance {VRF}', 'Проверка ARP на PE (флаг I — наш шлюз, флаг D — клиентский MAC на связи).', 'Стык L3 → L2 и MikroTik CE', 'huawei'],
     ['MikroTik RouterOS', '/interface bridge port print', 'Поиск физических портов, объединённых в программный коммутатор Bridge.', 'Стык L3 → L2 и MikroTik CE', 'mikrotik'],
     ['MikroTik RouterOS', '/interface bridge host print', 'MAC-таблица Bridge на MikroTik (показывает, за каким портом виден MAC клиента).', 'Стык L3 → L2 и MikroTik CE', 'mikrotik'],
-    ['MikroTik RouterOS', '/ping {IP} size=1500 do-not-fragment count=5', 'Проверка прохождения полноразмерного IP-пакета 1500 байт без фрагментации с CE.', 'Стык L3 → L2 и MikroTik CE', 'mikrotik']
+    ['MikroTik RouterOS', '/ping {IP} size=1500 do-not-fragment count=5', 'Проверка прохождения полноразмерного IP-пакета 1500 байт без фрагментации с CE.', 'Стык L3 → L2 и MikroTik CE', 'mikrotik'],
+
+    /* === НОВЫЕ КОМАНДЫ ИЗ ТЕМ 02 И 04 FTTB (QINQ, СОСЕДИ L2, УТИЛИЗАЦИЯ И IPERF3) === */
+    ['Cisco ASR / Catalyst', 'show running-config interface {IF}', 'Проверка конфигурации сабинтерфейса QinQ (outer + second-dot1q) и привязки к VRF.', 'Стык L3 → L2 и MikroTik CE', 'cisco'],
+    ['Cisco ASR / Catalyst', 'show cdp neighbors', 'Поиск соседнего коммутатора агрегации (Huawei/Cisco) при трассировке стыка L3 → L2.', 'Стык L3 → L2 и MikroTik CE', 'cisco'],
+    ['Huawei VRP', 'display current-configuration interface {IF}', 'Проверка параметров QinQ-терминации (qinq termination pe-vid / ce-vid) и VRF на PE.', 'Стык L3 → L2 и MikroTik CE', 'huawei'],
+    ['Huawei VRP', 'display lldp neighbor brief', 'Просмотр соседних коммутаторов и портов по протоколу LLDP на агрегации Huawei.', 'Стык L3 → L2 и MikroTik CE', 'huawei'],
+    ['D-Link DES/DGS', 'show bandwidth_control {PORT}', 'Проверка ограничения скорости (шейпера) на абонентском порту коммутатора D-Link.', 'Порты доступа и счётчики ошибок', 'dlink'],
+    ['D-Link DES/DGS', 'show utilization ports', 'Проверка текущей утилизации uplink-портов и абонентских портов коммутатора D-Link.', 'Порты доступа и счётчики ошибок', 'dlink'],
+    ['Linux / Windows (ПК)', 'iperf3 -c {IP} -P 4 -t 30 -R', 'Контрольный многопоточный замер скорости загрузки (Download) по кабелю до сервера оператора.', 'Порты доступа и счётчики ошибок', 'all']
   ];
 
   // Преобразование массивов в объекты
