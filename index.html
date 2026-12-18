@@ -144,6 +144,10 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 20px 26px;t
 footer b{color:var(--text-2);font-weight:600}
 footer .yr{color:var(--muted-2);letter-spacing:.12em;margin-top:4px}
 
+   .dl-offline{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--text-2);font:600 11px/1.2 var(--font);letter-spacing:.04em;cursor:pointer;vertical-align:middle;transition:border-color .15s,color .15s,background .15s}
+.dl-offline:hover{border-color:var(--blue-2);color:#fff;background:var(--card-2)}
+.dl-offline svg{width:13px;height:13px;color:var(--blue-2)}
+
    .gh-author{position:relative;display:inline-flex;align-items:center;gap:5px;color:var(--blue-2);text-decoration:none;font-weight:700;letter-spacing:.04em;transition:color .18s ease}
 .gh-author:hover{color:#7CC0FF}
 .gh-bubble{
@@ -930,6 +934,11 @@ tr.chg td{background:rgba(229,162,58,.07)}
       <span>@SunnySide-Fist</span>
       <span class="gh-bubble" aria-hidden="true">;3</span>
     </a>
+    ·
+    <button type="button" class="dl-offline" id="ncDownloadHtml" title="Сохранить справочник как единый автономный HTML-файл">
+      <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+      <span>Скачать офлайн (.html)</span>
+    </button>
   </div>
 </footer>
 
@@ -10333,6 +10342,22 @@ window.NC_DOCS = window.NC_DOCS.filter(doc => !['mpls-l3vpn', 'mpls-l3vpn-basics
     res.style.color = status === 'ok' ? '#6FD9A6' : '#FF9C8F';
     res.textContent = msg;
   });
+
+     const dlHtmlBtn = $('#ncDownloadHtml');
+  if (dlHtmlBtn) {
+    dlHtmlBtn.addEventListener('click', () => {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'NetCenter_offline.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Файл NetCenter_offline.html сохранён');
+    });
+  }
    
   route();
 })();
